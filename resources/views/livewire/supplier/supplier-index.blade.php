@@ -130,14 +130,11 @@
     <!-- Modal: Add / Edit Supplier -->
     @if ($showModal)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 border border-slate-200">
+                <div class="pb-3 border-b border-slate-100">
                     <h2 class="text-base font-bold text-slate-900">
                         {{ $isEditing ? 'Edit Data Supplier' : 'Tambah Supplier Baru' }}
                     </h2>
-                    <button wire:click="$set('showModal', false)" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <div class="space-y-3 text-xs">

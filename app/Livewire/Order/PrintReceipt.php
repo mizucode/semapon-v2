@@ -3,6 +3,7 @@
 namespace App\Livewire\Order;
 
 use App\Models\ServiceOrder;
+use App\Services\QrCodeGenerator;
 use App\Services\TenantContext;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -56,8 +57,13 @@ class PrintReceipt extends Component
             ? "Tanda Terima Servis #{$this->order->order_number}"
             : "Nota Servis #{$this->order->order_number}";
 
+        $trackingUrl = route('tracking.show', $this->order->order_number);
+        $qrSizeClass = $this->format === 'a5' ? 'w-16 h-16 sm:w-20 sm:h-20 print:w-16 print:h-16' : 'w-20 h-20 sm:w-24 sm:h-24 print:w-20 print:h-20';
+        $trackingQrSvg = QrCodeGenerator::toSvg($trackingUrl, $qrSizeClass);
+
         return view('livewire.order.print-receipt', [
             'store' => $this->order->store,
+            'trackingQrSvg' => $trackingQrSvg,
         ])->layoutData([
             'title' => $docTitle,
         ]);

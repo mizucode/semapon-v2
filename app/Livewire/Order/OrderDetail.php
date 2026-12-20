@@ -7,17 +7,23 @@ use App\Models\Service;
 use App\Models\ServiceOrder;
 use App\Models\TechnicianProfile;
 use App\Services\FinanceService;
+use App\Services\ImageOptimizer;
 use App\Services\InventoryService;
 use App\Services\TenantContext;
 use Exception;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('components.layouts.app')]
 class OrderDetail extends Component
 {
+    use WithFileUploads;
+
     public ServiceOrder $order;
 
     // Modals
@@ -33,6 +39,69 @@ class OrderDetail extends Component
     public string $new_status = '';
 
     public string $status_notes = '';
+
+    public const PAYMENT_METHODS = [
+        'cash' => [
+            'label' => 'Tunai (Cash)',
+            'short' => 'Tunai',
+            'description' => 'Pembayaran uang tunai langsung di kasir',
+        ],
+        'qris' => [
+            'label' => 'QRIS',
+            'short' => 'QRIS',
+            'description' => 'Scan QRIS semua m-banking & e-wallet',
+        ],
+        'transfer' => [
+            'label' => 'Transfer Bank',
+            'short' => 'Transfer',
+            'description' => 'BCA, BRI, BNI, Mandiri, atau bank lainnya',
+        ],
+        'debit' => [
+            'label' => 'Kartu Debit (EDC)',
+            'short' => 'Debit',
+            'description' => 'Gesek / tap kartu debit via mesin EDC',
+        ],
+        'credit' => [
+            'label' => 'Kartu Kredit (EDC)',
+            'short' => 'Kredit',
+            'description' => 'Pembayaran kartu kredit via mesin EDC',
+        ],
+        'va' => [
+            'label' => 'Virtual Account',
+            'short' => 'VA',
+            'description' => 'Pembayaran melalui nomor Virtual Account',
+        ],
+        'gopay' => [
+            'label' => 'GoPay',
+            'short' => 'GoPay',
+            'description' => 'Transfer langsung ke akun GoPay toko',
+        ],
+        'ovo' => [
+            'label' => 'OVO',
+            'short' => 'OVO',
+            'description' => 'Transfer langsung ke akun OVO toko',
+        ],
+        'dana' => [
+            'label' => 'DANA',
+            'short' => 'DANA',
+            'description' => 'Transfer langsung ke akun DANA toko',
+        ],
+        'shopeepay' => [
+            'label' => 'ShopeePay',
+            'short' => 'ShopeePay',
+            'description' => 'Transfer langsung ke akun ShopeePay toko',
+        ],
+        'linkaja' => [
+            'label' => 'LinkAja',
+            'short' => 'LinkAja',
+            'description' => 'Transfer langsung ke akun LinkAja toko',
+        ],
+        'other' => [
+            'label' => 'Lainnya',
+            'short' => 'Lainnya',
+            'description' => 'Metode pembayaran lain (tulis detail di catatan)',
+        ],
+    ];
 
     public const STATUS_OPTIONS = [
         'received' => [
@@ -98,6 +167,8 @@ class OrderDetail extends Component
     ];
 
     // Item form fields
+    public string $add_item_tab = 'service'; // 'service' or 'sparepart'
+
     public ?string $selected_service_id = null;
 
     public ?string $selected_product_id = null;
@@ -116,6 +187,14 @@ class OrderDetail extends Component
     public string $payment_method = 'cash'; // cash, transfer, qris
 
     public string $payment_notes = '';
+
+    public mixed $payment_proof = null;
+
+    public ?string $editing_payment_id = null;
+
+    public ?string $existing_payment_proof_path = null;
+
+    public bool $remove_existing_payment_proof = false;
 
     // Assign technician
     public ?string $assigned_technician_id = null;
@@ -183,6 +262,7 @@ class OrderDetail extends Component
 
     public function openAddItemModal(): void
     {
+        $this->add_item_tab = 'service';
         $this->reset([
             'selected_service_id',
             'selected_product_id',
@@ -195,38 +275,57 @@ class OrderDetail extends Component
         $this->showAddItemModal = true;
     }
 
+    public function setAddItemTab(string $tab): void
+    {
+        $this->add_item_tab = in_array($tab, ['service', 'sparepart'], true) ? $tab : 'service';
+        $this->reset([
+            'selected_service_id',
+            'selected_product_id',
+            'part_search',
+            'item_name',
+            'item_price',
+        ]);
+        $this->part_quantity = 1;
+        $this->resetValidation();
+    }
+
     protected function recalculateDraftItem(): void
     {
+        if ($this->add_item_tab === 'sparepart') {
+            $product = $this->selected_product_id
+                ? Product::find($this->selected_product_id)
+                : null;
+
+            $qty = max(1, (int) $this->part_quantity);
+            if ($product && $product->stock > 0 && $qty > $product->stock) {
+                $qty = $product->stock;
+            }
+            $this->part_quantity = $qty;
+
+            if ($product) {
+                $this->item_name = $qty > 1
+                    ? "{$product->name} ({$qty} {$product->unit})"
+                    : $product->name;
+                $this->item_price = (float) $product->sell_price * $qty;
+            } else {
+                $this->item_name = '';
+                $this->item_price = 0.0;
+            }
+
+            return;
+        }
+
         $service = $this->selected_service_id
             ? Service::find($this->selected_service_id)
             : null;
 
-        $product = $this->selected_product_id
-            ? Product::find($this->selected_product_id)
-            : null;
-
-        $qty = max(1, (int) $this->part_quantity);
-        if ($product && $product->stock > 0 && $qty > $product->stock) {
-            $qty = $product->stock;
-        }
-        $this->part_quantity = $qty;
-
-        if ($service && $product) {
-            $qtySuffix = $qty > 1 ? " x{$qty}" : '';
-            $this->item_name = "{$service->name} ({$product->name}{$qtySuffix})";
-        } elseif ($service) {
+        if ($service) {
             $this->item_name = $service->name;
-        } elseif ($product) {
-            $this->item_name = $qty > 1
-                ? "{$product->name} ({$qty} {$product->unit})"
-                : $product->name;
+            $this->item_price = (float) $service->price;
         } else {
             $this->item_name = '';
+            $this->item_price = 0.0;
         }
-
-        $servicePrice = $service ? (float) $service->price : 0.0;
-        $partPrice = $product ? ((float) $product->sell_price * $qty) : 0.0;
-        $this->item_price = $servicePrice + $partPrice;
     }
 
     public function onServiceSelected(): void
@@ -241,6 +340,8 @@ class OrderDetail extends Component
 
     public function selectCatalogService(?string $serviceId = null): void
     {
+        $this->add_item_tab = 'service';
+        $this->selected_product_id = null;
         $this->selected_service_id = $serviceId ?: null;
         $this->recalculateDraftItem();
         $this->resetValidation(['item_name', 'item_price']);
@@ -248,6 +349,8 @@ class OrderDetail extends Component
 
     public function selectSparepart(?string $productId = null): void
     {
+        $this->add_item_tab = 'sparepart';
+        $this->selected_service_id = null;
         $this->selected_product_id = $productId ?: null;
         $this->part_quantity = 1;
         $this->part_search = '';
@@ -274,23 +377,26 @@ class OrderDetail extends Component
 
     public function addItem(InventoryService $inventoryService): void
     {
+        $isSparepartTab = $this->add_item_tab === 'sparepart';
+
         $this->validate([
             'item_name' => ['required', 'string', 'max:255'],
             'item_price' => ['required', 'numeric', 'min:0'],
-            'selected_product_id' => ['nullable', 'exists:products,id'],
-            'part_quantity' => ['required_with:selected_product_id', 'integer', 'min:1'],
+            'selected_product_id' => $isSparepartTab ? ['required', 'exists:products,id'] : ['nullable'],
+            'part_quantity' => $isSparepartTab ? ['required', 'integer', 'min:1'] : ['nullable', 'integer', 'min:1'],
         ], [
-            'item_name.required' => 'Nama layanan atau sparepart wajib diisi.',
+            'item_name.required' => $isSparepartTab ? 'Nama sparepart wajib diisi.' : 'Nama jasa atau layanan wajib diisi.',
             'item_price.required' => 'Nominal biaya wajib diisi.',
             'item_price.min' => 'Nominal biaya tidak boleh negatif.',
+            'selected_product_id.required' => 'Pilih sparepart dari inventaris terlebih dahulu.',
             'part_quantity.min' => 'Jumlah sparepart minimal 1.',
         ]);
 
         try {
-            DB::transaction(function () use ($inventoryService) {
+            DB::transaction(function () use ($inventoryService, $isSparepartTab) {
                 $orderPart = null;
 
-                if ($this->selected_product_id) {
+                if ($isSparepartTab && $this->selected_product_id) {
                     $product = Product::findOrFail($this->selected_product_id);
                     $orderPart = $inventoryService->deductPartForOrderItem(
                         $this->order,
@@ -302,7 +408,7 @@ class OrderDetail extends Component
 
                 $this->order->items()->create([
                     'store_id' => $this->order->store_id,
-                    'service_id' => $this->selected_service_id ?: null,
+                    'service_id' => $isSparepartTab ? null : ($this->selected_service_id ?: null),
                     'service_order_part_id' => $orderPart?->id,
                     'name' => trim($this->item_name),
                     'price' => $this->item_price,
@@ -380,40 +486,164 @@ class OrderDetail extends Component
         ]);
     }
 
+    public function openNewPaymentModal(): void
+    {
+        abort_if(app(TenantContext::class)->isTechnician(), 403);
+
+        $this->editing_payment_id = null;
+        $this->payment_amount = $this->order->remaining_balance;
+        $this->payment_method = 'cash';
+        $this->payment_notes = '';
+        $this->payment_proof = null;
+        $this->existing_payment_proof_path = null;
+        $this->remove_existing_payment_proof = false;
+        $this->resetErrorBag(['payment_amount', 'payment_method', 'payment_notes', 'payment_proof']);
+        $this->showPaymentModal = true;
+    }
+
+    public function editPayment(string $paymentId): void
+    {
+        abort_if(app(TenantContext::class)->isTechnician(), 403);
+
+        $payment = $this->order->payments()->findOrFail($paymentId);
+        if ($payment->status !== 'success') {
+            return;
+        }
+
+        $this->editing_payment_id = $payment->id;
+        $this->payment_amount = (float) $payment->amount;
+        $this->payment_method = array_key_exists($payment->payment_method, self::PAYMENT_METHODS)
+            ? $payment->payment_method
+            : 'other';
+        $this->payment_notes = (string) ($payment->notes ?? '');
+        $this->payment_proof = null;
+        $this->existing_payment_proof_path = $payment->proof_path;
+        $this->remove_existing_payment_proof = false;
+        $this->resetErrorBag(['payment_amount', 'payment_method', 'payment_notes', 'payment_proof']);
+        $this->showPaymentModal = true;
+    }
+
+    public function removePaymentProof(): void
+    {
+        $this->payment_proof = null;
+        if ($this->editing_payment_id) {
+            $this->existing_payment_proof_path = null;
+            $this->remove_existing_payment_proof = true;
+        }
+        $this->resetErrorBag('payment_proof');
+    }
+
     public function recordPayment(FinanceService $financeService): void
     {
+        abort_if(app(TenantContext::class)->isTechnician(), 403);
+
         $this->validate([
             'payment_amount' => ['required', 'numeric', 'min:1'],
-            'payment_method' => ['required', 'string', 'in:cash,transfer,qris'],
+            'payment_method' => ['required', 'string', Rule::in(array_keys(self::PAYMENT_METHODS))],
             'payment_notes' => ['nullable', 'string', 'max:500'],
+            'payment_proof' => ['nullable', 'image', 'max:5120'],
         ]);
 
-        $financeService->recordOrderPayment(
-            order: $this->order,
-            amount: (float) $this->payment_amount,
-            method: $this->payment_method,
-            userId: Auth::id(),
-            notes: $this->payment_notes ?: null,
-        );
+        $proofPath = null;
+        if ($this->payment_proof instanceof UploadedFile) {
+            $proofPath = ImageOptimizer::optimizeAndStore(
+                $this->payment_proof,
+                'payments/'.$this->order->store_id,
+                'public'
+            );
+        }
 
+        $methodLabel = self::PAYMENT_METHODS[$this->payment_method]['label'] ?? $this->payment_method;
         $noteText = $this->payment_notes ? " - Catatan: {$this->payment_notes}" : '';
-        $this->order->histories()->create([
-            'store_id' => $this->order->store_id,
-            'user_id' => Auth::id(),
-            'from_status' => $this->order->status,
-            'to_status' => $this->order->status,
-            'notes' => 'Pembayaran diterima: Rp. '.number_format($this->payment_amount, 0, ',', '.')." ({$this->payment_method}){$noteText}.",
-        ]);
+
+        if ($this->editing_payment_id) {
+            $payment = $this->order->payments()->findOrFail($this->editing_payment_id);
+            $financeService->updateOrderPayment(
+                payment: $payment,
+                amount: (float) $this->payment_amount,
+                method: $this->payment_method,
+                notes: $this->payment_notes ?: null,
+                proofPath: $proofPath,
+                removeProof: $this->remove_existing_payment_proof,
+            );
+
+            $this->order->histories()->create([
+                'store_id' => $this->order->store_id,
+                'user_id' => Auth::id(),
+                'from_status' => $this->order->status,
+                'to_status' => $this->order->status,
+                'notes' => 'Koreksi pembayaran: Rp '.number_format($this->payment_amount, 0, ',', '.')." ({$methodLabel}){$noteText}.",
+            ]);
+
+            $toastTitle = 'Pembayaran Diperbarui';
+            $toastMessage = 'Perubahan data pembayaran berhasil disimpan.';
+        } else {
+            $financeService->recordOrderPayment(
+                order: $this->order,
+                amount: (float) $this->payment_amount,
+                method: $this->payment_method,
+                userId: Auth::id(),
+                notes: $this->payment_notes ?: null,
+                proofPath: $proofPath,
+            );
+
+            $this->order->histories()->create([
+                'store_id' => $this->order->store_id,
+                'user_id' => Auth::id(),
+                'from_status' => $this->order->status,
+                'to_status' => $this->order->status,
+                'notes' => 'Pembayaran diterima: Rp '.number_format($this->payment_amount, 0, ',', '.')." ({$methodLabel}){$noteText}.",
+            ]);
+
+            $toastTitle = 'Pembayaran Dicatat';
+            $toastMessage = 'Penerimaan pembayaran kasir berhasil dibukukan.';
+        }
 
         $this->showPaymentModal = false;
+        $this->editing_payment_id = null;
+        $this->existing_payment_proof_path = null;
+        $this->remove_existing_payment_proof = false;
         $this->payment_notes = '';
+        $this->payment_proof = null;
+        $this->order->refresh();
         $this->order->load(['payments.user', 'histories.user']);
         $this->payment_amount = $this->order->remaining_balance;
 
         $this->dispatch('toast', [
             'type' => 'success',
-            'title' => 'Pembayaran Dicatat',
-            'message' => 'Penerimaan pembayaran kasir berhasil dibukukan.',
+            'title' => $toastTitle,
+            'message' => $toastMessage,
+        ]);
+    }
+
+    public function voidPayment(string $paymentId, FinanceService $financeService): void
+    {
+        abort_if(app(TenantContext::class)->isTechnician(), 403);
+
+        $payment = $this->order->payments()->findOrFail($paymentId);
+        if ($payment->status !== 'success') {
+            return;
+        }
+
+        $amountFormatted = number_format((float) $payment->amount, 0, ',', '.');
+        $financeService->voidPayment($payment, Auth::id(), 'Dibatalkan oleh kasir');
+
+        $this->order->histories()->create([
+            'store_id' => $this->order->store_id,
+            'user_id' => Auth::id(),
+            'from_status' => $this->order->status,
+            'to_status' => $this->order->status,
+            'notes' => "Pembayaran dibatalkan: Rp {$amountFormatted}.",
+        ]);
+
+        $this->order->refresh();
+        $this->order->load(['payments.user', 'histories.user']);
+        $this->payment_amount = $this->order->remaining_balance;
+
+        $this->dispatch('toast', [
+            'type' => 'info',
+            'title' => 'Pembayaran Dibatalkan',
+            'message' => 'Catatan pembayaran telah dibatalkan dan saldo tagihan disesuaikan.',
         ]);
     }
 
@@ -494,6 +724,7 @@ class OrderDetail extends Component
             'technicians' => $technicians,
             'statusOptions' => self::STATUS_OPTIONS,
             'statusLabels' => collect(self::STATUS_OPTIONS)->mapWithKeys(fn ($opt, $k) => [$k => $opt['badge']])->all(),
+            'paymentMethods' => self::PAYMENT_METHODS,
         ])->layoutData([
             'title' => "Order #{$this->order->order_number}",
             'breadcrumbs' => [

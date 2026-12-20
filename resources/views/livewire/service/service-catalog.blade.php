@@ -135,21 +135,18 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showServiceModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">{{ $editingServiceId ? 'Ubah Layanan Servis' : 'Tambah Layanan Baru' }}</h3>
-                    <button type="button" @click="$wire.showServiceModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="saveService" class="space-y-4">
                     <div>
-                        <label for="s_cat" class="block text-xs font-semibold text-slate-700 mb-1">Kategori Layanan</label>
+                        <label for="s_cat" class="block text-sm font-semibold text-slate-800 mb-2">Kategori Layanan</label>
                         <select
                             wire:model="category_id"
                             id="s_cat"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                             <option value="">Pilih Kategori (Opsional)</option>
                             @foreach($categories as $category)
@@ -159,64 +156,64 @@
                     </div>
 
                     <div>
-                        <label for="s_name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Layanan / Ongkos Kerja</label>
+                        <label for="s_name" class="block text-sm font-semibold text-slate-800 mb-2">Nama Layanan / Ongkos Kerja</label>
                         <input
                             wire:model="name"
                             type="text"
                             id="s_name"
                             required
                             placeholder="Contoh: Jasa Ganti LCD iPhone"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        @error('name') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                        @error('name') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label for="s_desc" class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi / Ruang Lingkup</label>
+                        <label for="s_desc" class="block text-sm font-semibold text-slate-800 mb-2">Deskripsi / Ruang Lingkup</label>
                         <textarea
                             wire:model="description"
                             id="s_desc"
                             rows="2"
                             placeholder="Pengerjaan termasuk pembersihan lem dan pengeleman ulang..."
-                            class="block w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         ></textarea>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label for="s_price" class="block text-xs font-semibold text-slate-700 mb-1">Tarif Ongkos (Rp)</label>
+                            <label for="s_price" class="block text-sm font-semibold text-slate-800 mb-2">Tarif Ongkos (Rp)</label>
                             <input
                                 wire:model="price"
                                 type="number"
                                 step="any"
                                 id="s_price"
                                 required
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
-                            @error('price') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                            @error('price') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
-                            <label for="s_duration" class="block text-xs font-semibold text-slate-700 mb-1">Estimasi (Menit)</label>
+                            <label for="s_duration" class="block text-sm font-semibold text-slate-800 mb-2">Estimasi (Menit)</label>
                             <input
                                 wire:model="estimated_duration_minutes"
                                 type="number"
                                 id="s_duration"
                                 required
                                 min="5"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                         </div>
 
                         <div>
-                            <label for="s_warranty" class="block text-xs font-semibold text-slate-700 mb-1">Garansi (Hari)</label>
+                            <label for="s_warranty" class="block text-sm font-semibold text-slate-800 mb-2">Garansi (Hari)</label>
                             <input
                                 wire:model="warranty_days"
                                 type="number"
                                 id="s_warranty"
                                 required
                                 min="0"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                         </div>
                     </div>
@@ -244,24 +241,21 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCategoryModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-sm border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">Tambah Kategori Baru</h3>
-                    <button type="button" @click="$wire.showCategoryModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="createCategory" class="space-y-4">
                     <div>
-                        <label for="cat_name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Kategori</label>
+                        <label for="cat_name" class="block text-sm font-semibold text-slate-800 mb-2">Nama Kategori</label>
                         <input
                             wire:model="new_category_name"
                             type="text"
                             id="cat_name"
                             required
                             placeholder="Contoh: Layar & Touchscreen"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                     </div>
 

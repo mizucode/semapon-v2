@@ -22,6 +22,7 @@ class Payment extends Model
         'type',
         'payment_method',
         'reference_number',
+        'proof_path',
         'status',
         'notes',
     ];

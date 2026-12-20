@@ -181,15 +181,12 @@
 
                 <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
 
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
+                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-slate-200">
                     <form wire:submit="save">
-                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div class="px-5 py-4 border-b border-slate-100">
                             <h3 class="text-base font-bold text-slate-900">
                                 {{ $editingId ? 'Edit Model Smartphone' : 'Tambah Model Smartphone Baru' }}
                             </h3>
-                            <button type="button" wire:click="$set('showModal', false)" class="text-slate-400 hover:text-slate-600 p-1">
-                                <i data-lucide="x" class="w-5 h-5"></i>
-                            </button>
                         </div>
 
                         <div class="p-5 space-y-4">

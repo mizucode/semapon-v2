@@ -175,12 +175,9 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCreateModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">Tambah Akun Teknisi Baru</h3>
-                    <button type="button" @click="$wire.showCreateModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="createTechnician" class="space-y-4">
@@ -189,65 +186,65 @@
                     @enderror
 
                     <div>
-                        <label for="t_name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Teknisi</label>
+                        <label for="t_name" class="block text-sm font-semibold text-slate-800 mb-2">Nama Teknisi</label>
                         <input
                             wire:model="name"
                             type="text"
                             id="t_name"
                             required
                             placeholder="Contoh: Rian Hidayat"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        @error('name') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                        @error('name') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="t_email" class="block text-xs font-semibold text-slate-700 mb-1">Email Login</label>
+                            <label for="t_email" class="block text-sm font-semibold text-slate-800 mb-2">Email Login</label>
                             <input
                                 wire:model="email"
                                 type="email"
                                 id="t_email"
                                 required
                                 placeholder="teknisi@email.com"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
-                            @error('email') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                            @error('email') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
-                            <label for="t_phone" class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp</label>
+                            <label for="t_phone" class="block text-sm font-semibold text-slate-800 mb-2">No. WhatsApp</label>
                             <input
                                 wire:model="phone"
                                 type="tel"
                                 id="t_phone"
                                 required
                                 placeholder="081234567890"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
-                            @error('phone') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                            @error('phone') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
                     <div>
-                        <label for="t_password" class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi Akun</label>
+                        <label for="t_password" class="block text-sm font-semibold text-slate-800 mb-2">Kata Sandi Akun</label>
                         <input
                             wire:model="password"
                             type="password"
                             id="t_password"
                             required
                             placeholder="Minimal 8 karakter"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        @error('password') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                        @error('password') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label for="t_spec" class="block text-xs font-semibold text-slate-700 mb-1">Spesialisasi</label>
+                        <label for="t_spec" class="block text-sm font-semibold text-slate-800 mb-2">Spesialisasi</label>
                         <select
                             wire:model="specialization"
                             id="t_spec"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                             <option value="All-Round">All-Round (Semua)</option>
                             <option value="Hardware / IC">Hardware / IC Mesin</option>
@@ -351,44 +348,41 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showEditModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">Ubah Data Teknisi</h3>
-                    <button type="button" @click="$wire.showEditModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="updateTechnician" class="space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="et_name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Teknisi</label>
+                            <label for="et_name" class="block text-sm font-semibold text-slate-800 mb-2">Nama Teknisi</label>
                             <input
                                 wire:model="name"
                                 type="text"
                                 id="et_name"
                                 required
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                         </div>
                         <div>
-                            <label for="et_phone" class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp</label>
+                            <label for="et_phone" class="block text-sm font-semibold text-slate-800 mb-2">No. WhatsApp</label>
                             <input
                                 wire:model="phone"
                                 type="tel"
                                 id="et_phone"
                                 required
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                         </div>
                     </div>
 
                     <div>
-                        <label for="et_spec" class="block text-xs font-semibold text-slate-700 mb-1">Spesialisasi</label>
+                        <label for="et_spec" class="block text-sm font-semibold text-slate-800 mb-2">Spesialisasi</label>
                         <select
                             wire:model="specialization"
                             id="et_spec"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                             <option value="All-Round">All-Round (Semua)</option>
                             <option value="Hardware / IC">Hardware / IC Mesin</option>
@@ -492,26 +486,23 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showResetPasswordModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-sm border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">Reset Kata Sandi Teknisi</h3>
-                    <button type="button" @click="$wire.showResetPasswordModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="resetPassword" class="space-y-4">
                     <div>
-                        <label for="rt_password" class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi Baru</label>
+                        <label for="rt_password" class="block text-sm font-semibold text-slate-800 mb-2">Kata Sandi Baru</label>
                         <input
                             wire:model="new_password"
                             type="password"
                             id="rt_password"
                             required
                             placeholder="Minimal 8 karakter"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        @error('new_password') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                        @error('new_password') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="pt-3 flex justify-end space-x-2">

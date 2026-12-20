@@ -178,12 +178,9 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showAddDeviceModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-md border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">Tambah Perangkat HP</h3>
-                    <button type="button" @click="$wire.showAddDeviceModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="addDevice" class="space-y-4">

@@ -200,12 +200,9 @@
     <!-- Modal: Create Purchase Order -->
     @if ($showCreateModal)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 space-y-4 border border-slate-200">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 space-y-4 border border-slate-200">
+                <div class="pb-3 border-b border-slate-100">
                     <h2 class="text-base font-bold text-slate-900">Buat Purchase Order (PO) Kulakan</h2>
-                    <button wire:click="$set('showCreateModal', false)" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <div class="space-y-4 text-xs">
@@ -333,15 +330,10 @@
     <!-- Modal: Record Supplier Payment -->
     @if ($showPayModal && $selectedPurchaseForPay)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Bayar Hutang Supplier</h2>
-                        <span class="text-2xs text-slate-500">PO #{{ $selectedPurchaseForPay->purchase_number }} — {{ $selectedPurchaseForPay->supplier?->name }}</span>
-                    </div>
-                    <button wire:click="$set('showPayModal', false)" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
+            <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 border border-slate-200">
+                <div class="pb-3 border-b border-slate-100">
+                    <h2 class="text-base font-bold text-slate-900">Bayar Hutang Supplier</h2>
+                    <span class="text-2xs text-slate-500">PO #{{ $selectedPurchaseForPay->purchase_number }} — {{ $selectedPurchaseForPay->supplier?->name }}</span>
                 </div>
 
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center text-xs">

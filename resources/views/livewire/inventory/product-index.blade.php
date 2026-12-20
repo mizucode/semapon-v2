@@ -219,34 +219,31 @@
     <!-- Modal: Add / Edit Product -->
     @if (!$isTechnician && $showProductModal)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4 border border-slate-200">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 space-y-4 border border-slate-200">
+                <div class="pb-3 border-b border-slate-100">
                     <h2 class="text-base font-bold text-slate-900">
                         {{ $isEditing ? 'Edit Data Barang' : 'Tambah Barang Baru' }}
                     </h2>
-                    <button wire:click="$set('showProductModal', false)" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
-                <div class="space-y-3 text-xs">
+                <div class="space-y-4 text-sm">
                     <div>
-                        <label class="block font-medium text-slate-700 mb-1">Nama Barang / Sparepart <span class="text-rose-500">*</span></label>
+                        <label class="block text-sm font-semibold text-slate-800 mb-2">Nama Barang / Sparepart <span class="text-rose-500">*</span></label>
                         <input
                             type="text"
                             wire:model="name"
                             placeholder="Contoh: LCD iPhone 11 Original OLED"
-                            class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         />
-                        @error('name') <span class="text-rose-500 text-2xs block mt-1">{{ $message }}</span> @enderror
+                        @error('name') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Tipe Produk</label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Tipe Produk</label>
                             <select
                                 wire:model="type"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                                 <option value="sparepart">Sparepart</option>
                                 <option value="accessory">Aksesoris</option>
@@ -256,10 +253,10 @@
                         </div>
 
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Kategori</label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Kategori</label>
                             <select
                                 wire:model="category_id"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                                 <option value="">-- Tanpa Kategori --</option>
                                 @foreach ($categories as $cat)
@@ -271,80 +268,80 @@
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Kode SKU</label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Kode SKU</label>
                             <input
                                 type="text"
                                 wire:model="sku"
                                 placeholder="LCD-IP11-OLED"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             />
                         </div>
 
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Kode Barcode</label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Kode Barcode</label>
                             <input
                                 type="text"
                                 wire:model="barcode"
                                 placeholder="899123456789"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             />
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Harga Modal / Beli (Rp) <span class="text-rose-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Harga Modal / Beli (Rp) <span class="text-rose-500">*</span></label>
                             <input
                                 type="number"
                                 wire:model="buy_price"
                                 min="0"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             />
-                            @error('buy_price') <span class="text-rose-500 text-2xs block mt-1">{{ $message }}</span> @enderror
+                            @error('buy_price') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
                         </div>
 
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Harga Jual (Rp) <span class="text-rose-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Harga Jual (Rp) <span class="text-rose-500">*</span></label>
                             <input
                                 type="number"
                                 wire:model="sell_price"
                                 min="0"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 font-bold"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 font-bold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             />
-                            @error('sell_price') <span class="text-rose-500 text-2xs block mt-1">{{ $message }}</span> @enderror
+                            @error('sell_price') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
                         </div>
                     </div>
 
                     <div class="grid grid-cols-3 gap-3">
                         @if (!$isEditing)
                             <div>
-                                <label class="block font-medium text-slate-700 mb-1">Stok Awal</label>
+                                <label class="block text-sm font-semibold text-slate-800 mb-2">Stok Awal</label>
                                 <input
                                     type="number"
                                     wire:model="stock"
                                     min="0"
-                                    class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                                 />
                             </div>
                         @endif
 
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Batas Minimum</label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Batas Minimum</label>
                             <input
                                 type="number"
                                 wire:model="min_stock"
                                 min="0"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             />
                         </div>
 
                         <div>
-                            <label class="block font-medium text-slate-700 mb-1">Satuan</label>
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Satuan</label>
                             <input
                                 type="text"
                                 wire:model="unit"
                                 placeholder="pcs"
-                                class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             />
                         </div>
                     </div>
@@ -384,15 +381,10 @@
     <!-- Modal: Quick Stock Adjustment / Stock-In -->
     @if (!$isTechnician && $showStockAdjustModal && $selectedProductForStock)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Atur Stok Barang</h2>
-                        <span class="text-2xs text-slate-500">{{ $selectedProductForStock->name }}</span>
-                    </div>
-                    <button wire:click="$set('showStockAdjustModal', false)" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
+            <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 border border-slate-200">
+                <div class="pb-3 border-b border-slate-100">
+                    <h2 class="text-base font-bold text-slate-900">Atur Stok Barang</h2>
+                    <span class="text-2xs text-slate-500">{{ $selectedProductForStock->name }}</span>
                 </div>
 
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center text-xs">
@@ -402,12 +394,12 @@
                     </span>
                 </div>
 
-                <div class="space-y-3 text-xs">
+                <div class="space-y-4 text-sm">
                     <div>
-                        <label class="block font-medium text-slate-700 mb-1">Jenis Operasi Stok</label>
+                        <label class="block text-sm font-semibold text-slate-800 mb-2">Jenis Operasi Stok</label>
                         <select
                             wire:model="adjust_type"
-                            class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                             <option value="in">Stok Masuk (+ Tambah Stok)</option>
                             <option value="out">Stok Keluar (- Kurang Stok)</option>
@@ -416,25 +408,25 @@
                     </div>
 
                     <div>
-                        <label class="block font-medium text-slate-700 mb-1">
+                        <label class="block text-sm font-semibold text-slate-800 mb-2">
                             {{ $adjust_type === 'adjustment' ? 'Jumlah Stok Fisik Riil' : 'Jumlah Unit' }} <span class="text-rose-500">*</span>
                         </label>
                         <input
                             type="number"
                             wire:model="adjust_quantity"
                             min="1"
-                            class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 font-bold"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 font-bold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         />
-                        @error('adjust_quantity') <span class="text-rose-500 text-2xs block mt-1">{{ $message }}</span> @enderror
+                        @error('adjust_quantity') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
                     </div>
 
                     <div>
-                        <label class="block font-medium text-slate-700 mb-1">Catatan / Alasan</label>
+                        <label class="block text-sm font-semibold text-slate-800 mb-2">Catatan / Alasan</label>
                         <input
                             type="text"
                             wire:model="adjust_notes"
                             placeholder="Contoh: Pembelian supplier, retur rusak, opname bulanan..."
-                            class="w-full rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         />
                     </div>
                 </div>

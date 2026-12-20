@@ -540,7 +540,7 @@ test('order detail displays physical condition photos section only when photos e
     ]);
 
     Livewire::test(OrderDetail::class, ['id' => $orderWithoutPhotos->id])
-        ->assertDontSee('Foto Kondisi Fisik Unit (Opsional)');
+        ->assertDontSee('Foto Kondisi Fisik Unit');
 
     $orderWithPhotos = ServiceOrder::create([
         'store_id' => $this->store->id,
@@ -553,7 +553,7 @@ test('order detail displays physical condition photos section only when photos e
     ]);
 
     Livewire::test(OrderDetail::class, ['id' => $orderWithPhotos->id])
-        ->assertSee('Foto Kondisi Fisik Unit (Opsional)')
+        ->assertSee('Foto Kondisi Fisik Unit')
         ->assertSee('2 Foto');
 });
 
@@ -716,10 +716,10 @@ test('order detail hides cost summary footer when no items or services added', f
         ->assertSee('Sisa Tagihan:')
         ->assertSee('Catat Pembayaran')
         ->assertSee('Pembayaran Diterima:')
-        ->assertSee('Rp. 50.000');
+        ->assertSee('Rp 50.000');
 });
 
-test('tambah biaya combines catalog service and sparepart into single row, deducts stock, and restores stock on removal', function () {
+test('tambah biaya supports separate jasa and sparepart tabs, deducts stock, and restores stock on removal', function () {
     $this->actingAs($this->ownerUser);
 
     $service = Service::create([
@@ -753,14 +753,23 @@ test('tambah biaya combines catalog service and sparepart into single row, deduc
         'created_by' => $this->ownerUser->id,
     ]);
 
+    // 1. Add Jasa on Jasa tab
     $component = Livewire::test(OrderDetail::class, ['id' => $order->id])
         ->call('openAddItemModal')
+        ->assertSet('add_item_tab', 'service')
         ->call('selectCatalogService', $service->id)
         ->assertSet('item_name', 'Jasa Ganti Baterai')
         ->assertSet('item_price', 50000.0)
+        ->call('addItem')
+        ->assertHasNoErrors();
+
+    // 2. Add Sparepart on Sparepart tab
+    $component->call('openAddItemModal')
+        ->call('setAddItemTab', 'sparepart')
+        ->assertSet('add_item_tab', 'sparepart')
         ->call('selectSparepart', $product->id)
-        ->assertSet('item_name', 'Jasa Ganti Baterai (Baterai Original Redmi Note 12)')
-        ->assertSet('item_price', 250000.0)
+        ->assertSet('item_name', 'Baterai Original Redmi Note 12')
+        ->assertSet('item_price', 200000.0)
         ->call('addItem')
         ->assertHasNoErrors();
 
@@ -768,12 +777,12 @@ test('tambah biaya combines catalog service and sparepart into single row, deduc
     $order->refresh();
 
     expect($product->stock)->toBe(4);
-    expect($order->items)->toHaveCount(1);
+    expect($order->items)->toHaveCount(2);
     expect((float) $order->total_cost)->toBe(250000.0);
 
-    $createdItem = $order->items()->first();
-    expect($createdItem->name)->toBe('Jasa Ganti Baterai (Baterai Original Redmi Note 12)');
-    expect($createdItem->service_order_part_id)->not->toBeNull();
+    $sparepartItem = $order->items()->whereNotNull('service_order_part_id')->first();
+    expect($sparepartItem)->not->toBeNull();
+    expect($sparepartItem->name)->toBe('Baterai Original Redmi Note 12');
 
     $this->assertDatabaseHas('stock_movements', [
         'product_id' => $product->id,
@@ -783,16 +792,16 @@ test('tambah biaya combines catalog service and sparepart into single row, deduc
         'stock_after' => 4,
     ]);
 
-    // Removing the item automatically restores sparepart stock back to 5
-    $component->call('removeItem', $createdItem->id)
+    // Removing the sparepart item automatically restores sparepart stock back to 5
+    $component->call('removeItem', $sparepartItem->id)
         ->assertHasNoErrors();
 
     $product->refresh();
     $order->refresh();
 
     expect($product->stock)->toBe(5);
-    expect($order->items)->toHaveCount(0);
-    expect((float) $order->total_cost)->toBe(0.0);
+    expect($order->items)->toHaveCount(1);
+    expect((float) $order->total_cost)->toBe(50000.0);
 
     $this->assertDatabaseHas('stock_movements', [
         'product_id' => $product->id,

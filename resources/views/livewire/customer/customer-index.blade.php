@@ -204,73 +204,70 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCreateModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-md border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">Tambah Pelanggan Baru</h3>
-                    <button type="button" @click="$wire.showCreateModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="createCustomer" class="space-y-4">
                     <div>
-                        <label for="c_name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                        <label for="c_name" class="block text-sm font-semibold text-slate-800 mb-2">Nama Lengkap</label>
                         <input
                             wire:model="name"
                             type="text"
                             id="c_name"
                             required
                             placeholder="Contoh: Hendra Wijaya"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        @error('name') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                        @error('name') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="c_phone" class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp / HP</label>
+                            <label for="c_phone" class="block text-sm font-semibold text-slate-800 mb-2">No. WhatsApp / HP</label>
                             <input
                                 wire:model="phone"
                                 type="tel"
                                 id="c_phone"
                                 required
                                 placeholder="081234567890"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
-                            @error('phone') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+                            @error('phone') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
-                            <label for="c_email" class="block text-xs font-semibold text-slate-700 mb-1">Email (Opsional)</label>
+                            <label for="c_email" class="block text-sm font-semibold text-slate-800 mb-2">Email (Opsional)</label>
                             <input
                                 wire:model="email"
                                 type="email"
                                 id="c_email"
                                 placeholder="nama@email.com"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                         </div>
                     </div>
 
                     <div>
-                        <label for="c_address" class="block text-xs font-semibold text-slate-700 mb-1">Alamat (Opsional)</label>
+                        <label for="c_address" class="block text-sm font-semibold text-slate-800 mb-2">Alamat (Opsional)</label>
                         <textarea
                             wire:model="address"
                             id="c_address"
                             rows="2"
                             placeholder="Alamat domisili pelanggan..."
-                            class="block w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         ></textarea>
                     </div>
 
                     <div>
-                        <label for="c_notes" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
+                        <label for="c_notes" class="block text-sm font-semibold text-slate-800 mb-2">Catatan Tambahan (Opsional)</label>
                         <input
                             wire:model="notes"
                             type="text"
                             id="c_notes"
                             placeholder="Pelanggan langganan, rekanan, dll."
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                     </div>
 
@@ -297,12 +294,9 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showEditModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-md border border-slate-100">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-100">
+                <div class="pb-3 border-b border-slate-100 mb-4">
                     <h3 class="text-base font-bold text-slate-900">Ubah Data Pelanggan</h3>
-                    <button type="button" @click="$wire.showEditModal = false" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
                 </div>
 
                 <form wire:submit="updateCustomer" class="space-y-4">

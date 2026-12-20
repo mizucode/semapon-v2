@@ -22,7 +22,8 @@ class FinanceService
         string $method = 'cash',
         ?string $userId = null,
         ?string $refNumber = null,
-        ?string $notes = null
+        ?string $notes = null,
+        ?string $proofPath = null
     ): Payment {
         if ($amount <= 0) {
             throw new Exception('Nominal pembayaran harus lebih dari 0.');
@@ -32,7 +33,7 @@ class FinanceService
             throw new Exception('Tidak dapat menerima pembayaran untuk order yang dibatalkan.');
         }
 
-        return DB::transaction(function () use ($order, $amount, $method, $userId, $refNumber, $notes) {
+        return DB::transaction(function () use ($order, $amount, $method, $userId, $refNumber, $notes, $proofPath) {
             $paymentType = 'installment';
             $newPaidTotal = (float) $order->paid_amount + $amount;
 
@@ -53,6 +54,7 @@ class FinanceService
                 'type' => $paymentType,
                 'payment_method' => $method,
                 'reference_number' => $refNumber,
+                'proof_path' => $proofPath,
                 'status' => 'success',
                 'notes' => $notes ?: "Pembayaran Order #{$order->order_number}",
             ]);
@@ -79,6 +81,73 @@ class FinanceService
             ]);
 
             return $payment;
+        });
+    }
+
+    /**
+     * Update an existing successful order payment and sync order balance + cash ledger.
+     */
+    public function updateOrderPayment(
+        Payment $payment,
+        float $amount,
+        string $method = 'cash',
+        ?string $notes = null,
+        ?string $proofPath = null,
+        bool $removeProof = false
+    ): Payment {
+        if ($amount <= 0) {
+            throw new Exception('Nominal pembayaran harus lebih dari 0.');
+        }
+
+        if ($payment->status !== 'success') {
+            throw new Exception('Pembayaran yang sudah dibatalkan tidak dapat diubah.');
+        }
+
+        return DB::transaction(function () use ($payment, $amount, $method, $notes, $proofPath, $removeProof) {
+            $oldAmount = (float) $payment->amount;
+            $diff = $amount - $oldAmount;
+            $order = $payment->service_order_id
+                ? ServiceOrder::withoutGlobalScopes()->findOrFail($payment->service_order_id)
+                : null;
+
+            $newProofPath = $payment->proof_path;
+            if ($removeProof) {
+                $newProofPath = null;
+            }
+            if ($proofPath !== null) {
+                $newProofPath = $proofPath;
+            }
+
+            $payment->update([
+                'amount' => $amount,
+                'payment_method' => $method,
+                'proof_path' => $newProofPath,
+                'notes' => $notes ?: ($order ? "Pembayaran Order #{$order->order_number}" : $payment->notes),
+            ]);
+
+            if ($order) {
+                $newPaidTotal = max(0, (float) $order->paid_amount + $diff);
+                $order->paid_amount = $newPaidTotal;
+
+                if ($newPaidTotal >= (float) $order->total_cost && $order->total_cost > 0) {
+                    $order->payment_status = 'paid';
+                } elseif ($newPaidTotal > 0) {
+                    $order->payment_status = 'partially_paid';
+                } else {
+                    $order->payment_status = 'unpaid';
+                }
+
+                $order->save();
+
+                CashTransaction::where('reference_type', 'payment')
+                    ->where('reference_id', $payment->id)
+                    ->update([
+                        'amount' => $amount,
+                        'description' => "Penerimaan servis #{$order->order_number} ({$method})",
+                    ]);
+            }
+
+            return $payment->fresh();
         });
     }
 

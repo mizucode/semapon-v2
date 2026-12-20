@@ -29,7 +29,7 @@ class PublicTracking extends Component
         // Support direct lookup by order_number (e.g. ORD-261119-AWKXBSQ7) or tracking_token
         if (! $resolvedOrder) {
             $resolvedOrder = ServiceOrder::withoutGlobalScopes()
-                ->with(['store', 'customer', 'device', 'items'])
+                ->with(['store', 'customer', 'device', 'technician', 'items.orderPart.product', 'payments'])
                 ->where('order_number', $this->token)
                 ->orWhere('tracking_token', $this->token)
                 ->first();
@@ -43,7 +43,7 @@ class PublicTracking extends Component
         }
 
         $this->order = $resolvedOrder;
-        $this->order->loadMissing(['histories.user']);
+        $this->order->loadMissing(['technician', 'items.orderPart.product', 'payments', 'histories.user']);
     }
 
     public function approveEstimate(): void
@@ -110,6 +110,7 @@ class PublicTracking extends Component
             'title' => $this->order ? "Order #{$this->order->order_number}" : 'Lacak Status Servis',
             'storeName' => $store?->name ?? 'SEMAPON Servis HP',
             'storePhone' => $store?->phone ?? null,
+            'storeLogo' => $store?->logo_path ?? null,
         ]);
     }
 }

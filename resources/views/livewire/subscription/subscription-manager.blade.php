@@ -214,15 +214,10 @@
     <!-- Modal: Checkout / Payment Details -->
     @if ($showCheckoutModal && $selectedPlanForCheckout)
         <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-7 space-y-5 border border-slate-200">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Upgrade ke Paket {{ $selectedPlanForCheckout->name }}</h2>
-                        <span class="text-2xs text-slate-500">Siklus: {{ ucfirst($billingCycle) }}</span>
-                    </div>
-                    <button wire:click="$set('showCheckoutModal', false)" class="text-slate-400 hover:text-slate-600">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
+            <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 border border-slate-200">
+                <div class="pb-3 border-b border-slate-100">
+                    <h2 class="text-base font-bold text-slate-900">Upgrade ke Paket {{ $selectedPlanForCheckout->name }}</h2>
+                    <span class="text-2xs text-slate-500">Siklus: {{ ucfirst($billingCycle) }}</span>
                 </div>
 
                 @if (!$activeInvoice)
@@ -249,13 +244,22 @@
                             Dengan mengklik tombol di bawah, invoice resmi akan diterbitkan dengan nomor rekening tujuan transfer.
                         </p>
 
-                        <button
-                            type="button"
-                            wire:click="generateInvoice"
-                            class="w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-xs shadow-2xs transition-colors"
-                        >
-                            Terbitkan Invoice Pembayaran
-                        </button>
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button
+                                type="button"
+                                wire:click="$set('showCheckoutModal', false)"
+                                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="generateInvoice"
+                                class="flex-1 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-xs shadow-2xs transition-colors"
+                            >
+                                Terbitkan Invoice Pembayaran
+                            </button>
+                        </div>
                     </div>
                 @else
                     <!-- Step 2: Payment Instructions -->
@@ -274,11 +278,18 @@
                             <p class="text-slate-700">Atas Nama: <strong>PT SEMAPON TEKNOLOGI NUSANTARA</strong></p>
                         </div>
 
-                        <div class="pt-2">
+                        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                            <button
+                                type="button"
+                                wire:click="$set('showCheckoutModal', false)"
+                                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors"
+                            >
+                                Batal
+                            </button>
                             <button
                                 type="button"
                                 wire:click="simulatePay"
-                                class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs transition-colors flex items-center justify-center space-x-1.5"
+                                class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs transition-colors flex items-center justify-center space-x-1.5"
                             >
                                 <i data-lucide="check-circle" class="w-4 h-4"></i>
                                 <span>Saya Sudah Transfer (Konfirmasi Langsung)</span>

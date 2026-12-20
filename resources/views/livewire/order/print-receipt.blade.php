@@ -138,25 +138,32 @@
             }
 
             @page {
-                margin: 0 !important;
                 @if ($format === 'thermal' && $type !== 'intake')
                     size: auto;
+                    margin: 0 !important;
                 @elseif ($format === 'a5')
                     size: A5 portrait;
-                @else size: A4 portrait;
+                    margin: 1cm 7mm;
+                @else
+                    size: A4 portrait;
+                    margin: 1cm 12mm;
                 @endif
             }
 
-            /* Single-page fit guarantee */
             .print-standard-doc {
                 width: 100% !important;
                 max-width: 100% !important;
                 margin: 0 !important;
+                padding: 0 !important;
                 box-shadow: none !important;
                 border: none !important;
                 border-radius: 0 !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
+            }
+
+            .print-standard-doc .sec-keep,
+            .print-standard-doc .sig-container {
+                page-break-inside: avoid;
+                break-inside: avoid;
             }
 
             .print-standard-doc,
@@ -164,10 +171,18 @@
                 color: #0f172a !important;
             }
 
+            .print-standard-doc .sec-title {
+                color: #1d4ed8 !important;
+            }
+
+            .print-standard-doc .badge-lunas {
+                color: #047857 !important;
+                border-color: #059669 !important;
+            }
+
             @if ($format === 'a4')
                 /* A4 Layout: Lega & Proporsional */
                 .print-standard-doc {
-                    padding: 8mm 12mm !important;
                     font-size: 13px !important;
                     line-height: 1.55 !important;
                 }
@@ -219,7 +234,6 @@
 
                 /* A5 Layout: Kompak & Pas 1 Lembar A5 */
                 .print-standard-doc {
-                    padding: 4mm 6mm !important;
                     font-size: 10.5px !important;
                     line-height: 1.35 !important;
                 }
@@ -276,7 +290,7 @@
         <!-- THERMAL RECEIPT FORMAT (58mm - 80mm)                      -->
         <!-- ========================================================= -->
         <div
-            class="w-full max-w-[80mm] mx-auto bg-white p-4 text-black text-[11px] leading-snug border border-slate-300 shadow-md print:shadow-none print:border-none print:p-2 print:max-w-full">
+            class="w-full max-w-[80mm] mx-auto bg-white p-4 text-black text-[11px] leading-snug border border-slate-300 shadow-md print:shadow-none print:border-none print:p-2">
             <!-- Header Toko -->
             <div class="text-center pb-3 border-b border-dashed border-black">
                 <h1 class="text-sm font-bold uppercase tracking-wide">{{ $store->name ?? 'SEMAPON SERVICE' }}</h1>
@@ -369,7 +383,7 @@
                     @if ($order->down_payment > 0 || $order->paid_amount > 0)
                         <div class="flex justify-between gap-2 font-bold">
                             <span>TITIPAN DP</span>
-                            <span>Rp{{ number_format(max($order->down_payment, $order->paid_amount), 0, ',', '.') }}</span>
+                            <span>Rp. {{ number_format(max($order->down_payment, $order->paid_amount), 0, ',', '.') }}</span>
                         </div>
                     @endif
                     <div class="flex justify-between gap-2">
@@ -378,7 +392,7 @@
                             @if ($order->is_cost_undetermined || (!$order->estimated_cost && !$order->total_cost))
                                 Menunggu Diagnosa
                             @else
-                                Rp{{ number_format($order->estimated_cost ?: $order->total_cost, 0, ',', '.') }}
+                                Rp. {{ number_format($order->estimated_cost ?: $order->total_cost, 0, ',', '.') }}
                             @endif
                         </span>
                     </div>
@@ -419,7 +433,7 @@
                     @forelse ($order->items as $item)
                         <div class="flex justify-between items-start gap-2">
                             <span class="leading-tight">{{ $item->name }}</span>
-                            <span class="font-bold shrink-0">Rp{{ number_format($item->price, 0, ',', '.') }}</span>
+                            <span class="font-bold shrink-0">Rp. {{ number_format($item->price, 0, ',', '.') }}</span>
                         </div>
                     @empty
                         <div class="italic text-[10px]">Belum ada rincian jasa</div>
@@ -436,7 +450,7 @@
                         @if ($order->paid_amount > 0)
                             <div class="flex justify-between">
                                 <span>Titipan DP</span>
-                                <span>Rp{{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                                <span>Rp. {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                             </div>
                         @endif
                         <div class="flex justify-between pt-1 border-t border-dotted border-black font-bold">
@@ -446,15 +460,15 @@
                     @else
                         <div class="flex justify-between font-bold">
                             <span>TOTAL</span>
-                            <span>Rp{{ number_format($order->total_cost, 0, ',', '.') }}</span>
+                            <span>Rp. {{ number_format($order->total_cost, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span>DP / Terbayar</span>
-                            <span>Rp{{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                            <span>Terbayar</span>
+                            <span>Rp. {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                         </div>
                         <div class="flex justify-between font-bold text-xs pt-1 border-t border-dotted border-black">
                             <span>SISA</span>
-                            <span>Rp{{ number_format($order->remaining_balance, 0, ',', '.') }}</span>
+                            <span>{{ $order->total_cost > 0 && $order->remaining_balance <= 0 ? 'LUNAS' : 'Rp. ' . number_format($order->remaining_balance, 0, ',', '.') }}</span>
                         </div>
                     @endif
                 </div>
@@ -474,7 +488,14 @@
                     @if (!empty($warrantyTermsLines))
                         <div class="space-y-0.5 text-left text-[9px] leading-tight">
                             @foreach ($warrantyTermsLines as $termLine)
-                                <p>{{ $termLine }}</p>
+                                @if (preg_match('/^(\d+[\.\)]|-|•)\s+(.+)$/u', $termLine, $termMatch))
+                                    <div class="flex items-start gap-1">
+                                        <span class="shrink-0 w-3">{{ $termMatch[1] }}</span>
+                                        <span class="min-w-0 flex-1">{{ $termMatch[2] }}</span>
+                                    </div>
+                                @else
+                                    <p>{{ $termLine }}</p>
+                                @endif
                             @endforeach
                         </div>
                     @else
@@ -501,6 +522,13 @@
         <!-- ========================================================= -->
         <div
             class="print-standard-doc {{ $format === 'a5' ? 'max-w-xl p-6 sm:p-7' : 'max-w-3xl p-8 sm:p-10' }} mx-auto bg-white rounded-xl border border-slate-200 shadow-md text-slate-900 leading-snug">
+            <!-- Tanggal Pojok Kanan Atas -->
+            <div class="flex justify-end mb-2 print:mb-1.5">
+                <p class="text-[11px] text-slate-600 print:text-slate-900 font-normal">
+                    {{ $order->created_at->isoFormat('D MMMM Y, HH:mm') }} WIB
+                </p>
+            </div>
+
             <!-- Header Dokumen: Kop Toko -->
             <div class="pb-4 sec-py border-b border-slate-300 text-slate-900 text-center">
                 <h1 class="text-xl sm:text-2xl font-bold uppercase tracking-tight text-slate-900">
@@ -514,17 +542,28 @@
                 @endif
             </div>
 
-            <!-- Section Tanda Terima Servis (Di Bawah Garis) -->
-            <div class="my-3.5 sm:my-4 print:my-2.5 py-3 sm:py-3.5 px-4 sec-py bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-center">
-                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900">
-                    {{ $type === 'intake' ? 'TANDA TERIMA SERVIS' : 'NOTA PERBAIKAN & TAGIHAN' }}
-                </h2>
-                <p class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5 leading-none">
-                    #{{ $order->order_number }}
-                </p>
-                <p class="text-[11px] text-slate-900 mt-1 font-normal">
-                    {{ $order->created_at->isoFormat('D MMMM Y, HH:mm') }} WIB
-                </p>
+            <!-- Section Tanda Terima Servis (Di Bawah Garis) + Lacak Status & QR Code -->
+            <div class="my-3.5 sm:my-4 print:my-2.5 py-3 sm:py-3.5 px-4 sec-py bg-slate-50 border border-slate-200 rounded-xl text-slate-900 flex items-center justify-between gap-4">
+                <div class="min-w-0 text-left">
+                    <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900">
+                        {{ $type === 'intake' ? 'TANDA TERIMA SERVIS' : 'NOTA PERBAIKAN & TAGIHAN' }}
+                    </h2>
+                    <p class="text-lg sm:text-xl font-bold text-slate-900 mt-1 leading-none">
+                        #{{ $order->order_number }}
+                    </p>
+                    <div class="mt-2.5 pt-2 border-t border-slate-200/80">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-700 block">
+                            Lacak Status Servis Online:
+                        </span>
+                        <p class="text-[11px] break-all text-slate-900 mt-0.5 font-normal">
+                            {{ $trackingUrl }}
+                        </p>
+                    </div>
+                </div>
+                <div class="bg-white p-1.5 rounded-lg border border-slate-200 inline-flex flex-col items-center shrink-0">
+                    {!! $trackingQrSvg !!}
+                    <span class="text-[9px] font-medium text-slate-600 mt-1 leading-none">Scan Lacak</span>
+                </div>
             </div>
 
             <!-- Grid Informasi Seimbang (Kiri: Pelanggan & Order | Kanan: Perangkat) -->
@@ -533,7 +572,7 @@
                 <!-- Kolom Kiri -->
                 <div class="space-y-3">
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">
+                        <h3 class="sec-title text-xs font-bold uppercase tracking-wider text-primary-700 mb-1.5">
                             Informasi Pelanggan
                         </h3>
                         <p class="text-xs font-normal text-slate-900">Nama: <span>{{ $order->customer?->name ?? 'Umum / Walk-in' }}</span></p>
@@ -549,7 +588,7 @@
                 <!-- Kolom Kanan -->
                 <div class="sm:border-l print:border-l sm:border-slate-200 print:border-slate-200 sm:pl-6 print:pl-4 space-y-3">
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">
+                        <h3 class="sec-title text-xs font-bold uppercase tracking-wider text-primary-700 mb-1.5">
                             Informasi Perangkat
                         </h3>
                         <p class="text-xs font-normal text-slate-900">Perangkat: <span>{{ $deviceName }}</span></p>
@@ -562,7 +601,7 @@
             <!-- Keluhan & Kondisi Fisik -->
             <div class="py-5 sec-py space-y-3 print:space-y-2 text-xs text-slate-900">
                 <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">
+                    <h3 class="sec-title text-xs font-bold uppercase tracking-wider text-primary-700 mb-1.5">
                         Keluhan & Masalah Unit
                     </h3>
                     <div
@@ -572,8 +611,8 @@
                 </div>
 
                 @if (count($physicalItems) > 0)
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">
+                    <div class="sec-keep">
+                        <h3 class="sec-title text-xs font-bold uppercase tracking-wider text-primary-700 mb-1.5">
                             Kondisi Fisik Awal
                         </h3>
                         <div class="border border-slate-200 rounded-lg overflow-hidden">
@@ -604,9 +643,9 @@
 
             @if ($type === 'intake')
                 <!-- Ketentuan & Lacak Status (Intake) -->
-                <div class="py-5 sec-py border-b border-slate-200 space-y-3 text-xs text-slate-900">
+                <div class="py-5 sec-py sec-keep border-b border-slate-200 space-y-3 text-xs text-slate-900">
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">
+                        <h3 class="sec-title text-xs font-bold uppercase tracking-wider text-primary-700 mb-1.5">
                             Ketentuan Penyerahan Unit
                         </h3>
                         <ol class="list-decimal pl-4 space-y-1 text-[11px] text-slate-900 leading-relaxed font-normal">
@@ -614,12 +653,6 @@
                             <li>Pengambilan unit wajib menunjukkan lembar tanda terima ini.</li>
                             <li>Estimasi biaya dan tindakan perbaikan akan dikonfirmasi sebelum pengerjaan.</li>
                         </ol>
-                    </div>
-
-                    <div class="pt-1">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-900 block">Lacak Status Servis
-                            Online:</span>
-                        <p class="text-[11px] break-all text-slate-900 mt-0.5 font-normal">{{ $trackingUrl }}</p>
                     </div>
                 </div>
 
@@ -636,13 +669,13 @@
                 </div>
             @else
                 <!-- Rincian Servis & Biaya (Nota) -->
-                <div class="py-5 sec-py border-b border-slate-200 text-slate-900">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-900 block mb-2">Rincian Perbaikan &
+                <div class="py-5 sec-py sec-keep border-b border-slate-200 text-slate-900">
+                    <span class="sec-title text-xs font-bold uppercase tracking-wider text-primary-700 block mb-2">Rincian Perbaikan &
                         Jasa:</span>
                     <table class="w-full text-xs text-left text-slate-900">
                         <thead class="bg-slate-50 text-slate-900 uppercase text-[10px] border-b border-slate-200 font-bold">
                             <tr>
-                                <th class="tbl-td py-2 px-3 text-slate-900">Deskripsi Layanan / Suku Cadang</th>
+                                <th class="tbl-td py-2 px-3 text-slate-900">Deskripsi</th>
                                 <th class="tbl-td py-2 px-3 text-right text-slate-900">Biaya (Rp)</th>
                             </tr>
                         </thead>
@@ -651,7 +684,7 @@
                                 <tr>
                                     <td class="tbl-td py-2 px-3 font-normal text-slate-900">{{ $item->name }}</td>
                                     <td class="tbl-td py-2 px-3 text-right font-normal text-slate-900">
-                                        Rp{{ number_format($item->price, 0, ',', '.') }}</td>
+                                        Rp. {{ number_format($item->price, 0, ',', '.') }}</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -665,10 +698,10 @@
 
                 <!-- Ketentuan & Totals (Nota) -->
                 <div
-                    class="py-5 sec-py border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-6 print:gap-4 text-xs text-slate-900">
+                    class="py-5 sec-py sec-keep border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-6 print:gap-4 text-xs text-slate-900">
                     <!-- Kiri: Ketentuan & Garansi -->
                     <div class="space-y-2">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1.5">
+                        <h3 class="sec-title text-xs font-bold uppercase tracking-wider text-primary-700 mb-1.5">
                             Ketentuan Servis & Garansi
                         </h3>
                         @php
@@ -678,7 +711,14 @@
                         @if (!empty($warrantyTermsLines))
                             <div class="space-y-1 text-[11px] text-slate-900 leading-relaxed font-normal">
                                 @foreach ($warrantyTermsLines as $termLine)
-                                    <p>{{ $termLine }}</p>
+                                    @if (preg_match('/^(\d+[\.\)]|-|•)\s+(.+)$/u', $termLine, $termMatch))
+                                        <div class="flex items-start gap-1.5">
+                                            <span class="shrink-0 w-3.5">{{ $termMatch[1] }}</span>
+                                            <span class="min-w-0 flex-1">{{ $termMatch[2] }}</span>
+                                        </div>
+                                    @else
+                                        <p>{{ $termLine }}</p>
+                                    @endif
                                 @endforeach
                             </div>
                         @else
@@ -691,12 +731,6 @@
                                 <li>Garansi gugur jika segel rusak atau terjadi kerusakan fisik/cairan baru.</li>
                             </ol>
                         @endif
-
-                        <div class="pt-2">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-900 block">Lacak Status Servis
-                                Online:</span>
-                            <p class="text-[11px] break-all text-slate-900 mt-0.5 font-normal">{{ $trackingUrl }}</p>
-                        </div>
                     </div>
 
                     <!-- Kanan: Rincian Pembayaran -->
@@ -711,7 +745,7 @@
                                 <div class="flex justify-between text-slate-900">
                                     <span>Titipan DP:</span>
                                     <span
-                                        class="font-semibold text-slate-900">Rp{{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                                        class="font-semibold text-slate-900">Rp. {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                                 </div>
                             @endif
                             <div class="flex justify-between text-slate-900 pt-1 border-t border-slate-200 text-xs">
@@ -722,19 +756,32 @@
                             <div class="flex justify-between text-slate-900">
                                 <span>Total Biaya:</span>
                                 <span
-                                    class="font-bold text-slate-900 text-sm">Rp{{ number_format($order->total_cost, 0, ',', '.') }}</span>
+                                    class="font-bold text-slate-900 text-sm">Rp. {{ number_format($order->total_cost, 0, ',', '.') }}</span>
                             </div>
                             <div class="flex justify-between text-slate-900">
-                                <span>Uang Muka / Terbayar:</span>
+                                <span>Terbayar:</span>
                                 <span
-                                    class="font-semibold text-slate-900">Rp{{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                                    class="font-semibold text-slate-900">Rp. {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                             </div>
-                            <div class="flex justify-between text-slate-900 pt-2 border-t border-slate-200">
+                            <div class="flex justify-between items-center text-slate-900 pt-2 border-t border-slate-200">
                                 <span class="font-bold">Sisa Tagihan:</span>
-                                <span class="font-bold text-base text-slate-900">
-                                    Rp{{ number_format($order->remaining_balance, 0, ',', '.') }}
-                                </span>
+                                @if ($order->total_cost > 0 && $order->remaining_balance <= 0)
+                                    <span class="badge-lunas font-bold text-base text-emerald-700">
+                                        LUNAS
+                                    </span>
+                                @else
+                                    <span class="font-bold text-base text-slate-900">
+                                        Rp. {{ number_format($order->remaining_balance, 0, ',', '.') }}
+                                    </span>
+                                @endif
                             </div>
+                            @if ($order->total_cost > 0 && $order->remaining_balance <= 0)
+                                <div class="mt-2 pt-2">
+                                    <div class="badge-lunas border-2 border-emerald-600/80 bg-emerald-50/70 text-emerald-700 rounded-lg py-1.5 text-center font-bold tracking-widest uppercase text-xs">
+                                        LUNAS
+                                    </div>
+                                </div>
+                            @endif
                         @endif
                     </div>
                 </div>
