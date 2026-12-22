@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Service\ServiceCatalog;
+use App\Livewire\Service\ServiceCategoryIndex;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\Store;
@@ -159,4 +160,56 @@ test('services are strictly isolated per tenant', function () {
     $servicesB = Service::all();
     expect($servicesB)->toHaveCount(1);
     expect($servicesB->first()->name)->toBe('Servis Toko B');
+});
+
+test('owner can manage service categories on dedicated category page', function () {
+    $owner = User::factory()->create();
+    $store = Store::factory()->create(['owner_id' => $owner->id]);
+
+    StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $owner->id,
+        'role' => 'owner',
+        'status' => 'active',
+    ]);
+
+    app(TenantContext::class)->setStore($store);
+
+    $this->actingAs($owner)
+        ->withSession(['active_store_id' => $store->id])
+        ->get(route('services.categories'))
+        ->assertStatus(200)
+        ->assertSee('Kelola Kategori Layanan');
+
+    Livewire::actingAs($owner)
+        ->test(ServiceCategoryIndex::class)
+        ->set('name', 'Software & Flashing')
+        ->set('description', 'Perbaikan sistem operasi')
+        ->set('badge_color', 'purple')
+        ->call('saveCategory')
+        ->assertDispatched('toast');
+
+    $category = ServiceCategory::where('name', 'Software & Flashing')->first();
+    expect($category)->not->toBeNull();
+    expect($category->badge_color)->toBe('purple');
+
+    Livewire::actingAs($owner)
+        ->test(ServiceCategoryIndex::class)
+        ->call('editCategory', $category->id)
+        ->assertSet('badge_color', 'purple')
+        ->set('name', 'Software & Unlock')
+        ->set('badge_color', 'success')
+        ->call('saveCategory')
+        ->assertHasNoErrors();
+
+    $category->refresh();
+    expect($category->name)->toBe('Software & Unlock');
+    expect($category->badge_color)->toBe('success');
+
+    Livewire::actingAs($owner)
+        ->test(ServiceCategoryIndex::class)
+        ->call('deleteCategory', $category->id)
+        ->assertDispatched('toast');
+
+    expect(ServiceCategory::find($category->id))->toBeNull();
 });

@@ -24,7 +24,7 @@
             aria-label="Tambah Servis"
         >
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Tambah</span>
+            <span>Tambah Service</span>
         </a>
     @endif
 
@@ -169,17 +169,40 @@
                 </div>
 
                 @if(!$isTechnician)
-                    <!-- 2. Custom Technician Dropdown -->
-                    <div class="relative flex-1 lg:flex-initial" x-data="{ open: false }">
-                        @php
-                            $selectedTech = $technicians->first(fn($t) => (string)$t->user_id === (string)$technicianFilter || (string)$t->user?->id === (string)$technicianFilter);
-                            $currentTechLabel = $selectedTech ? ($selectedTech->user->name ?? 'Teknisi') : 'Semua Teknisi';
-                        @endphp
+                    <!-- 2. Custom Technician Dropdown with Autocomplete -->
+                    @php
+                        $selectedTech = $technicians->first(fn($t) => (string)$t->user_id === (string)$technicianFilter || (string)$t->user?->id === (string)$technicianFilter);
+                        $currentTechLabel = $selectedTech ? ($selectedTech->user->name ?? 'Teknisi') : 'Semua Teknisi';
+                        $techSearchItems = $technicians->filter(fn($t) => $t->user)->map(fn($t) => [
+                            'id' => (string) $t->user->id,
+                            'name' => $t->user->name,
+                        ])->values()->all();
+                    @endphp
 
+                    <div
+                        class="relative flex-1 lg:flex-initial"
+                        x-data="{
+                            open: false,
+                            techSearch: '',
+                            items: @js($techSearchItems),
+                            get filteredItems() {
+                                const q = this.techSearch.trim().toLowerCase();
+                                if (!q) return this.items;
+                                return this.items.filter(item => item.name.toLowerCase().includes(q));
+                            },
+                            toggle() {
+                                this.open = !this.open;
+                                if (this.open) {
+                                    this.$nextTick(() => this.$refs.techSearchInput?.focus());
+                                }
+                            }
+                        }"
+                        @click.outside="open = false"
+                        @keydown.escape.window="open = false"
+                    >
                         <button
                             type="button"
-                            @click="open = !open"
-                            @click.outside="open = false"
+                            @click="toggle()"
                             class="w-full lg:w-56 flex items-center justify-between px-4 py-3 rounded-xl border {{ $technicianFilter !== '' ? 'border-primary-500 bg-primary-50/50 text-primary-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300' }} text-sm shadow-2xs transition-all cursor-pointer"
                         >
                             <div class="flex items-center space-x-2 truncate">
@@ -198,17 +221,41 @@
                             x-transition:leave="transition ease-in duration-75"
                             x-transition:leave-start="transform opacity-100 scale-100"
                             x-transition:leave-end="transform opacity-0 scale-95"
-                            class="absolute right-0 mt-1.5 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40"
+                            class="absolute right-0 mt-1.5 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40 overflow-hidden"
                         >
                             <div class="px-3.5 py-1.5 text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                                 Pilih Teknisi
                             </div>
-                            <div class="py-1 max-h-64 overflow-y-auto no-scrollbar">
+
+                            <div class="p-2 border-b border-slate-100 bg-slate-50/60">
+                                <div class="relative">
+                                    <input
+                                        x-ref="techSearchInput"
+                                        x-model="techSearch"
+                                        type="text"
+                                        autocomplete="off"
+                                        placeholder="Cari nama teknisi..."
+                                        class="block w-full rounded-lg border border-slate-200 bg-white pl-3 pr-7 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                    >
+                                    <button
+                                        type="button"
+                                        x-show="techSearch.length > 0"
+                                        x-cloak
+                                        @click="techSearch = ''; $refs.techSearchInput?.focus()"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                    >
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="py-1 max-h-60 overflow-y-auto no-scrollbar">
                                 <button
                                     type="button"
+                                    x-show="!techSearch.trim()"
                                     wire:click="$set('technicianFilter', '')"
-                                    @click="open = false"
-                                    class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors {{ $technicianFilter === '' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                                    @click="open = false; techSearch = ''"
+                                    class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors cursor-pointer {{ $technicianFilter === '' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
                                 >
                                     <span>Semua Teknisi</span>
                                     @if($technicianFilter === '')
@@ -216,19 +263,37 @@
                                     @endif
                                 </button>
 
-                                @foreach($technicians as $tech)
+                                <template x-for="item in filteredItems" :key="item.id">
                                     <button
                                         type="button"
-                                        wire:click="$set('technicianFilter', '{{ $tech->user->id }}')"
-                                        @click="open = false"
-                                        class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors {{ (string)$technicianFilter === (string)$tech->user->id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                                        @click="$wire.set('technicianFilter', item.id); open = false; techSearch = ''"
+                                        class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors cursor-pointer"
+                                        :class="'{{ (string) $technicianFilter }}' === item.id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'"
                                     >
-                                        <span class="truncate">{{ $tech->user->name }} (Teknisi)</span>
-                                        @if((string)$technicianFilter === (string)$tech->user->id)
-                                            <i data-lucide="check" class="w-3.5 h-3.5 text-primary-600"></i>
-                                        @endif
+                                        <span class="truncate" x-text="item.name + ' (Teknisi)'"></span>
+                                        <svg
+                                            x-show="'{{ (string) $technicianFilter }}' === item.id"
+                                            class="w-3.5 h-3.5 text-primary-600 shrink-0"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2.5"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        >
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
                                     </button>
-                                @endforeach
+                                </template>
+
+                                <div
+                                    x-show="filteredItems.length === 0"
+                                    x-cloak
+                                    class="px-3.5 py-3 text-center text-xs text-slate-400"
+                                >
+                                    Teknisi tidak ditemukan.
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -270,26 +335,34 @@
                                 <span class="text-xs text-slate-400 block font-normal mt-0.5">{{ $order->created_at->format('d/m/Y H:i') }}</span>
                             </td>
                             <td class="py-3 px-5 max-w-[220px] lg:max-w-[260px] xl:max-w-xs">
-                                <div class="flex items-center gap-1.5 min-w-0">
-                                    <span class="font-semibold text-slate-800 truncate" title="{{ $order->customer->name }}">{{ $order->customer->name }}</span>
-                                    @if($order->customer->phone)
-                                        <span class="text-xs text-slate-500 font-normal shrink-0">({{ $order->customer->phone }})</span>
-                                    @endif
-                                </div>
-                                <div class="text-xs text-slate-600 mt-0.5 truncate" title="{{ $order->device->device_name }}{{ $order->device->color ? ' ('.$order->device->color.')' : '' }}">
-                                    <span class="font-medium text-slate-700">{{ $order->device->device_name }}</span>
-                                    @if($order->device->color)
-                                        <span class="text-slate-400 text-xs">({{ $order->device->color }})</span>
-                                    @endif
-                                </div>
+                                <x-tooltip :text="$order->customer->name">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="font-semibold text-slate-800 truncate">{{ $order->customer->name }}</span>
+                                        @if($order->customer->phone)
+                                            <span class="text-xs text-slate-500 font-normal shrink-0">({{ $order->customer->phone }})</span>
+                                        @endif
+                                    </div>
+                                </x-tooltip>
+                                <x-tooltip :text="$order->device->device_name . ($order->device->color ? ' (' . $order->device->color . ')' : '')">
+                                    <div class="text-xs text-slate-600 mt-0.5 truncate">
+                                        <span class="font-medium text-slate-700">{{ $order->device->device_name }}</span>
+                                        @if($order->device->color)
+                                            <span class="text-slate-400 text-xs">({{ $order->device->color }})</span>
+                                        @endif
+                                    </div>
+                                </x-tooltip>
                             </td>
                             <td class="py-3 px-5 max-w-[180px] lg:max-w-[220px] xl:max-w-xs">
-                                <p class="text-xs text-slate-700 truncate" title="{{ $order->complaints }}">
-                                    {{ $order->complaints ?: '-' }}
-                                </p>
+                                <x-tooltip :text="$order->complaints ?: ''">
+                                    <p class="text-xs text-slate-700 truncate">
+                                        {{ $order->complaints ?: '-' }}
+                                    </p>
+                                </x-tooltip>
                                 <div class="mt-0.5 text-xs text-slate-500">
                                     @if($order->technician)
-                                        <span class="truncate block" title="{{ $order->technician->name }}">{{ $order->technician->name }}</span>
+                                        <x-tooltip :text="$order->technician->name">
+                                            <span class="truncate block">{{ $order->technician->name }}</span>
+                                        </x-tooltip>
                                     @else
                                         <span class="text-slate-400">Belum ditugaskan</span>
                                     @endif
@@ -320,19 +393,17 @@
         <!-- Mobile Cards List -->
         <div class="sm:hidden space-y-3">
             @foreach($orders as $order)
-                <a
-                    href="{{ route('orders.show', $order->id) }}"
-                    class="block bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 active:scale-[0.99] transition-all space-y-2.5 cursor-pointer group"
-                >
-                    <!-- 1. Header: Date & Time + Tinted Status Badge -->
+                <x-card wire:key="order-card-{{ $order->id }}" class="space-y-3">
+                    <!-- 1. Header: Date & Time + Solid Status Badge -->
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs text-slate-400 font-medium">
                             {{ $order->created_at->format('d/m/Y H:i') }}
                         </span>
-                        <x-status-badge :status="$order->status" size="sm" :tinted="true" />
+                        <x-status-badge :status="$order->status" />
                     </div>
 
-                    <!-- 2. Order Number (Primary Title) & Customer + Device Info -->                    <div>
+                    <!-- 2. Order Number (Primary Title) & Customer + Device Info -->
+                    <div class="mt-2.5">
                         <h3 class="text-[15px] font-bold text-slate-900 leading-snug">
                             #{{ $order->order_number }}
                         </h3>
@@ -355,12 +426,24 @@
                         </div>
                     </div>
 
-                    <!-- 3. Complaints (Left-aligned with Device & Customer) -->
-                    <p class="text-xs text-slate-700 line-clamp-2 break-words">
+                    <!-- 3. Complaints -->
+                    <p class="mt-2.5 text-xs text-slate-700 line-clamp-2 break-words">
                         <span class="font-medium">Keluhan:</span>
                         <span>{{ $order->complaints ?: '-' }}</span>
                     </p>
-                </a>
+
+                    <!-- 4. Action Button -->
+                    <div class="mt-3 pt-3 border-t border-slate-100">
+                        <x-button
+                            href="{{ route('orders.show', $order->id) }}"
+                            variant="primary"
+                            iconRight="chevron-right"
+                            class="w-full"
+                        >
+                            Kelola Service
+                        </x-button>
+                    </div>
+                </x-card>
             @endforeach
         </div>
 

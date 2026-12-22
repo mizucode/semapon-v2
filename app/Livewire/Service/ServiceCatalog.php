@@ -18,6 +18,8 @@ class ServiceCatalog extends Component
 
     public string $selectedCategory = '';
 
+    public string $statusFilter = '';
+
     public bool $showServiceModal = false;
 
     public bool $showCategoryModal = false;
@@ -48,6 +50,11 @@ class ServiceCatalog extends Component
     }
 
     public function updatingSelectedCategory(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingStatusFilter(): void
     {
         $this->resetPage();
     }
@@ -159,13 +166,23 @@ class ServiceCatalog extends Component
         $services = Service::with('category')
             ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
             ->when($this->selectedCategory, fn ($q) => $q->where('category_id', $this->selectedCategory))
+            ->when($this->statusFilter === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($this->statusFilter === 'inactive', fn ($q) => $q->where('is_active', false))
             ->latest()
             ->paginate(12);
+
+        $stats = [
+            'total' => Service::count(),
+            'active' => Service::where('is_active', true)->count(),
+            'inactive' => Service::where('is_active', false)->count(),
+            'categories' => $categories->count(),
+        ];
 
         return view('livewire.service.service-catalog', [
             'isTechnician' => $isTechnician,
             'services' => $services,
             'categories' => $categories,
+            'stats' => $stats,
         ]);
     }
 }

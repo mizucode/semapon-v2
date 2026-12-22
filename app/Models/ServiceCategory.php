@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'store_id',
     'name',
     'description',
+    'badge_color',
 ])]
 class ServiceCategory extends Model
 {

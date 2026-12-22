@@ -95,38 +95,40 @@
             </div>
         </div>
 
-        <!-- Desktop Sidebar -->
-        <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 bg-white border-r border-slate-200/80 lg:h-screen lg:sticky lg:top-0">
-            <!-- Sidebar Header / Brand -->
-            <div class="h-16 shrink-0 flex items-center px-6 border-b border-slate-100 space-x-3">
-                <div class="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
-                    <i data-lucide="smartphone" class="w-5 h-5"></i>
-                </div>
-                <span class="font-bold text-lg text-slate-900 tracking-tight">SEMAPON</span>
-            </div>
-
-            <!-- Sidebar Navigation Links -->
-            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-1">
-                @include('components.layouts.partials.navigation-links', ['isMobile' => false, 'role' => $currentRole])
-            </div>
-
-            <!-- Sidebar Footer / Store Switcher & Account -->
-            <div class="p-4 shrink-0 border-t border-slate-100">
-                <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/70 flex items-center space-x-3">
-                    <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs shrink-0">
-                        <i data-lucide="store" class="w-4 h-4"></i>
+        <!-- Desktop Sidebar (Persisted across wire:navigate to prevent flicker) -->
+        @persist('desktop-sidebar')
+            <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 bg-white border-r border-slate-200/80 lg:h-screen lg:sticky lg:top-0">
+                <!-- Sidebar Header / Brand -->
+                <div class="h-16 shrink-0 flex items-center px-6 border-b border-slate-100 space-x-3">
+                    <div class="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-slate-800 truncate">{{ $currentStore->name ?? 'Toko Anda' }}</p>
-                        @if($currentRole === 'technician')
-                            <p class="text-2xs text-slate-500 font-medium">Akun Teknisi</p>
-                        @else
-                            <p class="text-2xs text-emerald-600 font-medium">Paket {{ ucfirst($currentStore->plan ?? 'Starter') }}</p>
-                        @endif
+                    <span class="font-bold text-lg text-slate-900 tracking-tight">SEMAPON</span>
+                </div>
+
+                <!-- Sidebar Navigation Links -->
+                <div id="desktop-sidebar-nav" class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-1">
+                    @include('components.layouts.partials.navigation-links', ['isMobile' => false, 'role' => $currentRole])
+                </div>
+
+                <!-- Sidebar Footer / Store Switcher & Account -->
+                <div class="p-4 shrink-0 border-t border-slate-100">
+                    <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/70 flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs shrink-0">
+                            <i data-lucide="store" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-semibold text-slate-800 truncate">{{ $currentStore->name ?? 'Toko Anda' }}</p>
+                            @if($currentRole === 'technician')
+                                <p class="text-2xs text-slate-500 font-medium">Akun Teknisi</p>
+                            @else
+                                <p class="text-2xs text-emerald-600 font-medium">Paket {{ ucfirst($currentStore->plan ?? 'Starter') }}</p>
+                            @endif
+                        </div>
                     </div>
                 </div>
-            </div>
-        </aside>
+            </aside>
+        @endpersist
 
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto no-scrollbar pb-16 lg:pb-0">
@@ -147,7 +149,7 @@
                     <nav class="flex items-center text-xs font-medium text-slate-500 truncate" aria-label="Breadcrumb">
                         <ol class="inline-flex items-center space-x-1.5 truncate">
                             <li class="inline-flex items-center">
-                                <a href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}" class="hover:text-slate-800 flex items-center">
+                                <a href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}" wire:navigate class="hover:text-slate-800 flex items-center">
                                     <i data-lucide="home" class="w-3.5 h-3.5 mr-1"></i>
                                     <span>Beranda</span>
                                 </a>
@@ -156,7 +158,7 @@
                                 <li class="inline-flex items-center space-x-1.5">
                                     <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300"></i>
                                     @if(!empty($breadcrumb['url']))
-                                        <a href="{{ $breadcrumb['url'] }}" class="hover:text-slate-800 truncate">{{ $breadcrumb['label'] }}</a>
+                                        <a href="{{ $breadcrumb['url'] }}" wire:navigate class="hover:text-slate-800 truncate">{{ $breadcrumb['label'] }}</a>
                                     @else
                                         <span class="text-slate-800 font-semibold truncate">{{ $breadcrumb['label'] }}</span>
                                     @endif
@@ -298,38 +300,62 @@
             </main>
         </div>
 
-        <!-- Mobile Bottom Navigation Bar (Sticky) -->
-        <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 px-2 py-1 shadow-lg">
-            <div class="grid {{ $currentRole === 'technician' ? 'grid-cols-3' : 'grid-cols-4' }} items-center justify-around text-center">
-                <!-- 1. Home / Dashboard -->
-                <a href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}" class="flex flex-col items-center py-1 {{ request()->routeIs('dashboard') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600' }}">
-                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-                    <span class="text-3xs font-medium mt-1">Beranda</span>
-                </a>
-
-                <!-- 2. Orders -->
-                <a href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}" class="flex flex-col items-center py-1 {{ request()->routeIs('orders.*') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600' }}">
-                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
-                    <span class="text-3xs font-medium mt-1">Order</span>
-                </a>
-
-                @if($currentRole !== 'technician')
-                    <!-- 3. Pelanggan (Owner & Admin Only) -->
-                    <a href="{{ Route::has('customers.index') ? route('customers.index') : '#' }}" class="flex flex-col items-center py-1 {{ request()->routeIs('customers.*') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600' }}">
-                        <i data-lucide="users" class="w-5 h-5"></i>
-                        <span class="text-3xs font-medium mt-1">Pelanggan</span>
+        <!-- Mobile Bottom Navigation Bar (Sticky & Persisted) -->
+        @persist('mobile-bottom-nav')
+            <nav
+                x-data="{ path: @js('/' . ltrim(request()->path(), '/')) }"
+                x-on:livewire:navigated.document="path = window.location.pathname"
+                x-on:popstate.window="path = window.location.pathname"
+                class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 px-2 py-1 shadow-lg"
+            >
+                <div class="grid {{ $currentRole === 'technician' ? 'grid-cols-3' : 'grid-cols-4' }} items-center justify-around text-center">
+                    <!-- 1. Home / Dashboard -->
+                    <a
+                        href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}"
+                        wire:navigate
+                        class="flex flex-col items-center py-1"
+                        :class="path === '/dashboard' ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
+                    >
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                        <span class="text-3xs font-medium mt-1">Beranda</span>
                     </a>
-                @endif
 
-                <!-- 4. Halaman Menu / Lainnya -->
-                <a
-                    href="{{ Route::has('menu') ? route('menu') : '#' }}"
-                    class="flex flex-col items-center py-1 {{ request()->routeIs('menu') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600' }}"
-                >
-                    <i data-lucide="menu" class="w-5 h-5"></i>
-                    <span class="text-3xs font-medium mt-1">Lainnya</span>
-                </a>
-            </div>
-        </nav>
+                    <!-- 2. Orders -->
+                    <a
+                        href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}"
+                        wire:navigate
+                        class="flex flex-col items-center py-1"
+                        :class="path.startsWith('/orders') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
+                    >
+                        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                        <span class="text-3xs font-medium mt-1">Order</span>
+                    </a>
+
+                    @if($currentRole !== 'technician')
+                        <!-- 3. Pelanggan (Owner & Admin Only) -->
+                        <a
+                            href="{{ Route::has('customers.index') ? route('customers.index') : '#' }}"
+                            wire:navigate
+                            class="flex flex-col items-center py-1"
+                            :class="path.startsWith('/customers') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
+                        >
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                            <span class="text-3xs font-medium mt-1">Pelanggan</span>
+                        </a>
+                    @endif
+
+                    <!-- 4. Halaman Menu / Lainnya -->
+                    <a
+                        href="{{ Route::has('menu') ? route('menu') : '#' }}"
+                        wire:navigate
+                        class="flex flex-col items-center py-1"
+                        :class="path === '/menu' ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
+                    >
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                        <span class="text-3xs font-medium mt-1">Lainnya</span>
+                    </a>
+                </div>
+            </nav>
+        @endpersist
     </div>
 </x-layouts.base>

@@ -3,23 +3,19 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Katalog Jasa Servis</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Daftar tarif ongkos kerja, estimasi pengerjaan, dan garansi standar layanan toko.</p>
         </div>
         @if(!$isTechnician)
-            <div class="flex items-center space-x-2">
+            <div class="flex flex-wrap items-center gap-2.5">
                 <x-button
-                    type="button"
+                    href="{{ route('services.categories') }}"
                     variant="outline"
-                    size="sm"
-                    icon="folder-plus"
-                    @click="$wire.showCategoryModal = true"
+                    icon="folder-cog"
                 >
                     Kelola Kategori
                 </x-button>
                 <x-button
                     type="button"
                     variant="primary"
-                    size="sm"
                     icon="plus"
                     wire:click="openCreateServiceModal"
                 >
@@ -29,34 +25,174 @@
         @endif
     </div>
 
-    <!-- Filters & Search -->
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div class="relative w-full sm:max-w-md">
-            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                <i data-lucide="search" class="w-4 h-4"></i>
-            </div>
-            <input
-                wire:model.live.debounce.300ms="search"
-                type="text"
-                placeholder="Cari nama layanan servis..."
-                class="block w-full rounded-xl border border-slate-200 pl-10 pr-9 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-            >
-        </div>
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <x-stat-card label="Total Layanan" :value="$stats['total']" />
+        <x-stat-card label="Layanan Aktif" :value="$stats['active']" />
+        <x-stat-card label="Layanan Nonaktif" :value="$stats['inactive']" />
+        <x-stat-card label="Kategori Layanan" :value="$stats['categories']" />
+    </div>
 
-        <div class="flex items-center space-x-2 w-full sm:w-auto">
-            <select
-                wire:model.live="selectedCategory"
-                class="w-full sm:w-48 rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-            >
-                <option value="">Semua Kategori</option>
-                @foreach($categories as $category)
-                    <option value="{{ $category->id }}">{{ $category->name }}</option>
-                @endforeach
-            </select>
+    <!-- Filters & Search Bar (Referensi Order Index) -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="flex flex-col lg:flex-row gap-3 items-center justify-between">
+            <!-- Search Bar -->
+            <div class="relative w-full lg:max-w-md">
+                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <input
+                    wire:key="services-search-input"
+                    wire:model.live.debounce.300ms="search"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Cari nama layanan servis..."
+                    class="block w-full rounded-xl border border-slate-200 pl-10 pr-9 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                >
+                @if($search)
+                    <button
+                        type="button"
+                        wire:click="$set('search', '')"
+                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                @endif
+            </div>
+
+            <!-- Custom Dropdowns -->
+            <div class="flex items-center gap-2.5 w-full lg:w-auto">
+                <!-- 1. Custom Category Dropdown -->
+                <div class="relative flex-1 lg:flex-initial" x-data="{ open: false }">
+                    @php
+                        $selectedCategoryObj = $categories->firstWhere('id', $selectedCategory);
+                        $currentCategoryLabel = $selectedCategoryObj ? $selectedCategoryObj->name : 'Semua Kategori';
+                    @endphp
+
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        @click.outside="open = false"
+                        class="w-full lg:w-56 flex items-center justify-between px-4 py-3 rounded-xl border {{ $selectedCategory !== '' ? 'border-primary-500 bg-primary-50/50 text-primary-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300' }} text-sm shadow-2xs transition-all cursor-pointer"
+                    >
+                        <div class="flex items-center space-x-2 truncate">
+                            <i data-lucide="folder" class="w-4 h-4 {{ $selectedCategory !== '' ? 'text-primary-600' : 'text-slate-400' }} shrink-0"></i>
+                            <span class="truncate">{{ $currentCategoryLabel }}</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0 ml-1.5 transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
+                    </button>
+
+                    <div
+                        x-show="open"
+                        x-cloak
+                        x-transition:enter="transition ease-out duration-100"
+                        x-transition:enter-start="transform opacity-0 scale-95"
+                        x-transition:enter-end="transform opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-75"
+                        x-transition:leave-start="transform opacity-100 scale-100"
+                        x-transition:leave-end="transform opacity-0 scale-95"
+                        class="absolute left-0 lg:right-0 lg:left-auto mt-1.5 w-60 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40"
+                    >
+                        <div class="px-3.5 py-1.5 text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                            Pilih Kategori
+                        </div>
+                        <div class="py-1 max-h-64 overflow-y-auto">
+                            <button
+                                type="button"
+                                wire:click="$set('selectedCategory', '')"
+                                @click="open = false"
+                                class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors cursor-pointer {{ $selectedCategory === '' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                            >
+                                <span class="truncate">Semua Kategori</span>
+                                @if($selectedCategory === '')
+                                    <i data-lucide="check" class="w-3.5 h-3.5 text-primary-600 shrink-0"></i>
+                                @endif
+                            </button>
+
+                            @foreach($categories as $category)
+                                <button
+                                    type="button"
+                                    wire:click="$set('selectedCategory', '{{ $category->id }}')"
+                                    @click="open = false"
+                                    class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors cursor-pointer {{ $selectedCategory === $category->id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                                >
+                                    <span class="truncate">{{ $category->name }}</span>
+                                    @if($selectedCategory === $category->id)
+                                        <i data-lucide="check" class="w-3.5 h-3.5 text-primary-600 shrink-0"></i>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Custom Status Dropdown -->
+                <div class="relative flex-1 lg:flex-initial" x-data="{ open: false }">
+                    @php
+                        $statusOptions = [
+                            '' => ['label' => 'Semua Status', 'dot' => null],
+                            'active' => ['label' => 'Aktif', 'dot' => 'bg-emerald-500'],
+                            'inactive' => ['label' => 'Nonaktif', 'dot' => 'bg-slate-400'],
+                        ];
+                        $currentStatusMeta = $statusOptions[$statusFilter] ?? $statusOptions[''];
+                    @endphp
+
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        @click.outside="open = false"
+                        class="w-full lg:w-48 flex items-center justify-between px-4 py-3 rounded-xl border {{ $statusFilter !== '' ? 'border-primary-500 bg-primary-50/50 text-primary-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300' }} text-sm shadow-2xs transition-all cursor-pointer"
+                    >
+                        <div class="flex items-center space-x-2 truncate">
+                            @if($currentStatusMeta['dot'])
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $currentStatusMeta['dot'] }}"></span>
+                            @else
+                                <i data-lucide="activity" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            @endif
+                            <span class="truncate">{{ $currentStatusMeta['label'] }}</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0 ml-1.5 transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
+                    </button>
+
+                    <div
+                        x-show="open"
+                        x-cloak
+                        x-transition:enter="transition ease-out duration-100"
+                        x-transition:enter-start="transform opacity-0 scale-95"
+                        x-transition:enter-end="transform opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-75"
+                        x-transition:leave-start="transform opacity-100 scale-100"
+                        x-transition:leave-end="transform opacity-0 scale-95"
+                        class="absolute right-0 mt-1.5 w-52 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40"
+                    >
+                        <div class="px-3.5 py-1.5 text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                            Pilih Status
+                        </div>
+                        <div class="py-1">
+                            @foreach($statusOptions as $val => $meta)
+                                <button
+                                    type="button"
+                                    wire:click="$set('statusFilter', '{{ $val }}')"
+                                    @click="open = false"
+                                    class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors cursor-pointer {{ $statusFilter === $val ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                                >
+                                    <div class="flex items-center space-x-2 truncate">
+                                        <span class="w-2 h-2 rounded-full shrink-0 {{ $meta['dot'] ?? 'bg-transparent' }}"></span>
+                                        <span class="truncate">{{ $meta['label'] }}</span>
+                                    </div>
+                                    @if($statusFilter === $val)
+                                        <i data-lucide="check" class="w-3.5 h-3.5 text-primary-600 shrink-0"></i>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Services Grid -->
+    <!-- Services Content -->
     @if($services->isEmpty())
         <x-empty-state
             icon="sparkles"
@@ -66,56 +202,134 @@
             :actionClick="$isTechnician ? null : '$wire.openCreateServiceModal()'"
         />
     @else
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Desktop Table (Referensi Order Index) -->
+        <div class="hidden sm:block bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100 text-left text-xs tabular-nums">
+                    <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
+                        <tr>
+                            <th class="py-3 px-5">Layanan & Deskripsi</th>
+                            <th class="py-3 px-5">Kategori</th>
+                            <th class="py-3 px-5">Estimasi & Garansi</th>
+                            <th class="py-3 px-5 text-right">Ongkos Kerja</th>
+                            <th class="py-3 px-5">Status</th>
+                            @if(!$isTechnician)
+                                <th class="py-3 px-5 text-right">Aksi</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach($services as $service)
+                            <tr wire:key="service-row-{{ $service->id }}" class="hover:bg-slate-50/70 transition-colors">
+                                <td class="py-3.5 px-5 max-w-xs">
+                                    <span class="font-semibold text-slate-900 text-sm block">{{ $service->name }}</span>
+                                    @if($service->description)
+                                        <x-tooltip :text="$service->description">
+                                            <span class="text-xs text-slate-500 font-normal line-clamp-1 mt-0.5 block">
+                                                {{ $service->description }}
+                                            </span>
+                                        </x-tooltip>
+                                    @endif
+                                </td>
+                                <td class="py-3.5 px-5 whitespace-nowrap">
+                                    <x-badge :variant="$service->category?->badge_color ?: 'primary'">
+                                        {{ $service->category?->name ?: 'Umum' }}
+                                    </x-badge>
+                                </td>
+                                <td class="py-3.5 px-5 whitespace-nowrap text-xs text-slate-600 font-normal">
+                                    <div class="flex items-center gap-3">
+                                        <span class="inline-flex items-center gap-1">
+                                            <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                                            {{ $service->estimated_duration_minutes }} Menit
+                                        </span>
+                                        <span class="text-slate-300">•</span>
+                                        <span class="inline-flex items-center gap-1">
+                                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i>
+                                            Garansi {{ $service->warranty_days }} Hari
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="py-3.5 px-5 whitespace-nowrap text-right font-bold text-slate-900 text-sm">
+                                    Rp {{ number_format($service->price, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3.5 px-5 whitespace-nowrap">
+                                    <x-badge :variant="$service->is_active ? 'success' : 'slate'">
+                                        {{ $service->is_active ? 'Aktif' : 'Nonaktif' }}
+                                    </x-badge>
+                                </td>
+                                @if(!$isTechnician)
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <x-button
+                                            type="button"
+                                            variant="primary"
+                                            size="sm"
+                                            icon="edit-3"
+                                            wire:click="editService('{{ $service->id }}')"
+                                        >
+                                            Edit
+                                        </x-button>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile Cards List (Menggunakan x-card) -->
+        <div class="sm:hidden space-y-3">
             @foreach($services as $service)
-                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3 flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-start justify-between mb-2">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-3xs font-semibold bg-primary-50 text-primary-700">
-                                {{ $service->category?->name ?: 'Umum' }}
-                            </span>
-                            <x-badge :variant="$service->is_active ? 'success' : 'slate'" size="sm">
-                                {{ $service->is_active ? 'Aktif' : 'Nonaktif' }}
-                            </x-badge>
-                        </div>
-                        <h3 class="font-bold text-sm text-slate-900">{{ $service->name }}</h3>
+                <x-card wire:key="service-card-{{ $service->id }}" class="space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <x-badge :variant="$service->category?->badge_color ?: 'primary'" size="sm">
+                            {{ $service->category?->name ?: 'Umum' }}
+                        </x-badge>
+                        <x-badge :variant="$service->is_active ? 'success' : 'slate'" size="sm">
+                            {{ $service->is_active ? 'Aktif' : 'Nonaktif' }}
+                        </x-badge>
+                    </div>
+
+                    <div class="mt-2">
+                        <h3 class="text-sm font-semibold text-slate-900">{{ $service->name }}</h3>
                         @if($service->description)
-                            <p class="text-2xs text-slate-500 mt-1 line-clamp-2">{{ $service->description }}</p>
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ $service->description }}</p>
                         @endif
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <div class="mt-3 pt-3 border-t border-slate-100 space-y-2 tabular-nums">
                         <div class="flex items-baseline justify-between">
-                            <span class="text-xs text-slate-400">Ongkos Kerja:</span>
+                            <span class="text-xs text-slate-500">Ongkos Kerja</span>
                             <span class="text-base font-bold text-slate-900">
-                                Rp{{ number_format($service->price, 0, ',', '.') }}
+                                Rp {{ number_format($service->price, 0, ',', '.') }}
                             </span>
                         </div>
-                        <div class="flex items-center justify-between text-2xs text-slate-500">
-                            <span><i data-lucide="clock" class="w-3.5 h-3.5 inline mr-1 text-slate-400"></i>{{ $service->estimated_duration_minutes }} Menit</span>
-                            <span><i data-lucide="shield-check" class="w-3.5 h-3.5 inline mr-1 text-slate-400"></i>Garansi {{ $service->warranty_days }} Hari</span>
+                        <div class="flex items-center justify-between text-xs text-slate-500">
+                            <span class="inline-flex items-center gap-1">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                                {{ $service->estimated_duration_minutes }} Menit
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i>
+                                Garansi {{ $service->warranty_days }} Hari
+                            </span>
                         </div>
                     </div>
 
                     @if(!$isTechnician)
-                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                            <button
+                        <div class="mt-3 pt-3 border-t border-slate-100">
+                            <x-button
                                 type="button"
-                                wire:click="toggleServiceStatus('{{ $service->id }}')"
-                                class="text-xs font-medium {{ $service->is_active ? 'text-amber-600 hover:text-amber-800' : 'text-emerald-600 hover:text-emerald-800' }}"
-                            >
-                                {{ $service->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                            </button>
-                            <button
-                                type="button"
+                                variant="primary"
+                                icon="edit-3"
                                 wire:click="editService('{{ $service->id }}')"
-                                class="px-3 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
+                                class="w-full"
                             >
-                                Edit
-                            </button>
+                                Edit Layanan
+                            </x-button>
                         </div>
                     @endif
-                </div>
+                </x-card>
             @endforeach
         </div>
 
@@ -125,152 +339,240 @@
     @endif
 
     @if(!$isTechnician)
-    <!-- Add/Edit Service Modal -->
-    <div
-        x-data
-        x-show="$wire.showServiceModal"
-        x-cloak
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
-    >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showServiceModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-100">
-                <div class="pb-3 border-b border-slate-100 mb-4">
-                    <h3 class="text-base font-bold text-slate-900">{{ $editingServiceId ? 'Ubah Layanan Servis' : 'Tambah Layanan Baru' }}</h3>
+        <!-- Add/Edit Service Modal -->
+        <div
+            x-data
+            x-show="$wire.showServiceModal"
+            x-cloak
+            @keydown.escape.window="$wire.showServiceModal = false"
+            class="fixed inset-0 z-50 overflow-y-auto"
+            aria-modal="true"
+        >
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showServiceModal = false"></div>
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative transform rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-5">
+                    <div class="pb-3.5 border-b border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-900">{{ $editingServiceId ? 'Ubah Layanan Servis' : 'Tambah Layanan Baru' }}</h3>
+                    </div>
+
+                    <form wire:submit="saveService" class="space-y-4">
+                        <!-- Custom Dropdown Kategori -->
+                        <div x-data="{ openCat: false }" @click.outside="openCat = false" class="relative">
+                            @php
+                                $selectedModalCat = $categories->firstWhere('id', $category_id);
+                            @endphp
+                            <label class="block text-sm font-semibold text-slate-800 mb-2">Kategori Layanan</label>
+                            <button
+                                type="button"
+                                @click="openCat = !openCat"
+                                class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border {{ $selectedModalCat ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-semibold' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300' }} text-sm transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            >
+                                <span class="truncate">
+                                    {{ $selectedModalCat ? $selectedModalCat->name : 'Pilih Kategori (Opsional)' }}
+                                </span>
+                                <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': openCat }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+
+                            <div
+                                x-show="openCat"
+                                x-cloak
+                                x-transition:enter="transition ease-out duration-100"
+                                x-transition:enter-start="opacity-0 scale-95"
+                                x-transition:enter-end="opacity-100 scale-100"
+                                x-transition:leave="transition ease-in duration-75"
+                                x-transition:leave-start="opacity-100 scale-100"
+                                x-transition:leave-end="opacity-0 scale-95"
+                                class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 max-h-56 overflow-y-auto divide-y divide-slate-50"
+                            >
+                                <button
+                                    type="button"
+                                    wire:click="$set('category_id', '')"
+                                    @click="openCat = false"
+                                    class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer {{ $category_id === '' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-600 hover:bg-slate-50' }}"
+                                >
+                                    <span>Tanpa Kategori (Umum)</span>
+                                    @if($category_id === '')
+                                        <svg class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                    @endif
+                                </button>
+
+                                @foreach($categories as $category)
+                                    <button
+                                        type="button"
+                                        wire:click="$set('category_id', '{{ $category->id }}')"
+                                        @click="openCat = false"
+                                        class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer {{ $category_id === $category->id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                                    >
+                                        <span class="truncate">{{ $category->name }}</span>
+                                        @if($category_id === $category->id)
+                                            <svg class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                        @endif
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="s_name" class="block text-sm font-semibold text-slate-800 mb-2">
+                                Nama Layanan / Ongkos Kerja <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                wire:model="name"
+                                type="text"
+                                id="s_name"
+                                required
+                                placeholder="Contoh: Jasa Ganti LCD iPhone"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                            @error('name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="s_desc" class="block text-sm font-semibold text-slate-800 mb-2">Deskripsi / Ruang Lingkup</label>
+                            <textarea
+                                wire:model="description"
+                                id="s_desc"
+                                rows="2"
+                                placeholder="Pengerjaan termasuk pembersihan lem dan pengeleman ulang..."
+                                class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            ></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="s_price" class="block text-sm font-semibold text-slate-800 mb-2">
+                                    Tarif Ongkos <span class="text-rose-500">*</span>
+                                </label>
+                                <div
+                                    x-data="{
+                                        rawPrice: $wire.entangle('price'),
+                                        displayPrice: '',
+                                        init() {
+                                            this.syncFromWire(this.rawPrice);
+                                            this.$watch('rawPrice', (val) => this.syncFromWire(val));
+                                        },
+                                        syncFromWire(val) {
+                                            const num = Number(val || 0);
+                                            this.displayPrice = num > 0 ? new Intl.NumberFormat('id-ID').format(num) : '';
+                                        },
+                                        updatePrice(e) {
+                                            const digits = (e.target.value || '').replace(/\D/g, '');
+                                            const num = digits ? Number(digits) : 0;
+                                            this.rawPrice = num;
+                                            this.displayPrice = digits ? new Intl.NumberFormat('id-ID').format(num) : '';
+                                        }
+                                    }"
+                                    class="relative"
+                                >
+                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-sm font-semibold text-slate-400">
+                                        Rp
+                                    </span>
+                                    <input
+                                        id="s_price"
+                                        type="text"
+                                        inputmode="numeric"
+                                        :value="displayPrice"
+                                        @input="updatePrice($event)"
+                                        placeholder="0"
+                                        class="block w-full rounded-lg border border-slate-200 pl-10 pr-4 py-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                    >
+                                </div>
+                                @error('price') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div>
+                                <label for="s_duration" class="block text-sm font-semibold text-slate-800 mb-2">Estimasi (Menit)</label>
+                                <input
+                                    wire:model="estimated_duration_minutes"
+                                    type="number"
+                                    id="s_duration"
+                                    required
+                                    min="5"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                            </div>
+
+                            <div>
+                                <label for="s_warranty" class="block text-sm font-semibold text-slate-800 mb-2">Garansi (Hari)</label>
+                                <input
+                                    wire:model="warranty_days"
+                                    type="number"
+                                    id="s_warranty"
+                                    required
+                                    min="0"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                            </div>
+                        </div>
+
+                        @if($editingServiceId)
+                            <div class="flex items-center justify-between gap-4 p-4 rounded-lg border border-slate-200 bg-slate-50/70">
+                                <div class="min-w-0">
+                                    <span class="block text-sm font-semibold text-slate-800">Status Layanan</span>
+                                    <span class="block text-xs text-slate-500 mt-0.5">
+                                        {{ $is_active ? 'Aktif — tampil di pilihan layanan order servis' : 'Nonaktif — disembunyikan sementara dari pilihan order' }}
+                                    </span>
+                                </div>
+                                <x-toggle wire:model.live="is_active" id="s_is_active" />
+                            </div>
+                        @endif
+
+                        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                            <x-button type="button" variant="secondary" @click="$wire.showServiceModal = false">
+                                Batal
+                            </x-button>
+                            <x-button type="submit" variant="primary" loading="saveService">
+                                Simpan Layanan
+                            </x-button>
+                        </div>
+                    </form>
                 </div>
-
-                <form wire:submit="saveService" class="space-y-4">
-                    <div>
-                        <label for="s_cat" class="block text-sm font-semibold text-slate-800 mb-2">Kategori Layanan</label>
-                        <select
-                            wire:model="category_id"
-                            id="s_cat"
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        >
-                            <option value="">Pilih Kategori (Opsional)</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->id }}">{{ $category->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="s_name" class="block text-sm font-semibold text-slate-800 mb-2">Nama Layanan / Ongkos Kerja</label>
-                        <input
-                            wire:model="name"
-                            type="text"
-                            id="s_name"
-                            required
-                            placeholder="Contoh: Jasa Ganti LCD iPhone"
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        >
-                        @error('name') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label for="s_desc" class="block text-sm font-semibold text-slate-800 mb-2">Deskripsi / Ruang Lingkup</label>
-                        <textarea
-                            wire:model="description"
-                            id="s_desc"
-                            rows="2"
-                            placeholder="Pengerjaan termasuk pembersihan lem dan pengeleman ulang..."
-                            class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        ></textarea>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                            <label for="s_price" class="block text-sm font-semibold text-slate-800 mb-2">Tarif Ongkos (Rp)</label>
-                            <input
-                                wire:model="price"
-                                type="number"
-                                step="any"
-                                id="s_price"
-                                required
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            >
-                            @error('price') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label for="s_duration" class="block text-sm font-semibold text-slate-800 mb-2">Estimasi (Menit)</label>
-                            <input
-                                wire:model="estimated_duration_minutes"
-                                type="number"
-                                id="s_duration"
-                                required
-                                min="5"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            >
-                        </div>
-
-                        <div>
-                            <label for="s_warranty" class="block text-sm font-semibold text-slate-800 mb-2">Garansi (Hari)</label>
-                            <input
-                                wire:model="warranty_days"
-                                type="number"
-                                id="s_warranty"
-                                required
-                                min="0"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            >
-                        </div>
-                    </div>
-
-                    <div class="pt-3 flex justify-end space-x-2">
-                        <x-button type="button" variant="outline" size="sm" @click="$wire.showServiceModal = false">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" size="sm" loading="saveService">
-                            Simpan Layanan
-                        </x-button>
-                    </div>
-                </form>
             </div>
         </div>
-    </div>
 
-    <!-- Category Modal -->
-    <div
-        x-data
-        x-show="$wire.showCategoryModal"
-        x-cloak
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
-    >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCategoryModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-100">
-                <div class="pb-3 border-b border-slate-100 mb-4">
-                    <h3 class="text-base font-bold text-slate-900">Tambah Kategori Baru</h3>
+        <!-- Category Modal -->
+        <div
+            x-data
+            x-show="$wire.showCategoryModal"
+            x-cloak
+            @keydown.escape.window="$wire.showCategoryModal = false"
+            class="fixed inset-0 z-50 overflow-y-auto"
+            aria-modal="true"
+        >
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCategoryModal = false"></div>
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-5">
+                    <div class="pb-3.5 border-b border-slate-100">
+                        <h3 class="text-lg font-bold text-slate-900">Tambah Kategori Baru</h3>
+                    </div>
+
+                    <form wire:submit="createCategory" class="space-y-4">
+                        <div>
+                            <label for="cat_name" class="block text-sm font-semibold text-slate-800 mb-2">
+                                Nama Kategori <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                wire:model="new_category_name"
+                                type="text"
+                                id="cat_name"
+                                required
+                                placeholder="Contoh: Layar & Touchscreen"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                            @error('new_category_name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                            <x-button type="button" variant="secondary" @click="$wire.showCategoryModal = false">
+                                Batal
+                            </x-button>
+                            <x-button type="submit" variant="primary" loading="createCategory">
+                                Tambah Kategori
+                            </x-button>
+                        </div>
+                    </form>
                 </div>
-
-                <form wire:submit="createCategory" class="space-y-4">
-                    <div>
-                        <label for="cat_name" class="block text-sm font-semibold text-slate-800 mb-2">Nama Kategori</label>
-                        <input
-                            wire:model="new_category_name"
-                            type="text"
-                            id="cat_name"
-                            required
-                            placeholder="Contoh: Layar & Touchscreen"
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        >
-                    </div>
-
-                    <div class="pt-3 flex justify-end space-x-2">
-                        <x-button type="button" variant="outline" size="sm" @click="$wire.showCategoryModal = false">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" size="sm" loading="createCategory">
-                            Tambah Kategori
-                        </x-button>
-                    </div>
-                </form>
             </div>
         </div>
-    </div>
     @endif
 </div>
-

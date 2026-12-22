@@ -21,6 +21,7 @@ use App\Livewire\Profile\UserProfile;
 use App\Livewire\Purchase\PurchaseIndex;
 use App\Livewire\Report\ReportDashboard;
 use App\Livewire\Service\ServiceCatalog;
+use App\Livewire\Service\ServiceCategoryIndex;
 use App\Livewire\Store\CreateStore;
 use App\Livewire\Store\StoreSettings;
 use App\Livewire\Subscription\SubscriptionManager;
@@ -88,6 +89,7 @@ Route::middleware('auth')->group(function () {
 
         // Service Catalog (Read-only for Technician, CRUD for Owner & Admin)
         Route::get('/services', ServiceCatalog::class)->name('services.index');
+        Route::get('/services/categories', ServiceCategoryIndex::class)->middleware('role:owner,admin')->name('services.categories');
 
         // Service Orders
         Route::get('/orders', OrderIndex::class)->name('orders.index');

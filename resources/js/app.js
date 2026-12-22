@@ -14,8 +14,23 @@ const initLucide = () => {
     });
 };
 
+let sidebarScrollTop = 0;
+
+document.addEventListener('livewire:navigating', () => {
+    const sidebarNav = document.getElementById('desktop-sidebar-nav');
+    if (sidebarNav) {
+        sidebarScrollTop = sidebarNav.scrollTop;
+    }
+});
+
 document.addEventListener('DOMContentLoaded', initLucide);
-document.addEventListener('livewire:navigated', initLucide);
+document.addEventListener('livewire:navigated', () => {
+    const sidebarNav = document.getElementById('desktop-sidebar-nav');
+    if (sidebarNav && sidebarScrollTop > 0) {
+        sidebarNav.scrollTop = sidebarScrollTop;
+    }
+    initLucide();
+});
 
 const setupLivewireHooks = () => {
     initLucide();
