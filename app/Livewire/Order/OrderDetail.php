@@ -103,6 +103,22 @@ class OrderDetail extends Component
         ],
     ];
 
+    public const ACTIVE_STATUSES = [
+        'received',
+        'diagnosing',
+        'waiting_approval',
+        'in_progress',
+        'waiting_parts',
+        'testing',
+        'ready_for_pickup',
+    ];
+
+    public const TERMINAL_STATUSES = [
+        'completed',
+        'unrepairable',
+        'cancelled',
+    ];
+
     public const STATUS_OPTIONS = [
         'received' => [
             'label' => 'Menunggu Diagnosa',
@@ -219,8 +235,37 @@ class OrderDetail extends Component
         $this->payment_amount = $this->order->remaining_balance;
     }
 
+    public function isTerminalStatus(?string $status = null): bool
+    {
+        return in_array($status ?? $this->order->status, self::TERMINAL_STATUSES, true);
+    }
+
+    public function isBackwardStatusChange(string $fromStatus, string $toStatus): bool
+    {
+        if ($fromStatus === $toStatus) {
+            return false;
+        }
+
+        if ($this->isTerminalStatus($fromStatus)) {
+            return true;
+        }
+
+        $fromIndex = array_search($fromStatus, self::ACTIVE_STATUSES, true);
+        $toIndex = array_search($toStatus, self::ACTIVE_STATUSES, true);
+
+        if ($fromIndex !== false && $toIndex !== false) {
+            return $toIndex < $fromIndex;
+        }
+
+        return false;
+    }
+
     public function advanceStatus(string $newStatus, ?string $notes = null): void
     {
+        if (app(TenantContext::class)->isTechnician() && $this->isTerminalStatus()) {
+            abort(403, 'Order dengan status akhir hanya dapat diubah kembali oleh Owner atau Admin.');
+        }
+
         $this->order->updateStatus($newStatus, $notes, Auth::id());
         $this->order->load([
             'customer',
@@ -242,6 +287,10 @@ class OrderDetail extends Component
 
     public function openUpdateStatusModal(?string $targetStatus = null): void
     {
+        if (app(TenantContext::class)->isTechnician() && $this->isTerminalStatus()) {
+            abort(403, 'Order dengan status akhir hanya dapat diubah kembali oleh Owner atau Admin.');
+        }
+
         $this->new_status = $targetStatus ?? $this->order->status;
         $this->status_notes = '';
         $this->resetValidation();
@@ -250,9 +299,20 @@ class OrderDetail extends Component
 
     public function updateStatusWithNotes(): void
     {
+        if (app(TenantContext::class)->isTechnician() && $this->isTerminalStatus()) {
+            abort(403, 'Order dengan status akhir hanya dapat diubah kembali oleh Owner atau Admin.');
+        }
+
+        $isBackwardOrReopen = $this->isBackwardStatusChange($this->order->status, $this->new_status);
+
         $this->validate([
             'new_status' => ['required', 'string', 'in:'.implode(',', array_keys(self::STATUS_OPTIONS))],
-            'status_notes' => ['nullable', 'string', 'max:1000'],
+            'status_notes' => $isBackwardOrReopen
+                ? ['required', 'string', 'min:3', 'max:1000']
+                : ['nullable', 'string', 'max:1000'],
+        ], [
+            'status_notes.required' => 'Alasan wajib diisi saat mengembalikan status ke tahap sebelumnya atau membuka kembali order.',
+            'status_notes.min' => 'Alasan minimal 3 karakter.',
         ]);
 
         $this->advanceStatus($this->new_status, $this->status_notes ?: null);
@@ -697,27 +757,46 @@ class OrderDetail extends Component
     public function render()
     {
         $isTechnician = app(TenantContext::class)->isTechnician();
-        $availableServices = Service::where('is_active', true)->get();
-        $availableProducts = Product::where('is_active', true)
-            ->where('stock', '>', 0)
-            ->when($this->part_search, function ($query) {
-                $search = trim($this->part_search);
-                $query->where(function ($sub) use ($search) {
-                    $sub->where('name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%")
-                        ->orWhere('barcode', 'like', "%{$search}%");
-                });
-            })
-            ->orderBy('name')
-            ->limit(50)
-            ->get();
-        $selectedProduct = $this->selected_product_id
+
+        $availableServices = $this->showAddItemModal && $this->add_item_tab === 'service'
+            ? Service::where('is_active', true)->get()
+            : collect();
+
+        $availableProducts = $this->showAddItemModal && $this->add_item_tab === 'sparepart'
+            ? Product::where('is_active', true)
+                ->where('stock', '>', 0)
+                ->when($this->part_search, function ($query) {
+                    $search = trim($this->part_search);
+                    $query->where(function ($sub) use ($search) {
+                        $sub->where('name', 'like', "%{$search}%")
+                            ->orWhere('sku', 'like', "%{$search}%")
+                            ->orWhere('barcode', 'like', "%{$search}%");
+                    });
+                })
+                ->orderBy('name')
+                ->limit(50)
+                ->get()
+            : collect();
+
+        $selectedProduct = $this->showAddItemModal && $this->add_item_tab === 'sparepart' && $this->selected_product_id
             ? Product::find($this->selected_product_id)
             : null;
-        $technicians = $isTechnician ? collect() : TechnicianProfile::with('user')->get();
+
+        $technicians = $this->showAssignTechModal && ! $isTechnician
+            ? TechnicianProfile::with('user')->get()
+            : collect();
+
+        $isCurrentStatusTerminal = $this->isTerminalStatus();
+        $isBackwardOrReopen = $this->new_status !== ''
+            ? $this->isBackwardStatusChange($this->order->status, $this->new_status)
+            : false;
 
         return view('livewire.order.order-detail', [
             'isTechnician' => $isTechnician,
+            'isCurrentStatusTerminal' => $isCurrentStatusTerminal,
+            'isBackwardOrReopen' => $isBackwardOrReopen,
+            'activeStatusKeys' => self::ACTIVE_STATUSES,
+            'terminalStatusKeys' => self::TERMINAL_STATUSES,
             'availableServices' => $availableServices,
             'availableProducts' => $availableProducts,
             'selectedProduct' => $selectedProduct,

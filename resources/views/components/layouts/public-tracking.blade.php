@@ -36,9 +36,9 @@
                         href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $storePhone) }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl border border-emerald-200/80 transition-colors"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200/80 transition-colors"
                     >
-                        <i data-lucide="message-circle" class="w-3.5 h-3.5 mr-1 text-emerald-600"></i>
+                        <x-whatsapp-icon class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span>Hubungi Toko</span>
                     </a>
                 @endif

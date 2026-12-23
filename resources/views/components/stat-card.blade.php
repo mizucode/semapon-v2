@@ -5,13 +5,14 @@
     'icon' => null,
     'badge' => null,
     'description' => null,
+    'rounded' => 'rounded-2xl',
 ])
 
 @php
 $displayTitle = $title ?? $label;
 @endphp
 
-<div {{ $attributes->merge(['class' => 'bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between']) }}>
+<div {{ $attributes->merge(['class' => "bg-white p-5 sm:p-6 {$rounded} border border-slate-200/90 shadow-2xs flex flex-col justify-between"]) }}>
     @if($displayTitle || $icon)
         <div class="flex items-center justify-between gap-2">
             @if($displayTitle)

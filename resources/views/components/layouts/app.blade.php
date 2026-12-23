@@ -44,15 +44,15 @@
             x-transition:leave="transition ease-in-out duration-300 transform"
             x-transition:leave-start="translate-x-0"
             x-transition:leave-end="-translate-x-full"
-            class="fixed inset-y-0 left-0 z-50 w-72 bg-white shadow-2xl flex flex-col lg:hidden border-r border-slate-200"
+            class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-2xl flex flex-col lg:hidden border-r border-slate-200"
         >
             <!-- Drawer Header -->
-            <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100">
+            <div class="h-16 flex items-center justify-between px-4 border-b border-slate-100">
                 <div class="flex items-center space-x-2.5">
-                    <div class="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
-                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
                     </div>
-                    <span class="font-bold text-lg text-slate-900 tracking-tight">SEMAPON</span>
+                    <span class="font-bold text-base text-slate-900 tracking-tight">SEMAPON</span>
                 </div>
                 <button
                     type="button"
@@ -64,7 +64,7 @@
             </div>
 
             <!-- Drawer Navigation -->
-            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-1">
+            <div class="flex-1 overflow-y-auto no-scrollbar px-3 py-4 space-y-1">
                 @include('components.layouts.partials.navigation-links', ['isMobile' => true, 'role' => $currentRole])
             </div>
 
@@ -97,22 +97,22 @@
 
         <!-- Desktop Sidebar (Persisted across wire:navigate to prevent flicker) -->
         @persist('desktop-sidebar')
-            <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 bg-white border-r border-slate-200/80 lg:h-screen lg:sticky lg:top-0">
+            <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200/80 lg:h-screen lg:sticky lg:top-0">
                 <!-- Sidebar Header / Brand -->
-                <div class="h-16 shrink-0 flex items-center px-6 border-b border-slate-100 space-x-3">
-                    <div class="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
-                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                <div class="h-16 shrink-0 flex items-center px-5 border-b border-slate-100 space-x-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
                     </div>
-                    <span class="font-bold text-lg text-slate-900 tracking-tight">SEMAPON</span>
+                    <span class="font-bold text-base text-slate-900 tracking-tight">SEMAPON</span>
                 </div>
 
                 <!-- Sidebar Navigation Links -->
-                <div id="desktop-sidebar-nav" class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-1">
+                <div id="desktop-sidebar-nav" class="flex-1 overflow-y-auto no-scrollbar px-3 py-4 space-y-1">
                     @include('components.layouts.partials.navigation-links', ['isMobile' => false, 'role' => $currentRole])
                 </div>
 
                 <!-- Sidebar Footer / Store Switcher & Account -->
-                <div class="p-4 shrink-0 border-t border-slate-100">
+                <div class="p-3 shrink-0 border-t border-slate-100">
                     <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/70 flex items-center space-x-3">
                         <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs shrink-0">
                             <i data-lucide="store" class="w-4 h-4"></i>

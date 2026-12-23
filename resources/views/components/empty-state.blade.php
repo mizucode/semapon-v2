@@ -5,9 +5,10 @@
     'actionLabel' => null,
     'actionUrl' => null,
     'actionClick' => null,
+    'rounded' => 'rounded-2xl',
 ])
 
-<div {{ $attributes->merge(['class' => 'flex flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-dashed border-slate-200 my-4']) }}>
+<div {{ $attributes->merge(['class' => "flex flex-col items-center justify-center p-8 text-center bg-white {$rounded} border border-dashed border-slate-200 my-4"]) }}>
     <div class="flex items-center justify-center w-14 h-14 rounded-full bg-slate-50 text-slate-400 mb-3 border border-slate-100">
         <i data-lucide="{{ $icon }}" class="w-7 h-7"></i>
     </div>

@@ -357,18 +357,24 @@
 
                     <form wire:submit="saveService" class="space-y-4">
                         <!-- Custom Dropdown Kategori -->
-                        <div x-data="{ openCat: false }" @click.outside="openCat = false" class="relative">
-                            @php
-                                $selectedModalCat = $categories->firstWhere('id', $category_id);
-                            @endphp
+                        <div
+                            x-data="{
+                                openCat: false,
+                                selectedCatId: $wire.entangle('category_id'),
+                                catNames: @js($categories->pluck('name', 'id')->all())
+                            }"
+                            @click.outside="openCat = false"
+                            class="relative"
+                        >
                             <label class="block text-sm font-semibold text-slate-800 mb-2">Kategori Layanan</label>
                             <button
                                 type="button"
                                 @click="openCat = !openCat"
-                                class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border {{ $selectedModalCat ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-semibold' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300' }} text-sm transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border text-sm transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                :class="selectedCatId && catNames[selectedCatId] ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-semibold' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'"
                             >
-                                <span class="truncate">
-                                    {{ $selectedModalCat ? $selectedModalCat->name : 'Pilih Kategori (Opsional)' }}
+                                <span class="truncate" x-text="selectedCatId && catNames[selectedCatId] ? catNames[selectedCatId] : 'Pilih Kategori (Opsional)'">
+                                    Pilih Kategori (Opsional)
                                 </span>
                                 <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': openCat }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                             </button>
@@ -386,27 +392,23 @@
                             >
                                 <button
                                     type="button"
-                                    wire:click="$set('category_id', '')"
-                                    @click="openCat = false"
-                                    class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer {{ $category_id === '' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-600 hover:bg-slate-50' }}"
+                                    @click="selectedCatId = ''; openCat = false"
+                                    class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer"
+                                    :class="!selectedCatId ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-600 hover:bg-slate-50'"
                                 >
                                     <span>Tanpa Kategori (Umum)</span>
-                                    @if($category_id === '')
-                                        <svg class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                    @endif
+                                    <svg x-show="!selectedCatId" x-cloak class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                 </button>
 
                                 @foreach($categories as $category)
                                     <button
                                         type="button"
-                                        wire:click="$set('category_id', '{{ $category->id }}')"
-                                        @click="openCat = false"
-                                        class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer {{ $category_id === $category->id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                                        @click="selectedCatId = '{{ $category->id }}'; openCat = false"
+                                        class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer"
+                                        :class="selectedCatId === '{{ $category->id }}' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'"
                                     >
                                         <span class="truncate">{{ $category->name }}</span>
-                                        @if($category_id === $category->id)
-                                            <svg class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                        @endif
+                                        <svg x-show="selectedCatId === '{{ $category->id }}'" x-cloak class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                     </button>
                                 @endforeach
                             </div>
@@ -506,14 +508,20 @@
                         </div>
 
                         @if($editingServiceId)
-                            <div class="flex items-center justify-between gap-4 p-4 rounded-lg border border-slate-200 bg-slate-50/70">
+                            <div
+                                x-data="{ active: $wire.entangle('is_active') }"
+                                class="flex items-center justify-between gap-4 p-4 rounded-lg border border-slate-200 bg-slate-50/70"
+                            >
                                 <div class="min-w-0">
                                     <span class="block text-sm font-semibold text-slate-800">Status Layanan</span>
-                                    <span class="block text-xs text-slate-500 mt-0.5">
+                                    <span
+                                        class="block text-xs text-slate-500 mt-0.5"
+                                        x-text="active ? 'Aktif — tampil di pilihan layanan order servis' : 'Nonaktif — disembunyikan sementara dari pilihan order'"
+                                    >
                                         {{ $is_active ? 'Aktif — tampil di pilihan layanan order servis' : 'Nonaktif — disembunyikan sementara dari pilihan order' }}
                                     </span>
                                 </div>
-                                <x-toggle wire:model.live="is_active" id="s_is_active" />
+                                <x-toggle x-model="active" id="s_is_active" />
                             </div>
                         @endif
 

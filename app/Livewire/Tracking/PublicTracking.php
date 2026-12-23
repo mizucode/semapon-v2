@@ -46,59 +46,6 @@ class PublicTracking extends Component
         $this->order->loadMissing(['technician', 'items.orderPart.product', 'payments', 'histories.user']);
     }
 
-    public function approveEstimate(): void
-    {
-        if (! $this->order || $this->order->status !== 'waiting_approval') {
-            return;
-        }
-
-        $this->order->customer_approved_at = now();
-        $this->order->status = 'in_progress';
-        $this->order->save();
-
-        $this->order->histories()->create([
-            'store_id' => $this->order->store_id,
-            'user_id' => null,
-            'from_status' => 'waiting_approval',
-            'to_status' => 'in_progress',
-            'notes' => 'Pelanggan menyetujui estimasi biaya melalui halaman tracking online.',
-        ]);
-
-        $this->dispatch('toast', [
-            'type' => 'success',
-            'title' => 'Estimasi Disetujui',
-            'message' => 'Terima kasih, teknisi kami akan segera memproses perbaikan perangkat Anda.',
-        ]);
-
-        $this->order->refresh();
-    }
-
-    public function rejectEstimate(): void
-    {
-        if (! $this->order || $this->order->status !== 'waiting_approval') {
-            return;
-        }
-
-        $this->order->status = 'cancelled';
-        $this->order->save();
-
-        $this->order->histories()->create([
-            'store_id' => $this->order->store_id,
-            'user_id' => null,
-            'from_status' => 'waiting_approval',
-            'to_status' => 'cancelled',
-            'notes' => 'Pelanggan membatalkan perbaikan melalui halaman tracking online.',
-        ]);
-
-        $this->dispatch('toast', [
-            'type' => 'info',
-            'title' => 'Perbaikan Dibatalkan',
-            'message' => 'Pemberitahuan pembatalan telah diteruskan ke toko. Anda dapat mengambil unit kembali.',
-        ]);
-
-        $this->order->refresh();
-    }
-
     public function render()
     {
         $store = $this->order?->store;

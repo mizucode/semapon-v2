@@ -86,39 +86,14 @@ test('public tracking page includes noindex robots tag', function () {
     $response->assertSee('noindex, nofollow', false);
 });
 
-test('customer can approve estimate directly on tracking page', function () {
+test('waiting approval status shows read-only notice to contact store admin without action buttons', function () {
     $token = $this->order->tracking_token;
 
     Livewire::test(PublicTracking::class, ['token' => $token])
-        ->call('approveEstimate')
-        ->assertHasNoErrors();
-
-    $this->order->refresh();
-    expect($this->order->status)->toBe('in_progress');
-    expect($this->order->customer_approved_at)->not->toBeNull();
-
-    $this->assertDatabaseHas('service_order_histories', [
-        'service_order_id' => $this->order->id,
-        'from_status' => 'waiting_approval',
-        'to_status' => 'in_progress',
-    ]);
-});
-
-test('customer can reject estimate directly on tracking page', function () {
-    $token = $this->order->tracking_token;
-
-    Livewire::test(PublicTracking::class, ['token' => $token])
-        ->call('rejectEstimate')
-        ->assertHasNoErrors();
-
-    $this->order->refresh();
-    expect($this->order->status)->toBe('cancelled');
-
-    $this->assertDatabaseHas('service_order_histories', [
-        'service_order_id' => $this->order->id,
-        'from_status' => 'waiting_approval',
-        'to_status' => 'cancelled',
-    ]);
+        ->assertSee('Menunggu Konfirmasi Persetujuan Biaya')
+        ->assertSee('hubungi admin toko')
+        ->assertDontSee('Setujui & Lanjutkan Perbaikan')
+        ->assertDontSee('Batalkan Servis');
 });
 
 test('invalid or nonexistent token displays error message', function () {

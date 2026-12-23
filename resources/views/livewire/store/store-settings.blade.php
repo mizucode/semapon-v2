@@ -84,49 +84,17 @@
                         </div>
 
                         <!-- Preset duration buttons -->
-                        <div class="flex flex-wrap gap-1.5 mb-2.5">
-                            <button
-                                type="button"
-                                wire:click="$set('default_warranty_days', 0)"
-                                class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer {{ $default_warranty_days === 0 ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100' }}"
-                            >
-                                0 Hari (Tanpa Garansi)
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="$set('default_warranty_days', 7)"
-                                class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer {{ $default_warranty_days === 7 ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100' }}"
-                            >
-                                7 Hari (1 Minggu)
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="$set('default_warranty_days', 14)"
-                                class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer {{ $default_warranty_days === 14 ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100' }}"
-                            >
-                                14 Hari (2 Minggu)
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="$set('default_warranty_days', 30)"
-                                class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer {{ $default_warranty_days === 30 ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100' }}"
-                            >
-                                30 Hari (1 Bulan)
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="$set('default_warranty_days', 60)"
-                                class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer {{ $default_warranty_days === 60 ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100' }}"
-                            >
-                                60 Hari (2 Bulan)
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="$set('default_warranty_days', 90)"
-                                class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer {{ $default_warranty_days === 90 ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100' }}"
-                            >
-                                90 Hari (3 Bulan)
-                            </button>
+                        <div x-data="{ warrantyDays: $wire.entangle('default_warranty_days') }" class="flex flex-wrap gap-1.5 mb-2.5">
+                            @foreach([0 => '0 Hari (Tanpa Garansi)', 7 => '7 Hari (1 Minggu)', 14 => '14 Hari (2 Minggu)', 30 => '30 Hari (1 Bulan)', 60 => '60 Hari (2 Bulan)', 90 => '90 Hari (3 Bulan)'] as $days => $label)
+                                <button
+                                    type="button"
+                                    @click="warrantyDays = {{ $days }}"
+                                    class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer"
+                                    :class="Number(warrantyDays) === {{ $days }} ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                                >
+                                    {{ $label }}
+                                </button>
+                            @endforeach
                         </div>
 
                         <div class="relative">

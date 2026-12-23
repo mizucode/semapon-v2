@@ -1,4 +1,4 @@
----
+`---
 name: ui-loading-icon
 description: >
   Standar wajib loading icon SEMAPON. Wajib gunakan icon Lucide 'loader-circle'

@@ -1,8 +1,8 @@
 <div class="flex flex-col gap-6">
     @if ($isInvalid)
         <!-- Invalid / Expired Token State -->
-        <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-2xs space-y-4 max-w-lg mx-auto my-8">
-            <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <div class="bg-white rounded-lg p-8 text-center border border-slate-200/80 shadow-2xs space-y-4 max-w-lg mx-auto my-8">
+            <div class="w-16 h-16 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
                 <i data-lucide="shield-alert" class="w-8 h-8"></i>
             </div>
             <div>
@@ -63,7 +63,7 @@
         @endphp
 
         <!-- Top Bar / Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 sm:p-5 rounded-lg border border-slate-200/80 shadow-2xs">
             <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <div
@@ -115,7 +115,7 @@
                         rel="noopener noreferrer"
                         class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
-                        <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
+                        <x-whatsapp-icon class="w-4 h-4 shrink-0" />
                         <span>Chat WhatsApp</span>
                     </a>
                 @endif
@@ -123,9 +123,9 @@
         </div>
 
         <!-- Status Pengerjaan Saat Ini (Read-Only) -->
-        <div class="bg-white border border-slate-200/80 p-4 sm:p-5 rounded-2xl shadow-2xs space-y-4">
+        <div class="bg-white border border-slate-200/80 p-4 sm:p-5 rounded-lg shadow-2xs space-y-4">
             <div class="flex items-center gap-3.5">
-                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                     <i data-lucide="activity" class="w-5 h-5"></i>
                 </div>
                 <div class="flex flex-col justify-center gap-1">
@@ -137,45 +137,33 @@
                 </div>
             </div>
 
-            <!-- Customer Action Request (Approval Gate) -->
+            <!-- Customer Info Notice (Waiting Approval - Read-Only) -->
             @if ($order->status === 'waiting_approval')
-                <div class="p-4 sm:p-5 rounded-xl bg-amber-50/80 border border-amber-200 space-y-3">
+                @php
+                    $latestNote = $order->histories->whereNotNull('notes')->sortByDesc('created_at')->first()?->notes;
+                @endphp
+                <div class="p-4 sm:p-5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-2.5">
                     <div class="flex items-start gap-3">
-                        <i data-lucide="help-circle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-                        <div>
-                            <h2 class="text-sm font-semibold text-amber-900">Konfirmasi Persetujuan Biaya Servis</h2>
-                            <p class="text-xs sm:text-sm text-amber-800 mt-1 leading-relaxed">
-                                Teknisi kami telah selesai memeriksa unit Anda. Rincian perbaikan dan estimasi biaya tercantum di bawah. Silakan konfirmasi keputusan Anda agar perbaikan dapat segera kami lanjutkan.
+                        <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1">
+                            <h2 class="text-sm font-semibold text-amber-900">Menunggu Konfirmasi Persetujuan Biaya</h2>
+                            <p class="text-xs sm:text-sm text-amber-800 leading-relaxed">
+                                Teknisi kami telah selesai memeriksa unit Anda. Rincian perbaikan dan estimasi biaya dapat dilihat pada bagian <strong>Rincian Biaya</strong> di bawah. Silakan hubungi admin toko melalui WhatsApp untuk konfirmasi persetujuan agar perbaikan dapat segera kami lanjutkan.
                             </p>
                         </div>
                     </div>
-
-                    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-                        <button
-                            type="button"
-                            wire:click="approveEstimate"
-                            wire:confirm="Setujui estimasi biaya dan lanjutkan perbaikan?"
-                            class="flex-1 h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-2xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                            <i data-lucide="check" class="w-4 h-4"></i>
-                            <span>Setujui & Lanjutkan Perbaikan</span>
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="rejectEstimate"
-                            wire:confirm="Yakin ingin membatalkan servis perangkat ini?"
-                            class="h-10 px-4 rounded-lg bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 font-semibold text-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                            <i data-lucide="x" class="w-4 h-4"></i>
-                            <span>Batalkan Servis</span>
-                        </button>
-                    </div>
+                    @if ($latestNote)
+                        <div class="text-sm text-amber-900 bg-white/80 p-3 rounded-lg border border-amber-100">
+                            <span class="font-semibold block text-xs text-amber-600 mb-0.5">Catatan Teknisi:</span>
+                            {{ $latestNote }}
+                        </div>
+                    @endif
                 </div>
             @elseif ($order->status === 'unrepairable')
                 @php
                     $latestNote = $order->histories->whereNotNull('notes')->sortByDesc('created_at')->first()?->notes;
                 @endphp
-                <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
+                <div class="p-4 rounded-lg bg-rose-50 border border-rose-200 space-y-2">
                     <div class="flex items-center gap-2.5 text-rose-800">
                         <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0"></i>
                         <h2 class="text-sm font-semibold">Perangkat Tidak Dapat Diperbaiki</h2>
@@ -194,7 +182,7 @@
                 @php
                     $latestNote = $order->histories->whereNotNull('notes')->sortByDesc('created_at')->first()?->notes;
                 @endphp
-                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
                     <div class="flex items-center gap-2.5 text-slate-800">
                         <i data-lucide="x-circle" class="w-5 h-5 text-slate-500 shrink-0"></i>
                         <h2 class="text-sm font-semibold">Perbaikan Servis Dibatalkan</h2>
@@ -213,7 +201,7 @@
                 @php
                     $latestNote = $order->histories->whereNotNull('notes')->sortByDesc('created_at')->first()?->notes;
                 @endphp
-                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                <div class="p-4 rounded-lg bg-amber-50 border border-amber-200 space-y-2">
                     <div class="flex items-center gap-2.5 text-amber-800">
                         <i data-lucide="package" class="w-5 h-5 text-amber-600 shrink-0"></i>
                         <h2 class="text-sm font-semibold">Sedang Menunggu Suku Cadang (Sparepart)</h2>
@@ -236,7 +224,7 @@
             <!-- Left 1 Col: Customer & Device Overview -->
             <div class="flex flex-col gap-6">
                 <!-- Customer Card -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
+                <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-4">
                     <div class="pb-3 border-b border-slate-100">
                         <h3 class="text-base font-semibold text-slate-900">Data Pelanggan</h3>
                     </div>
@@ -252,8 +240,9 @@
                             @if ($order->customer->phone)
                                 <div>
                                     <dt class="text-xs font-normal text-slate-500">No. WhatsApp / HP</dt>
-                                    <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words">
-                                        {{ $order->customer->phone }}
+                                    <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words inline-flex items-center gap-1.5">
+                                        <x-whatsapp-icon class="w-4 h-4 text-emerald-600 shrink-0" />
+                                        <span>{{ $order->customer->phone }}</span>
                                     </dd>
                                 </div>
                             @endif
@@ -272,7 +261,7 @@
                 </div>
 
                 <!-- Customer Complaint Card -->
-                <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
                     <button
                         type="button"
                         @click="open = !open"
@@ -300,7 +289,7 @@
                 </div>
 
                 <!-- Device Details Card (Tanpa PIN/Passcode) -->
-                <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
                     <button
                         type="button"
                         @click="open = !open"
@@ -392,7 +381,7 @@
                     $isAssoc = is_array($physicalCond) && array_keys($physicalCond) !== range(0, count($physicalCond) - 1);
                 @endphp
                 @if (is_array($physicalCond) && count($physicalCond) > 0)
-                    <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                    <div x-data="{ open: false }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
                         <button
                             type="button"
                             @click="open = !open"
@@ -451,7 +440,7 @@
                     <div
                         x-data="{ activePhotoUrl: null }"
                         @keydown.escape.window="activePhotoUrl = null"
-                        class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3"
+                        class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-3"
                     >
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <h3 class="text-base font-semibold text-slate-900">Foto Kondisi Fisik Unit</h3>
@@ -468,7 +457,7 @@
                                 <button
                                     type="button"
                                     @click="activePhotoUrl = '{{ $photoUrl }}'"
-                                    class="block rounded-xl overflow-hidden border border-slate-200 aspect-square group bg-slate-50 relative hover:border-primary-400 hover:shadow-xs transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                    class="block rounded-lg overflow-hidden border border-slate-200 aspect-square group bg-slate-50 relative hover:border-primary-400 hover:shadow-xs transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 >
                                     <img
                                         src="{{ $photoUrl }}"
@@ -496,7 +485,7 @@
                             <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-6">
                                 <div
                                     x-show="activePhotoUrl !== null"
-                                    class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all max-w-3xl w-full border border-slate-800/20"
+                                    class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all max-w-3xl w-full border border-slate-800/20"
                                     @click.away="activePhotoUrl = null"
                                 >
                                     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
@@ -504,6 +493,14 @@
                                             <i data-lucide="image" class="w-4 h-4 text-slate-500"></i>
                                             <h3 class="text-base font-semibold text-slate-900">Foto Kondisi Fisik Unit</h3>
                                         </div>
+                                        <button
+                                            type="button"
+                                            @click="activePhotoUrl = null"
+                                            class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                                            aria-label="Tutup"
+                                        >
+                                            <i data-lucide="x" class="w-4 h-4"></i>
+                                        </button>
                                     </div>
                                     <div class="p-3 sm:p-4 bg-slate-900 flex items-center justify-center min-h-[260px] max-h-[70vh] overflow-hidden">
                                         <img
@@ -529,7 +526,7 @@
 
                 <!-- Technician Card (Read-Only) -->
                 @if ($order->technician)
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+                    <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-3">
                         <div class="pb-3 border-b border-slate-100">
                             <h3 class="text-base font-semibold text-slate-900">Teknisi Bertugas</h3>
                         </div>
@@ -550,7 +547,7 @@
             <!-- Right 2 Cols: Billing & Timeline -->
             <div class="lg:col-span-2 flex flex-col gap-6">
                 <!-- Billing & Items Card (Read-Only) -->
-                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-6">
+                <div class="bg-white p-5 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-6">
                     @php
                         $serviceItems = $order->items->whereNull('service_order_part_id');
                         $sparepartItems = $order->items->whereNotNull('service_order_part_id');
@@ -571,13 +568,16 @@
                         ])->filter(fn ($group) => $group['items']->isNotEmpty());
                     @endphp
 
-                    <div class="pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5 flex-wrap pb-4 border-b border-slate-100">
                         <h2 class="text-base font-semibold text-slate-900">Rincian Biaya</h2>
+                        @if ($hasItems && $order->payment_status)
+                            <x-badge :status="$order->payment_status" size="sm" tinted />
+                        @endif
                     </div>
 
                     @if (!$hasItems)
-                        <div class="py-8 px-4 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
-                            <div class="w-10 h-10 rounded-xl bg-white border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto shadow-2xs">
+                        <div class="py-8 px-4 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
+                            <div class="w-10 h-10 rounded-lg bg-white border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto shadow-2xs">
                                 <i data-lucide="receipt" class="w-5 h-5"></i>
                             </div>
                             <p class="text-sm font-semibold text-slate-800">Rincian biaya sedang diproses</p>
@@ -596,7 +596,7 @@
                                         </span>
                                     </div>
 
-                                    <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+                                    <div class="overflow-x-auto rounded-lg border border-slate-200/80">
                                         <table class="w-full text-left text-sm tabular-nums">
                                             <thead class="bg-slate-50/80 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200/70">
                                                 <tr>
@@ -622,8 +622,15 @@
                                                                 @endif
                                                             </td>
                                                         @endif
-                                                        <td class="py-3.5 px-4 text-right font-semibold text-slate-900 whitespace-nowrap">
-                                                            Rp {{ number_format($item->price, 0, ',', '.') }}
+                                                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                                            <div class="font-semibold text-slate-900">
+                                                                Rp {{ number_format($item->price, 0, ',', '.') }}
+                                                            </div>
+                                                            @if ($group['isSparepart'] && ($item->orderPart?->quantity ?? 1) > 1)
+                                                                <div class="text-xs font-normal text-slate-400">
+                                                                    @ Rp {{ number_format($item->price / $item->orderPart->quantity, 0, ',', '.') }}
+                                                                </div>
+                                                            @endif
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -636,7 +643,7 @@
                     @endif
 
                     <!-- Cost Summary Footer (Read-Only) -->
-                    <div class="bg-slate-50/80 p-5 rounded-xl border border-slate-200/80 space-y-3 text-sm tabular-nums">
+                    <div class="bg-slate-50/80 p-5 rounded-lg border border-slate-200/80 space-y-3 text-sm tabular-nums">
                         @if ($serviceItems->isNotEmpty() && $sparepartItems->isNotEmpty())
                             <div class="space-y-2 pb-3 border-b border-slate-200/70 text-slate-600">
                                 <div class="flex justify-between items-center gap-4">
@@ -651,7 +658,7 @@
                         @endif
 
                         <div class="flex justify-between items-center gap-4 text-slate-700">
-                            <span class="font-medium">Total Biaya Servis:</span>
+                            <span class="font-medium">Total Biaya Servis</span>
                             <span class="font-semibold text-slate-900 text-base">
                                 Rp {{ number_format($order->total_cost, 0, ',', '.') }}
                             </span>
@@ -660,7 +667,7 @@
                         @if (($order->paid_amount ?? 0) > 0)
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center gap-4 text-slate-700">
-                                    <span class="font-medium">Pembayaran Diterima:</span>
+                                    <span class="font-medium">Pembayaran Diterima</span>
                                     <span class="font-semibold text-emerald-700">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                                 </div>
                                 @if ($order->payments->where('status', 'success')->isNotEmpty())
@@ -682,7 +689,7 @@
                         @endif
 
                         <div class="flex justify-between items-center gap-4 text-slate-900 pt-3 border-t border-slate-200/80">
-                            <span class="font-bold">Sisa Tagihan:</span>
+                            <span class="font-bold">Sisa Tagihan</span>
                             <span class="font-bold text-base {{ $order->remaining_balance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
                                 {{ $order->remaining_balance > 0 ? 'Rp ' . number_format($order->remaining_balance, 0, ',', '.') : 'Lunas (Rp 0)' }}
                             </span>
@@ -690,7 +697,7 @@
 
                         @if ($order->overpaid_amount > 0)
                             <div class="flex justify-between items-center gap-4 text-slate-800 pt-3 border-t border-slate-200/80">
-                                <span class="font-bold text-amber-700">Kembalian:</span>
+                                <span class="font-bold text-amber-700">Kembalian</span>
                                 <span class="font-bold text-base text-amber-700">
                                     Rp {{ number_format($order->overpaid_amount, 0, ',', '.') }}
                                 </span>
@@ -699,7 +706,7 @@
 
                         @if ($order->warranty_days > 0)
                             <div class="text-xs text-slate-500 pt-1 flex items-center justify-between gap-4">
-                                <span>Masa Garansi Toko:</span>
+                                <span>Masa Garansi Toko</span>
                                 <span class="font-medium text-slate-700">{{ $order->warranty_days }} Hari {{ $order->warranty_until ? '(s/d ' . \Carbon\Carbon::parse($order->warranty_until)->format('d M Y') . ')' : '' }}</span>
                             </div>
                         @endif
@@ -707,7 +714,7 @@
                 </div>
 
                 <!-- History Timeline Log -->
-                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-5">
+                <div class="bg-white p-5 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-5">
                     <div class="pb-3.5 border-b border-slate-100">
                         <h2 class="text-base font-semibold text-slate-900">Riwayat & Log Aktivitas</h2>
                     </div>
@@ -726,7 +733,7 @@
                                         </span>
                                     </div>
                                     @if ($history->notes)
-                                        <div class="mt-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-100 text-sm text-slate-700 leading-relaxed font-normal">
+                                        <div class="mt-2.5 p-3.5 bg-slate-50 rounded-lg border border-slate-100 text-sm text-slate-700 leading-relaxed font-normal">
                                             {{ $history->notes }}
                                         </div>
                                     @endif

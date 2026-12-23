@@ -4,9 +4,10 @@
 ])
 
 @php
-$navItemClass = 'flex items-center px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors group';
+$navItemClass = 'flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors group';
 $activeClass = 'bg-primary-600 hover:bg-primary-700 text-white font-semibold shadow-xs';
-$inactiveClass = 'text-slate-600 hover:bg-slate-100';
+$inactiveClass = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+$sectionLabelClass = 'pt-4 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400';
 @endphp
 
 <div
@@ -23,119 +24,119 @@ $inactiveClass = 'text-slate-600 hover:bg-slate-100';
 >
 @if($role === 'super_admin')
     <div class="space-y-1">
-        <div class="px-3 py-1.5 text-xs font-semibold text-slate-400">Super Admin</div>
+        <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Super Admin</div>
         <a href="{{ Route::has('superadmin.dashboard') ? route('superadmin.dashboard') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/dashboard']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/superadmin/dashboard']) ? 'text-white' : 'text-slate-400'"><i data-lucide="layout-dashboard" class="w-5 h-5"></i></span>
-            <span>Overview Platform</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/dashboard']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Overview Platform</span>
         </a>
         <a href="{{ Route::has('superadmin.devices') ? route('superadmin.devices') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/devices*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/superadmin/devices*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="smartphone" class="w-5 h-5"></i></span>
-            <span>Katalog Perangkat</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/devices*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="smartphone" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Katalog Perangkat</span>
         </a>
         <a href="#" class="{{ $navItemClass }} {{ $inactiveClass }}">
-            <span class="mr-3 shrink-0 text-slate-400 transition-colors"><i data-lucide="building-2" class="w-5 h-5"></i></span>
-            <span>Kelola Tenant</span>
+            <span class="mr-2.5 shrink-0 text-slate-400 group-hover:text-slate-600 transition-colors"><i data-lucide="building-2" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Kelola Tenant</span>
         </a>
         <a href="#" class="{{ $navItemClass }} {{ $inactiveClass }}">
-            <span class="mr-3 shrink-0 text-slate-400 transition-colors"><i data-lucide="credit-card" class="w-5 h-5"></i></span>
-            <span>Paket & Langganan</span>
+            <span class="mr-2.5 shrink-0 text-slate-400 group-hover:text-slate-600 transition-colors"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Paket & Langganan</span>
         </a>
         <a href="#" class="{{ $navItemClass }} {{ $inactiveClass }}">
-            <span class="mr-3 shrink-0 text-slate-400 transition-colors"><i data-lucide="line-chart" class="w-5 h-5"></i></span>
-            <span>Analisis Platform</span>
+            <span class="mr-2.5 shrink-0 text-slate-400 group-hover:text-slate-600 transition-colors"><i data-lucide="line-chart" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Analisis Platform</span>
         </a>
     </div>
 @elseif($role === 'technician')
     {{-- Technician Navigation --}}
     <div class="space-y-1">
         <a href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/dashboard']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/dashboard']) ? 'text-white' : 'text-slate-400'"><i data-lucide="layout-dashboard" class="w-5 h-5"></i></span>
-            <span>Dashboard</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/dashboard']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Dashboard</span>
         </a>
 
-        <div class="pt-3.5 pb-1 px-3 text-xs font-semibold text-slate-400">Operasional Servis</div>
+        <div class="{{ $sectionLabelClass }}">Operasional Servis</div>
 
         <a href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/orders*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/orders*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="clipboard-list" class="w-5 h-5"></i></span>
-            <span>Orderan Servis</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/orders*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="clipboard-list" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Orderan Servis</span>
         </a>
 
         <a href="{{ Route::has('services.index') ? route('services.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/services*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/services*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="sparkles" class="w-5 h-5"></i></span>
-            <span>Katalog Layanan</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/services*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="sparkles" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Katalog Layanan</span>
         </a>
 
-        <div class="pt-3.5 pb-1 px-3 text-xs font-semibold text-slate-400">Inventaris & Barang</div>
+        <div class="{{ $sectionLabelClass }}">Inventaris & Barang</div>
 
         <a href="{{ Route::has('inventory.index') ? route('inventory.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/inventory*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/inventory*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="cpu" class="w-5 h-5"></i></span>
-            <span>Produk & Sparepart</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/inventory*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="cpu" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Produk & Sparepart</span>
         </a>
     </div>
 @else
     {{-- Owner & Admin Default Navigation --}}
     <div class="space-y-1">
         <a href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/dashboard']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/dashboard']) ? 'text-white' : 'text-slate-400'"><i data-lucide="layout-dashboard" class="w-5 h-5"></i></span>
-            <span>Dashboard</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/dashboard']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Dashboard</span>
         </a>
 
-        <div class="pt-3.5 pb-1 px-3 text-xs font-semibold text-slate-400">Operasional Servis</div>
+        <div class="{{ $sectionLabelClass }}">Operasional Servis</div>
 
         <a href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/orders*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/orders*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="clipboard-list" class="w-5 h-5"></i></span>
-            <span>Orderan Servis</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/orders*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="clipboard-list" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Orderan Servis</span>
         </a>
 
         <a href="{{ Route::has('services.index') ? route('services.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/services*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/services*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="sparkles" class="w-5 h-5"></i></span>
-            <span>Katalog Layanan</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/services*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="sparkles" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Katalog Layanan</span>
         </a>
 
         <a href="{{ Route::has('customers.index') ? route('customers.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/customers*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/customers*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="users" class="w-5 h-5"></i></span>
-            <span>Pelanggan</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/customers*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="users" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Pelanggan</span>
         </a>
 
         @if($role === 'owner')
             <a href="{{ Route::has('technicians.index') ? route('technicians.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/technicians*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/technicians*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="user-cog" class="w-5 h-5"></i></span>
-                <span>Teknisi & Komisi</span>
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/technicians*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="user-cog" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Teknisi & Komisi</span>
             </a>
         @endif
 
-        <div class="pt-3.5 pb-1 px-3 text-xs font-semibold text-slate-400">Inventaris & Barang</div>
+        <div class="{{ $sectionLabelClass }}">Inventaris & Barang</div>
 
         <a href="{{ Route::has('inventory.index') ? route('inventory.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/inventory*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/inventory*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="cpu" class="w-5 h-5"></i></span>
-            <span>Produk & Sparepart</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/inventory*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="cpu" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Produk & Sparepart</span>
         </a>
         <a href="{{ Route::has('suppliers.index') ? route('suppliers.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/suppliers*', '/purchases*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-            <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/suppliers*', '/purchases*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="truck" class="w-5 h-5"></i></span>
-            <span>Supplier & Pembelian</span>
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/suppliers*', '/purchases*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="truck" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Supplier & Pembelian</span>
         </a>
 
         @if($role === 'owner')
-            <div class="pt-3.5 pb-1 px-3 text-xs font-semibold text-slate-400">Keuangan & Rekap</div>
+            <div class="{{ $sectionLabelClass }}">Keuangan & Rekap</div>
 
             <a href="{{ Route::has('finances.index') ? route('finances.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/finances*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/finances*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="wallet" class="w-5 h-5"></i></span>
-                <span>Kas & Keuangan</span>
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/finances*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="wallet" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Kas & Keuangan</span>
             </a>
             <a href="{{ Route::has('reports.index') ? route('reports.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/reports*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/reports*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="bar-chart-3" class="w-5 h-5"></i></span>
-                <span>Laporan & Analisis</span>
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/reports*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="bar-chart-3" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Laporan & Analisis</span>
             </a>
 
-            <div class="pt-3.5 pb-1 px-3 text-xs font-semibold text-slate-400">Pengaturan</div>
+            <div class="{{ $sectionLabelClass }}">Pengaturan</div>
 
             <a href="{{ Route::has('settings.store') ? route('settings.store') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/settings*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/settings*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="settings" class="w-5 h-5"></i></span>
-                <span>Pengaturan Toko</span>
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/settings*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="settings" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Pengaturan Toko</span>
             </a>
             <a href="{{ Route::has('subscriptions.index') ? route('subscriptions.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/subscriptions*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                <span class="mr-3 shrink-0 transition-colors" :class="isMatch(['/subscriptions*']) ? 'text-white' : 'text-slate-400'"><i data-lucide="sparkle" class="w-5 h-5"></i></span>
-                <span>Paket Langganan</span>
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/subscriptions*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="sparkle" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Paket Langganan</span>
             </a>
         @endif
     </div>

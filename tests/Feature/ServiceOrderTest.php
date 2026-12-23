@@ -278,7 +278,7 @@ test('user can add service items, record payment, and complete order', function 
     expect($order->overpaid_amount)->toBe(100000.0);
 
     Livewire::test(OrderDetail::class, ['id' => $order->id])
-        ->assertSee('Kembalian:')
+        ->assertSee('Kembalian')
         ->assertSee('100.000');
 });
 
@@ -687,10 +687,10 @@ test('order detail hides cost summary footer when no items or services added', f
     ]);
 
     Livewire::test(OrderDetail::class, ['id' => $orderNoItems->id])
-        ->assertDontSee('Total Biaya Servis:')
-        ->assertDontSee('Sisa Tagihan:')
+        ->assertDontSee('Total Biaya Servis')
+        ->assertDontSee('Sisa Tagihan')
         ->assertDontSee('Catat Pembayaran')
-        ->assertDontSee('Pembayaran Diterima:');
+        ->assertDontSee('Pembayaran Diterima');
 
     $orderWithItem = ServiceOrder::create([
         'store_id' => $this->store->id,
@@ -712,10 +712,10 @@ test('order detail hides cost summary footer when no items or services added', f
     ]);
 
     Livewire::test(OrderDetail::class, ['id' => $orderWithItem->id])
-        ->assertSee('Total Biaya Servis:')
-        ->assertSee('Sisa Tagihan:')
+        ->assertSee('Total Biaya Servis')
+        ->assertSee('Sisa Tagihan')
         ->assertSee('Catat Pembayaran')
-        ->assertSee('Pembayaran Diterima:')
+        ->assertSee('Pembayaran Diterima')
         ->assertSee('Rp 50.000');
 });
 
@@ -853,4 +853,75 @@ test('cancelling an order automatically returns used spareparts back to inventor
 
     expect($product->fresh()->stock)->toBe(3);
     expect($order->fresh()->status)->toBe('cancelled');
+});
+
+test('backward status change and reopening final order require reason and lock terminal status for technicians', function () {
+    $order = ServiceOrder::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $this->customer->id,
+        'customer_device_id' => $this->device->id,
+        'technician_id' => $this->ownerUser->id,
+        'status' => 'testing',
+        'complaints' => 'Touchscreen loncat',
+        'created_by' => $this->ownerUser->id,
+    ]);
+
+    // Moving backward from testing -> in_progress without notes fails validation
+    Livewire::test(OrderDetail::class, ['id' => $order->id])
+        ->call('openUpdateStatusModal', 'in_progress')
+        ->set('new_status', 'in_progress')
+        ->set('status_notes', '')
+        ->call('updateStatusWithNotes')
+        ->assertHasErrors(['status_notes' => 'required']);
+
+    // Providing a reason succeeds
+    Livewire::test(OrderDetail::class, ['id' => $order->id])
+        ->call('openUpdateStatusModal', 'in_progress')
+        ->set('new_status', 'in_progress')
+        ->set('status_notes', 'Gagal QC, layar masih berkedip')
+        ->call('updateStatusWithNotes')
+        ->assertHasNoErrors();
+
+    expect($order->fresh()->status)->toBe('in_progress');
+
+    // Mark order completed (terminal status)
+    $order->update(['status' => 'completed']);
+
+    // Owner can reopen a terminal order when providing a reason
+    Livewire::test(OrderDetail::class, ['id' => $order->id])
+        ->call('openUpdateStatusModal', 'in_progress')
+        ->set('new_status', 'in_progress')
+        ->set('status_notes', '')
+        ->call('updateStatusWithNotes')
+        ->assertHasErrors(['status_notes' => 'required']);
+
+    Livewire::test(OrderDetail::class, ['id' => $order->id])
+        ->call('openUpdateStatusModal', 'in_progress')
+        ->set('new_status', 'in_progress')
+        ->set('status_notes', 'Koreksi salah klik selesai')
+        ->call('updateStatusWithNotes')
+        ->assertHasNoErrors();
+
+    expect($order->fresh()->status)->toBe('in_progress');
+
+    // Technician is forbidden from reopening a terminal order
+    $techUser = User::factory()->create();
+    $techMembership = StoreMembership::create([
+        'store_id' => $this->store->id,
+        'user_id' => $techUser->id,
+        'role' => 'technician',
+        'status' => 'active',
+    ]);
+    $order->refresh()->update([
+        'status' => 'completed',
+        'technician_id' => $techUser->id,
+    ]);
+
+    $this->actingAs($techUser);
+    app(TenantContext::class)->setStore($this->store, $techMembership);
+
+    Livewire::test(OrderDetail::class, ['id' => $order->id])
+        ->assertSee('Status akhir (terkunci)')
+        ->call('openUpdateStatusModal')
+        ->assertForbidden();
 });

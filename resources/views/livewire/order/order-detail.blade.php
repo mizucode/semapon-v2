@@ -7,10 +7,10 @@
             x-transition:leave="transition ease-in duration-200"
             x-transition:leave-start="opacity-100 scale-100"
             x-transition:leave-end="opacity-0 scale-95"
-            class="bg-emerald-50 border border-emerald-200/90 rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3 shadow-2xs"
+            class="bg-emerald-50 border border-emerald-200/90 rounded-lg p-4 sm:p-5 flex items-start justify-between gap-3 shadow-2xs"
         >
             <div class="flex items-start gap-3.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
                     <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i>
                 </div>
                 <div>
@@ -32,7 +32,7 @@
     @endif
 
     <!-- Top Bar / Header -->
-    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 bg-white p-4 sm:p-5 rounded-lg border border-slate-200/80 shadow-2xs">
         <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
             <div class="flex items-center gap-2 min-w-0">
                 <div
@@ -96,7 +96,7 @@
                     target="_blank"
                     class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                 >
-                    <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
+                    <x-whatsapp-icon class="w-4 h-4 shrink-0" />
                     <span>Kirim WA</span>
                 </a>
             @endif
@@ -145,9 +145,9 @@
     </div>
 
     <!-- Dynamic Status & Workflow Control Panel -->
-    <div class="bg-white border border-slate-200/80 p-4 sm:p-5 rounded-2xl shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="bg-white border border-slate-200/80 p-4 sm:p-5 rounded-lg shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                 <i data-lucide="activity" class="w-5 h-5"></i>
             </div>
             <div class="flex flex-col justify-center gap-1">
@@ -178,20 +178,27 @@
         </div>
 
         <div class="flex items-center gap-2 w-full sm:w-auto">
-            <button
-                type="button"
-                wire:click="openUpdateStatusModal"
-                class="w-full sm:w-auto h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-2xs transition-all active:scale-95 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 gap-1.5"
-            >
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                <span>Perbarui Status</span>
-            </button>
+            @if ($isTechnician && $isCurrentStatusTerminal)
+                <span class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-3.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 rounded-lg">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <span>Status akhir (terkunci)</span>
+                </span>
+            @else
+                <button
+                    type="button"
+                    wire:click="openUpdateStatusModal"
+                    class="w-full sm:w-auto h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-2xs transition-all active:scale-95 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 gap-1.5"
+                >
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Perbarui Status</span>
+                </button>
+            @endif
         </div>
     </div>
 
     <!-- Kelola Order (Edit & Hapus) - Mobile Only (Tampil di bawah section status) -->
     @if (!$isTechnician)
-        <div class="lg:hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+        <div class="lg:hidden bg-white p-4 sm:p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-3">
             <div class="pb-2.5 border-b border-slate-100">
                 <h3 class="text-base font-semibold text-slate-900">Kelola Order</h3>
             </div>
@@ -223,7 +230,7 @@
         <!-- Left 1 Col: Customer & Device Overview -->
         <div class="flex flex-col gap-6">
             <!-- Customer Card -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
+            <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="text-base font-semibold text-slate-900">Data Pelanggan</h3>
                     @if (!$isTechnician && $order->customer)
@@ -245,7 +252,8 @@
                             <dt class="text-xs font-normal text-slate-500">No. WhatsApp / HP</dt>
                             <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words">
                                 @if ($order->customer->phone)
-                                    <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank" class="text-slate-900 hover:text-primary-600 hover:underline inline-flex items-center gap-1" title="Buka WhatsApp">
+                                    <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank" class="text-slate-900 hover:text-emerald-700 hover:underline inline-flex items-center gap-1.5 group" title="Buka WhatsApp">
+                                        <x-whatsapp-icon class="w-4 h-4 text-emerald-600 group-hover:text-emerald-700 shrink-0" />
                                         <span>{{ $order->customer->phone }}</span>
                                     </a>
                                 @else
@@ -266,7 +274,7 @@
             </div>
 
             <!-- Customer Complaint Card -->
-            <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
                 <button
                     type="button"
                     @click="open = !open"
@@ -294,7 +302,7 @@
             </div>
 
             <!-- Device Details Card -->
-            <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
                 <button
                     type="button"
                     @click="open = !open"
@@ -400,7 +408,7 @@
                 $isAssoc = is_array($physicalCond) && array_keys($physicalCond) !== range(0, count($physicalCond) - 1);
             @endphp
             @if (is_array($physicalCond) && count($physicalCond) > 0)
-                <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                <div x-data="{ open: false }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
                     <button
                         type="button"
                         @click="open = !open"
@@ -453,7 +461,7 @@
                     </div>
                 </div>
             @elseif (is_array($order->physical_condition_checklist) && count($order->physical_condition_checklist) > 0)
-                <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                <div x-data="{ open: false }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
                     <button
                         type="button"
                         @click="open = !open"
@@ -511,7 +519,7 @@
                 <div
                     x-data="{ activePhotoUrl: null }"
                     @keydown.escape.window="activePhotoUrl = null"
-                    class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3"
+                    class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-3"
                 >
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-base font-semibold text-slate-900">Foto Kondisi Fisik Unit</h3>
@@ -528,7 +536,7 @@
                             <button
                                 type="button"
                                 @click="activePhotoUrl = '{{ $photoUrl }}'"
-                                class="block rounded-xl overflow-hidden border border-slate-200 aspect-square group bg-slate-50 relative hover:border-primary-400 hover:shadow-xs transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                class="block rounded-lg overflow-hidden border border-slate-200 aspect-square group bg-slate-50 relative hover:border-primary-400 hover:shadow-xs transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-primary-500"
                             >
                                 <img
                                     src="{{ $photoUrl }}"
@@ -572,7 +580,7 @@
                                 x-transition:leave="ease-in duration-150"
                                 x-transition:leave-start="opacity-100 scale-100"
                                 x-transition:leave-end="opacity-0 scale-95"
-                                class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all max-w-3xl w-full border border-slate-800/20"
+                                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all max-w-3xl w-full border border-slate-800/20"
                                 @click.away="activePhotoUrl = null"
                             >
                                 <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
@@ -580,6 +588,14 @@
                                         <i data-lucide="image" class="w-4 h-4 text-slate-500"></i>
                                         <h3 class="text-base font-semibold text-slate-900">Foto Kondisi Fisik Unit</h3>
                                     </div>
+                                    <button
+                                        type="button"
+                                        @click="activePhotoUrl = null"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                                        aria-label="Tutup"
+                                    >
+                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                    </button>
                                 </div>
                                 <div class="p-3 sm:p-4 bg-slate-900 flex items-center justify-center min-h-[300px] max-h-[70vh] overflow-hidden">
                                     <img
@@ -603,7 +619,7 @@
                                         @click="activePhotoUrl = null"
                                         class="h-10 px-4 inline-flex items-center justify-center text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
                                     >
-                                        Batal
+                                        Tutup
                                     </button>
                                 </div>
                             </div>
@@ -613,7 +629,7 @@
             @endif
 
             <!-- Technician Card -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+            <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-3">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="text-base font-semibold text-slate-900">Teknisi Bertugas</h3>
                     @if (!$isTechnician)
@@ -638,7 +654,7 @@
                         </div>
                     </div>
                 @else
-                    <div class="py-3 px-3.5 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-slate-500 text-sm">
+                    <div class="py-3 px-3.5 rounded-lg bg-slate-50 border border-dashed border-slate-200 text-center text-slate-500 text-sm">
                         Belum ada teknisi yang ditugaskan.
                     </div>
                 @endif
@@ -646,7 +662,7 @@
 
             <!-- Kelola Order (Edit & Hapus) - Desktop Only -->
             @if (!$isTechnician)
-                <div class="hidden lg:block bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
+                <div class="hidden lg:block bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-4">
                     <div class="pb-3 border-b border-slate-100">
                         <h3 class="text-base font-semibold text-slate-900">Kelola Order</h3>
                     </div>
@@ -677,7 +693,7 @@
         <!-- Right 2 Cols: Services & Cost Breakdown, Timeline -->
         <div class="lg:col-span-2 flex flex-col gap-6">
             <!-- Billing & Items Card -->
-            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-6">
+            <div class="bg-white p-5 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-6">
                 @php
                     $serviceItems = $order->items->whereNull('service_order_part_id');
                     $sparepartItems = $order->items->whereNotNull('service_order_part_id');
@@ -699,8 +715,11 @@
                 @endphp
 
                 <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                    <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
                         <h2 class="text-base font-semibold text-slate-900">Rincian Biaya</h2>
+                        @if ($hasItems && $order->payment_status)
+                            <x-badge :status="$order->payment_status" size="sm" tinted />
+                        @endif
                     </div>
                     <button
                         type="button"
@@ -714,8 +733,8 @@
 
                 <!-- Items Tables (Separated: Layanan & Sparepart) -->
                 @if (!$hasItems)
-                    <div class="py-10 px-4 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
-                        <div class="w-10 h-10 rounded-xl bg-white border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto shadow-2xs">
+                    <div class="py-10 px-4 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
+                        <div class="w-10 h-10 rounded-lg bg-white border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto shadow-2xs">
                             <i data-lucide="receipt" class="w-5 h-5"></i>
                         </div>
                         <p class="text-sm font-semibold text-slate-800">Belum ada rincian biaya</p>
@@ -734,7 +753,7 @@
                                     </span>
                                 </div>
 
-                                <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+                                <div class="overflow-x-auto rounded-lg border border-slate-200/80">
                                     <table class="w-full text-left text-sm tabular-nums">
                                         <thead class="bg-slate-50/80 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200/70">
                                             <tr>
@@ -766,8 +785,15 @@
                                                             @endif
                                                         </td>
                                                     @endif
-                                                    <td class="py-3.5 px-4 text-right font-semibold text-slate-900 whitespace-nowrap">
-                                                        Rp {{ number_format($item->price, 0, ',', '.') }}
+                                                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                                        <div class="font-semibold text-slate-900">
+                                                            Rp {{ number_format($item->price, 0, ',', '.') }}
+                                                        </div>
+                                                        @if ($group['isSparepart'] && ($item->orderPart?->quantity ?? 1) > 1)
+                                                            <div class="text-xs font-normal text-slate-400">
+                                                                @ Rp {{ number_format($item->price / $item->orderPart->quantity, 0, ',', '.') }}
+                                                            </div>
+                                                        @endif
                                                     </td>
                                                     <td class="py-3.5 px-3 text-center">
                                                         <button
@@ -816,7 +842,7 @@
 
                 <!-- Cost Summary Footer -->
                 @if ($hasItems)
-                    <div class="bg-slate-50/80 p-5 rounded-xl border border-slate-200/80 space-y-3 text-sm tabular-nums">
+                    <div class="bg-slate-50/80 p-5 rounded-lg border border-slate-200/80 space-y-3 text-sm tabular-nums">
                         @if ($serviceItems->isNotEmpty() && $sparepartItems->isNotEmpty())
                             <div class="space-y-2 pb-3 border-b border-slate-200/70 text-slate-600">
                                 <div class="flex justify-between items-center gap-4">
@@ -831,7 +857,7 @@
                         @endif
 
                         <div class="flex justify-between items-center gap-4 text-slate-700">
-                            <span class="font-medium">Total Biaya Servis:</span>
+                            <span class="font-medium">Total Biaya Servis</span>
                             <span class="font-semibold text-slate-900 text-base">
                                 Rp {{ number_format($order->total_cost, 0, ',', '.') }}
                             </span>
@@ -840,7 +866,7 @@
                         @if (($order->paid_amount ?? 0) > 0)
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center gap-4 text-slate-700">
-                                    <span class="font-medium">Pembayaran Diterima:</span>
+                                    <span class="font-medium">Pembayaran Diterima</span>
                                     <span class="font-semibold text-emerald-700">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                                 </div>
                                 @if ($order->payments->isNotEmpty())
@@ -924,7 +950,7 @@
                         @endif
 
                         <div class="flex justify-between items-center gap-4 text-slate-900 pt-3 border-t border-slate-200/80">
-                            <span class="font-bold">Sisa Tagihan:</span>
+                            <span class="font-bold">Sisa Tagihan</span>
                             <span class="font-bold text-base {{ $order->remaining_balance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
                                 {{ $order->remaining_balance > 0 ? 'Rp ' . number_format($order->remaining_balance, 0, ',', '.') : 'Lunas (Rp 0)' }}
                             </span>
@@ -932,7 +958,7 @@
 
                         @if ($order->overpaid_amount > 0)
                             <div class="flex justify-between items-center gap-4 text-slate-800 pt-3 border-t border-slate-200/80">
-                                <span class="font-bold text-amber-700">Kembalian:</span>
+                                <span class="font-bold text-amber-700">Kembalian</span>
                                 <span class="font-bold text-base text-amber-700">
                                     Rp {{ number_format($order->overpaid_amount, 0, ',', '.') }}
                                 </span>
@@ -941,7 +967,7 @@
 
                         @if ($order->warranty_days > 0)
                             <div class="text-xs text-slate-500 pt-1 flex items-center justify-between gap-4">
-                                <span>Masa Garansi Toko:</span>
+                                <span>Masa Garansi Toko</span>
                                 <span class="font-medium text-slate-700">{{ $order->warranty_days }} Hari {{ $order->warranty_until ? '(s/d ' . \Carbon\Carbon::parse($order->warranty_until)->format('d M Y') . ')' : '' }}</span>
                             </div>
                         @endif
@@ -963,7 +989,7 @@
             </div>
 
             <!-- History Timeline Log -->
-            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-5">
+            <div class="bg-white p-5 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-5">
                 <div class="pb-3.5 border-b border-slate-100">
                     <h2 class="text-base font-semibold text-slate-900">Riwayat & Log Aktivitas</h2>
                 </div>
@@ -982,7 +1008,7 @@
                                     </span>
                                 </div>
                                 @if ($history->notes)
-                                    <div class="mt-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-100 text-sm text-slate-700 leading-relaxed font-normal">
+                                    <div class="mt-2.5 p-3.5 bg-slate-50 rounded-lg border border-slate-100 text-sm text-slate-700 leading-relaxed font-normal">
                                         {{ $history->notes }}
                                     </div>
                                 @endif
@@ -1003,11 +1029,19 @@
             @keydown.escape.window="$wire.set('showAddItemModal', false)"
         >
             <div
-                class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-5 border border-slate-200"
+                class="bg-white rounded-lg shadow-xl max-w-xl w-full p-6 space-y-5 border border-slate-200"
                 @click.outside="$wire.set('showAddItemModal', false)"
             >
-                <div class="pb-3.5 border-b border-slate-100">
+                <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                     <h2 class="text-lg font-bold text-slate-900">Tambah Biaya</h2>
+                    <button
+                        type="button"
+                        wire:click="$set('showAddItemModal', false)"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        aria-label="Tutup"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
                 @php
@@ -1017,7 +1051,7 @@
                 @endphp
 
                 <!-- 2 Tabs: Jasa & Sparepart -->
-                <div class="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-100 rounded-xl">
+                <div class="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-100 rounded-lg">
                     <button
                         type="button"
                         wire:click="setAddItemTab('service')"
@@ -1299,15 +1333,27 @@
     @if ($showPaymentModal)
         <div
             class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-            @keydown.escape.window="$wire.set('showPaymentModal', false)"
+            @keydown.escape.window="if (activeProofUrl === null) { $wire.set('showPaymentModal', false) }"
         >
-            <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-100 shrink-0">
+            <div
+                class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden"
+                @click.outside="if (activeProofUrl === null) { $wire.set('showPaymentModal', false) }"
+            >
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
                     <h2 class="text-lg font-bold text-slate-900">
                         {{ $editing_payment_id ? 'Edit Catatan Pembayaran' : 'Catat Penerimaan Pembayaran' }}
                     </h2>
+                    <button
+                        type="button"
+                        wire:click="$set('showPaymentModal', false)"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        aria-label="Tutup"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
+                <form wire:submit="recordPayment" class="flex flex-col flex-1 min-h-0">
                 <div class="p-6 overflow-y-auto flex-1 space-y-4 text-sm tabular-nums">
                     <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 flex justify-between items-center">
                         <span class="text-slate-600 font-medium">Sisa Tagihan Saat Ini</span>
@@ -1417,14 +1463,22 @@
                         @error('payment_amount') <span class="text-rose-500 text-xs block mt-1.5">{{ $message }}</span> @enderror
                     </div>
 
-                    <div x-data="{ openPaymentMethod: false }" @click.outside="openPaymentMethod = false" class="relative">
+                    <div
+                        x-data="{
+                            openPaymentMethod: false,
+                            selectedMethod: $wire.entangle('payment_method'),
+                            methodLabels: @js(collect($paymentMethods)->mapWithKeys(fn ($m, $k) => [$k => $m['label']])->all())
+                        }"
+                        @click.outside="openPaymentMethod = false"
+                        class="relative"
+                    >
                         <label class="block text-sm font-semibold text-slate-800 mb-2">Metode Pembayaran</label>
                         <button
                             type="button"
                             @click="openPaymentMethod = !openPaymentMethod"
                             class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border border-slate-200 bg-white hover:border-slate-300 text-sm text-slate-800 transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                            <span class="truncate font-medium">
+                            <span class="truncate font-medium" x-text="methodLabels[selectedMethod] || 'Tunai (Cash)'">
                                 {{ $paymentMethods[$payment_method]['label'] ?? 'Tunai (Cash)' }}
                             </span>
                             <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': openPaymentMethod }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
@@ -1444,28 +1498,29 @@
                             @foreach ($paymentMethods as $methodKey => $methodMeta)
                                 <button
                                     type="button"
-                                    wire:click="$set('payment_method', '{{ $methodKey }}')"
-                                    @click="openPaymentMethod = false"
-                                    class="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer {{ $payment_method === $methodKey ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50' }}"
+                                    @click="selectedMethod = '{{ $methodKey }}'; openPaymentMethod = false"
+                                    class="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer"
+                                    :class="selectedMethod === '{{ $methodKey }}' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'"
                                 >
                                     <div class="min-w-0">
                                         <span class="block truncate">{{ $methodMeta['label'] }}</span>
                                         @if (!empty($methodMeta['description']))
-                                            <span class="block text-xs {{ $payment_method === $methodKey ? 'text-primary-600/80' : 'text-slate-400' }} font-normal truncate">
+                                            <span
+                                                class="block text-xs font-normal truncate"
+                                                :class="selectedMethod === '{{ $methodKey }}' ? 'text-primary-600/80' : 'text-slate-400'"
+                                            >
                                                 {{ $methodMeta['description'] }}
                                             </span>
                                         @endif
                                     </div>
-                                    @if ($payment_method === $methodKey)
-                                        <svg class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                    @endif
+                                    <svg x-show="selectedMethod === '{{ $methodKey }}'" x-cloak class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                 </button>
                             @endforeach
                         </div>
                         @error('payment_method') <span class="text-rose-500 text-xs block mt-1.5">{{ $message }}</span> @enderror
                     </div>
 
-                    <div>
+                    <div x-data="{ notes: $wire.entangle('payment_notes') }">
                         <div class="flex items-center justify-between mb-2">
                             <label class="block text-sm font-semibold text-slate-800">Keterangan / Catatan Pembayaran</label>
                             <span class="text-xs text-slate-400">Pilih cepat:</span>
@@ -1475,28 +1530,28 @@
                         <div class="flex flex-wrap gap-1.5 mb-2.5">
                             <button
                                 type="button"
-                                wire:click="$set('payment_notes', 'Uang Muka (DP)')"
+                                @click="notes = 'Uang Muka (DP)'"
                                 class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                             >
                                 Uang Muka (DP)
                             </button>
                             <button
                                 type="button"
-                                wire:click="$set('payment_notes', 'Pelunasan Servis')"
+                                @click="notes = 'Pelunasan Servis'"
                                 class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                             >
                                 Pelunasan Servis
                             </button>
                             <button
                                 type="button"
-                                wire:click="$set('payment_notes', 'Cicilan / Tambahan Pembayaran')"
+                                @click="notes = 'Cicilan / Tambahan Pembayaran'"
                                 class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                             >
                                 Cicilan
                             </button>
                             <button
                                 type="button"
-                                wire:click="$set('payment_notes', 'Biaya Sparepart')"
+                                @click="notes = 'Biaya Sparepart'"
                                 class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                             >
                                 Biaya Sparepart
@@ -1504,7 +1559,7 @@
                         </div>
 
                         <textarea
-                            wire:model="payment_notes"
+                            x-model="notes"
                             rows="2"
                             placeholder="Misal: Uang Muka (DP) dari pelanggan, atau catatan bukti transfer..."
                             class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
@@ -1606,68 +1661,177 @@
                         Batal
                     </button>
                     <button
-                        type="button"
-                        wire:click="recordPayment"
-                        class="h-10 px-4 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap gap-1.5"
+                        type="submit"
+                        wire:loading.attr="disabled"
+                        wire:target="recordPayment,payment_proof"
+                        class="h-10 px-4 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap gap-1.5"
                     >
                         <i data-lucide="loader-circle" wire:loading wire:target="recordPayment" class="animate-spin w-4 h-4"></i>
                         <span wire:loading.remove wire:target="recordPayment">{{ $editing_payment_id ? 'Simpan Perubahan' : 'Simpan Pembayaran' }}</span>
                         <span wire:loading wire:target="recordPayment">Menyimpan...</span>
                     </button>
                 </div>
+                </form>
             </div>
         </div>
     @endif
 
     <!-- Modal: Assign Technician -->
     @if ($showAssignTechModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border border-slate-200">
-                <div class="pb-3.5 border-b border-slate-100">
+        @php
+            $selectedTech = $assigned_technician_id
+                ? $technicians->firstWhere('user_id', $assigned_technician_id)
+                : null;
+        @endphp
+        <div
+            class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+            @keydown.escape.window="$wire.set('showAssignTechModal', false)"
+        >
+            <div
+                class="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-5 border border-slate-200"
+                @click.outside="$wire.set('showAssignTechModal', false)"
+            >
+                <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                     <h2 class="text-lg font-bold text-slate-900">Tugaskan Teknisi</h2>
-                </div>
-
-                <div class="space-y-2 text-sm">
-                    <label class="block text-sm font-semibold text-slate-800">Pilih Teknisi Penanggung Jawab</label>
-                    <select
-                        wire:model="assigned_technician_id"
-                        class="block w-full rounded-lg border border-slate-200 px-4 py-3 bg-white text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                    >
-                        <option value="">-- Antrean Terbuka (Belum Ada) --</option>
-                        @foreach ($technicians as $tech)
-                            <option value="{{ $tech->user_id }}">{{ $tech->user?->name }} ({{ ucfirst($tech->specialization) }})</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
                     <button
                         type="button"
                         wire:click="$set('showAssignTechModal', false)"
-                        class="h-10 px-4 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        aria-label="Tutup"
                     >
-                        Batal
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="assignTechnician"
-                        wire:loading.attr="disabled"
-                        class="h-10 px-4 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-                    >
-                        <i data-lucide="loader-circle" class="w-4 h-4 animate-spin" wire:loading wire:target="assignTechnician"></i>
-                        <span>Simpan Penugasan</span>
+                        <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
+
+                <form wire:submit="assignTechnician" class="space-y-5">
+                    <div
+                        x-data="{
+                            openTech: false,
+                            selectedTechId: $wire.entangle('assigned_technician_id'),
+                            techLabels: @js($technicians->mapWithKeys(fn ($t) => [$t->user_id => ($t->user?->name ?? '-') . ' (' . ucfirst($t->specialization) . ')'])->all())
+                        }"
+                        @click.outside="openTech = false"
+                        class="relative text-sm"
+                    >
+                        <label class="block text-sm font-semibold text-slate-800 mb-2">Pilih Teknisi Penanggung Jawab</label>
+                        <button
+                            type="button"
+                            @click="openTech = !openTech"
+                            class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border text-sm transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            :class="selectedTechId ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-semibold' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'"
+                        >
+                            <span class="truncate" x-text="selectedTechId && techLabels[selectedTechId] ? techLabels[selectedTechId] : 'Antrean Terbuka (Belum Ada Teknisi)'">
+                                @if ($selectedTech)
+                                    {{ $selectedTech->user?->name }} ({{ ucfirst($selectedTech->specialization) }})
+                                @else
+                                    Antrean Terbuka (Belum Ada Teknisi)
+                                @endif
+                            </span>
+                            <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': openTech }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+
+                        <div
+                            x-show="openTech"
+                            x-cloak
+                            x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="opacity-0 scale-95"
+                            x-transition:enter-end="opacity-100 scale-100"
+                            x-transition:leave="transition ease-in duration-75"
+                            x-transition:leave-start="opacity-100 scale-100"
+                            x-transition:leave-end="opacity-0 scale-95"
+                            class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 max-h-60 overflow-y-auto divide-y divide-slate-50"
+                        >
+                            <button
+                                type="button"
+                                @click="selectedTechId = ''; openTech = false"
+                                class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer"
+                                :class="!selectedTechId ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-600 hover:bg-slate-50'"
+                            >
+                                <span>Antrean Terbuka (Belum Ada Teknisi)</span>
+                                <svg x-show="!selectedTechId" x-cloak class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                            </button>
+
+                            @foreach ($technicians as $tech)
+                                <button
+                                    type="button"
+                                    @click="selectedTechId = '{{ $tech->user_id }}'; openTech = false"
+                                    class="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-sm text-left transition-colors cursor-pointer"
+                                    :class="selectedTechId === '{{ $tech->user_id }}' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'"
+                                >
+                                    <div class="min-w-0">
+                                        <span class="block truncate">{{ $tech->user?->name }}</span>
+                                        <span
+                                            class="block text-xs font-normal truncate"
+                                            :class="selectedTechId === '{{ $tech->user_id }}' ? 'text-primary-600/80' : 'text-slate-400'"
+                                        >
+                                            Spesialisasi: {{ ucfirst($tech->specialization) }}
+                                        </span>
+                                    </div>
+                                    <svg x-show="selectedTechId === '{{ $tech->user_id }}'" x-cloak class="w-4 h-4 text-primary-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button
+                            type="button"
+                            wire:click="$set('showAssignTechModal', false)"
+                            class="h-10 px-4 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            wire:loading.attr="disabled"
+                            wire:target="assignTechnician"
+                            class="h-10 px-4 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        >
+                            <i data-lucide="loader-circle" class="w-4 h-4 animate-spin" wire:loading wire:target="assignTechnician"></i>
+                            <span>Simpan Penugasan</span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endif
 
     <!-- Modal: Perbarui Status -->
     @if ($showUpdateStatusModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 space-y-5 border border-slate-200">
-                <div class="pb-3.5 border-b border-slate-100">
+        <div
+            class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+            @keydown.escape.window="$wire.set('showUpdateStatusModal', false)"
+        >
+            <div
+                x-data="{
+                    selectedStatus: $wire.entangle('new_status'),
+                    currentStatus: @js($order->status),
+                    activeStatuses: @js($activeStatusKeys),
+                    terminalStatuses: @js($terminalStatusKeys),
+                    get isCurrentTerminal() {
+                        return this.terminalStatuses.includes(this.currentStatus);
+                    },
+                    get isBackwardOrReopen() {
+                        if (!this.selectedStatus || this.selectedStatus === this.currentStatus) return false;
+                        if (this.isCurrentTerminal) return true;
+                        const fromIdx = this.activeStatuses.indexOf(this.currentStatus);
+                        const toIdx = this.activeStatuses.indexOf(this.selectedStatus);
+                        return fromIdx !== -1 && toIdx !== -1 && toIdx < fromIdx;
+                    }
+                }"
+                class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden"
+                @click.outside="$wire.set('showUpdateStatusModal', false)"
+            >
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
                     <h2 class="text-lg font-bold text-slate-900">Perbarui Status</h2>
+                    <button
+                        type="button"
+                        wire:click="$set('showUpdateStatusModal', false)"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        aria-label="Tutup"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
                 @php
@@ -1685,59 +1849,140 @@
                     ];
                 @endphp
 
-                <form wire:submit="updateStatusWithNotes" class="space-y-5">
-                    <div>
-                        <label class="block font-semibold text-slate-800 text-sm mb-2.5">
-                            Pilih Status Baru <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            @foreach ($statusOptions as $key => $meta)
-                                @php
-                                    $isSelected = $new_status === $key;
-                                    $dotClass = $statusDotColors[$key] ?? 'bg-slate-400';
-                                @endphp
-                                <label class="group relative flex items-center justify-between gap-2.5 px-4 py-3 rounded-lg border cursor-pointer transition-all {{ $isSelected ? 'bg-primary-50/70 border-primary-500 ring-2 ring-primary-500/15' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70' }}">
-                                    <input
-                                        type="radio"
-                                        wire:model.live="new_status"
-                                        value="{{ $key }}"
-                                        class="sr-only"
-                                    >
-                                    <div class="flex items-center gap-2.5 min-w-0">
-                                        <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $dotClass }}"></span>
-                                        <span class="text-sm truncate {{ $isSelected ? 'font-semibold text-primary-900' : 'font-medium text-slate-700 group-hover:text-slate-900' }}">
-                                            {{ $meta['badge'] ?? $meta['label'] }}
-                                        </span>
-                                    </div>
-                                    <span class="w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-colors {{ $isSelected ? 'bg-primary-600 border border-primary-600 text-white' : 'border border-slate-300 bg-white group-hover:border-slate-400' }}">
-                                        @if ($isSelected)
-                                            <svg class="w-2.5 h-2.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                        @endif
-                                    </span>
+                <form wire:submit="updateStatusWithNotes" class="flex flex-col flex-1 min-h-0">
+                    <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                        <div class="space-y-4">
+                            <!-- Group 1: Proses Pengerjaan -->
+                            <div>
+                                <label class="block font-semibold text-slate-800 text-xs uppercase tracking-wider mb-2">
+                                    Proses Pengerjaan <span class="text-rose-500">*</span>
                                 </label>
-                            @endforeach
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    @foreach ($activeStatusKeys as $key)
+                                        @php
+                                            $meta = $statusOptions[$key];
+                                            $isCurrent = $order->status === $key;
+                                            $dotClass = $statusDotColors[$key] ?? 'bg-slate-400';
+                                        @endphp
+                                        <label
+                                            class="group relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border cursor-pointer transition-all"
+                                            :class="selectedStatus === '{{ $key }}' ? 'bg-primary-50/70 border-primary-500 ring-2 ring-primary-500/15' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="new_status"
+                                                x-model="selectedStatus"
+                                                value="{{ $key }}"
+                                                class="sr-only"
+                                            >
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $dotClass }}"></span>
+                                                <span
+                                                    class="text-sm leading-snug"
+                                                    :class="selectedStatus === '{{ $key }}' ? 'font-semibold text-primary-900' : 'font-medium text-slate-700 group-hover:text-slate-900'"
+                                                >
+                                                    {{ $meta['badge'] ?? $meta['label'] }}
+                                                </span>
+                                                @if ($isCurrent)
+                                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0 whitespace-nowrap">Saat ini</span>
+                                                @endif
+                                            </div>
+                                            <span
+                                                class="w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-colors"
+                                                :class="selectedStatus === '{{ $key }}' ? 'bg-primary-600 border border-primary-600 text-white' : 'border border-slate-300 bg-white group-hover:border-slate-400'"
+                                            >
+                                                <svg x-show="selectedStatus === '{{ $key }}'" x-cloak class="w-2.5 h-2.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <!-- Group 2: Status Akhir -->
+                            <div class="pt-3 border-t border-slate-100">
+                                <label class="block font-semibold text-slate-500 text-xs uppercase tracking-wider mb-2">
+                                    Status Akhir
+                                </label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    @foreach ($terminalStatusKeys as $key)
+                                        @php
+                                            $meta = $statusOptions[$key];
+                                            $isCurrent = $order->status === $key;
+                                            $dotClass = $statusDotColors[$key] ?? 'bg-slate-400';
+                                        @endphp
+                                        <label
+                                            class="group relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border cursor-pointer transition-all"
+                                            :class="selectedStatus === '{{ $key }}' ? 'bg-primary-50/70 border-primary-500 ring-2 ring-primary-500/15' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="new_status"
+                                                x-model="selectedStatus"
+                                                value="{{ $key }}"
+                                                class="sr-only"
+                                            >
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $dotClass }}"></span>
+                                                <span
+                                                    class="text-sm leading-snug"
+                                                    :class="selectedStatus === '{{ $key }}' ? 'font-semibold text-primary-900' : 'font-medium text-slate-700 group-hover:text-slate-900'"
+                                                >
+                                                    {{ $meta['badge'] ?? $meta['label'] }}
+                                                </span>
+                                                @if ($isCurrent)
+                                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0 whitespace-nowrap">Saat ini</span>
+                                                @endif
+                                            </div>
+                                            <span
+                                                class="w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-colors"
+                                                :class="selectedStatus === '{{ $key }}' ? 'bg-primary-600 border border-primary-600 text-white' : 'border border-slate-300 bg-white group-hover:border-slate-400'"
+                                            >
+                                                <svg x-show="selectedStatus === '{{ $key }}'" x-cloak class="w-2.5 h-2.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            @error('new_status')
+                                <span class="text-rose-500 text-xs mt-1.5 block">{{ $message }}</span>
+                            @enderror
                         </div>
-                        @error('new_status')
-                            <span class="text-rose-500 text-xs mt-1.5 block">{{ $message }}</span>
-                        @enderror
+
+                        <div
+                            x-show="isBackwardOrReopen"
+                            x-cloak
+                            class="flex items-start gap-2.5 p-3.5 rounded-lg bg-amber-50 border border-amber-200/90 text-xs text-amber-900 leading-relaxed"
+                        >
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                            <div>
+                                <template x-if="isCurrentTerminal">
+                                    <span><strong>Membuka kembali status akhir:</strong> Perubahan ini dapat memengaruhi perhitungan garansi, komisi, dan laporan. Wajib isi alasan di kolom keterangan.</span>
+                                </template>
+                                <template x-if="!isCurrentTerminal">
+                                    <span><strong>Mengembalikan ke tahap sebelumnya:</strong> Wajib cantumkan alasan singkat agar tercatat jelas di riwayat aktivitas.</span>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-800 text-sm mb-2">
+                                Keterangan
+                                <span x-show="isBackwardOrReopen" x-cloak class="text-rose-500">*</span>
+                            </label>
+                            <textarea
+                                wire:model="status_notes"
+                                rows="3"
+                                :placeholder="isBackwardOrReopen ? 'Wajib diisi. Contoh: Gagal QC layar masih berkedip / Salah klik status sebelumnya...' : 'Contoh: IC CPU short, unit tidak bisa diperbaiki / Menunggu sparepart LCD tiba dari suplier / Selesai QC siap diserahkan...'"
+                                class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            ></textarea>
+                            @error('status_notes')
+                                <span class="text-rose-500 text-xs mt-1.5 block">{{ $message }}</span>
+                            @enderror
+                        </div>
                     </div>
 
-                    <div>
-                        <label class="block font-semibold text-slate-800 text-sm mb-2">
-                            Keterangan
-                        </label>
-                        <textarea
-                            wire:model="status_notes"
-                            rows="3"
-                            placeholder="Contoh: IC CPU short, unit tidak bisa diperbaiki / Menunggu sparepart LCD tiba dari suplier / Selesai QC siap diserahkan..."
-                            class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                        ></textarea>
-                        @error('status_notes')
-                            <span class="text-rose-500 text-xs mt-1.5 block">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <div class="px-6 py-4 border-t border-slate-100 bg-white flex justify-end gap-2 shrink-0">
                         <button
                             type="button"
                             wire:click="$set('showUpdateStatusModal', false)"
@@ -1748,7 +1993,8 @@
                         <button
                             type="submit"
                             wire:loading.attr="disabled"
-                            class="h-10 px-4 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                            wire:target="updateStatusWithNotes"
+                            class="h-10 px-4 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                         >
                             <i data-lucide="loader-circle" class="w-4 h-4 animate-spin" wire:loading wire:target="updateStatusWithNotes"></i>
                             <span>Simpan Status</span>
@@ -1763,6 +2009,7 @@
     <div
         x-show="showPrintBlockedModal"
         x-cloak
+        @keydown.escape.window="showPrintBlockedModal = false"
         class="fixed inset-0 z-50 overflow-y-auto"
         role="dialog"
         aria-modal="true"
@@ -1789,22 +2036,32 @@
                 x-transition:leave="ease-in duration-150"
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4"
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4"
             >
-                <div class="flex items-center gap-3.5">
-                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                        <i data-lucide="file-warning" class="w-5 h-5"></i>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="file-warning" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Rincian Jasa & Sparepart Masih Kosong</h3>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">Rincian Jasa & Sparepart Masih Kosong</h3>
-                    </div>
+                    <button
+                        type="button"
+                        @click="showPrintBlockedModal = false"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                        aria-label="Tutup"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
-                <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4 text-sm text-amber-950 leading-relaxed">
+                <div class="bg-amber-50/70 border border-amber-200/80 rounded-lg p-4 text-sm text-amber-950 leading-relaxed">
                     Nota servis membutuhkan minimal <strong>satu item jasa atau sparepart</strong> pada bagian <strong>Rincian Biaya</strong> agar total biaya dan garansi tercatat jelas bagi pelanggan.
                 </div>
 
-                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-sm text-slate-700 leading-relaxed flex items-start gap-2.5">
+                <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-4 text-sm text-slate-700 leading-relaxed flex items-start gap-2.5">
                     <i data-lucide="info" class="w-4 h-4 text-primary-600 shrink-0 mt-0.5"></i>
                     <div>
                         <span class="font-semibold text-slate-900">Ingin mencetak bukti serah terima unit?</span>
@@ -1832,6 +2089,7 @@
         <div
             x-show="showEditWarningModal"
             x-cloak
+            @keydown.escape.window="showEditWarningModal = false"
             class="fixed inset-0 z-50 overflow-y-auto"
             role="dialog"
             aria-modal="true"
@@ -1858,19 +2116,29 @@
                 x-transition:leave="ease-in duration-150"
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4"
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4"
             >
-                <div class="flex items-center gap-3.5">
-                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Perhatian: Edit Data Order</h3>
+                            <p class="text-xs text-slate-500">Order #{{ $order->order_number }}</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">Perhatian: Edit Data Order</h3>
-                        <p class="text-xs text-slate-500">Order #{{ $order->order_number }}</p>
-                    </div>
+                    <button
+                        type="button"
+                        @click="showEditWarningModal = false"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                        aria-label="Tutup"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
-                <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4 text-sm text-amber-950 leading-relaxed space-y-2">
+                <div class="bg-amber-50/70 border border-amber-200/80 rounded-lg p-4 text-sm text-amber-950 leading-relaxed space-y-2">
                     <p class="font-semibold">
                         Perubahan pada order ini akan memperbarui data terkait secara langsung:
                     </p>
@@ -1910,6 +2178,7 @@
     <div
         x-show="showDeleteOrderModal"
         x-cloak
+        @keydown.escape.window="showDeleteOrderModal = false"
         class="fixed inset-0 z-50 overflow-y-auto"
         role="dialog"
         aria-modal="true"
@@ -1936,20 +2205,30 @@
                 x-transition:leave="ease-in duration-150"
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4"
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4"
                 @click.away="showDeleteOrderModal = false"
             >
-                <div class="flex items-center gap-3.5">
-                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                        <i data-lucide="alert-octagon" class="w-5 h-5 text-rose-600"></i>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="alert-octagon" class="w-5 h-5 text-rose-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Konfirmasi Penghapusan Order</h3>
+                            <p class="text-xs text-slate-500">Order #{{ $order->order_number }}</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">Konfirmasi Penghapusan Order</h3>
-                        <p class="text-xs text-slate-500">Order #{{ $order->order_number }}</p>
-                    </div>
+                    <button
+                        type="button"
+                        @click="showDeleteOrderModal = false"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                        aria-label="Tutup"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
-                <div class="bg-rose-50/70 border border-rose-200/80 rounded-xl p-4 text-sm text-rose-950 leading-relaxed space-y-2">
+                <div class="bg-rose-50/70 border border-rose-200/80 rounded-lg p-4 text-sm text-rose-950 leading-relaxed space-y-2">
                     <p class="font-semibold">
                         Peringatan: Tindakan ini bersifat permanen dan tidak dapat dibatalkan.
                     </p>
@@ -2017,7 +2296,7 @@
                 x-transition:leave="ease-in duration-150"
                 x-transition:leave-start="opacity-100 scale-100"
                 x-transition:leave-end="opacity-0 scale-95"
-                class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all max-w-2xl w-full border border-slate-800/20"
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all max-w-2xl w-full border border-slate-800/20"
                 @click.away="activeProofUrl = null"
             >
                 <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
@@ -2025,6 +2304,14 @@
                         <i data-lucide="image" class="w-4 h-4 text-slate-500"></i>
                         <h3 class="text-base font-semibold text-slate-900">Bukti Pembayaran</h3>
                     </div>
+                    <button
+                        type="button"
+                        @click="activeProofUrl = null"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        aria-label="Tutup"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
                 <div class="p-3 sm:p-4 bg-slate-900 flex items-center justify-center min-h-[260px] max-h-[70vh] overflow-hidden">
                     <img
@@ -2047,7 +2334,7 @@
                         @click="activeProofUrl = null"
                         class="h-10 px-4 inline-flex items-center justify-center text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
                     >
-                        Batal
+                        Tutup
                     </button>
                 </div>
             </div>
