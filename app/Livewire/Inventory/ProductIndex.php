@@ -4,6 +4,7 @@ namespace App\Livewire\Inventory;
 
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductType;
 use App\Services\InventoryService;
 use App\Services\TenantContext;
 use Illuminate\Support\Facades\Auth;
@@ -65,6 +66,16 @@ class ProductIndex extends Component
 
     public string $adjust_notes = '';
 
+    /**
+     * @var array<string, string>
+     */
+    public const DEFAULT_TYPE_LABELS = [
+        'sparepart' => 'Sparepart',
+        'accessory' => 'Aksesoris',
+        'unit' => 'Unit HP',
+        'other' => 'Lainnya',
+    ];
+
     protected function rules(): array
     {
         return [
@@ -72,7 +83,7 @@ class ProductIndex extends Component
             'category_id' => ['nullable', 'exists:product_categories,id'],
             'sku' => ['nullable', 'string', 'max:50'],
             'barcode' => ['nullable', 'string', 'max:100'],
-            'type' => ['required', 'in:sparepart,accessory,unit,other'],
+            'type' => ['required', 'string', 'max:100'],
             'buy_price' => ['nullable', 'numeric', 'min:0'],
             'sell_price' => ['nullable', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
@@ -153,6 +164,7 @@ class ProductIndex extends Component
 
         $buyPrice = (float) ($this->buy_price ?: 0);
         $sellPrice = (float) ($this->sell_price ?: 0);
+        $productType = trim($this->type);
 
         if ($this->isEditing && $this->editingProductId) {
             $product = Product::findOrFail($this->editingProductId);
@@ -161,7 +173,7 @@ class ProductIndex extends Component
                 'category_id' => $this->category_id ?: null,
                 'sku' => $this->sku ?: null,
                 'barcode' => $this->barcode ?: null,
-                'type' => $this->type,
+                'type' => $productType,
                 'buy_price' => $buyPrice,
                 'sell_price' => $sellPrice,
                 'min_stock' => $this->min_stock,
@@ -181,7 +193,7 @@ class ProductIndex extends Component
                 'category_id' => $this->category_id ?: null,
                 'sku' => $this->sku ?: null,
                 'barcode' => $this->barcode ?: null,
-                'type' => $this->type,
+                'type' => $productType,
                 'buy_price' => $buyPrice,
                 'sell_price' => $sellPrice,
                 'stock' => 0,
@@ -297,8 +309,29 @@ class ProductIndex extends Component
             $query->lowStock();
         }
 
+        $store = $tenantContext->getStore();
+        if ($store) {
+            ProductType::ensureDefaultsForStore($store->id);
+        }
+
         $products = $query->latest()->paginate(15);
-        $categories = ProductCategory::orderBy('name')->get();
+        $categories = ProductCategory::withCount('products')->orderBy('name')->get();
+        $productTypes = ProductType::orderBy('name')->get();
+
+        $availableTypes = $productTypes->pluck('name', 'slug')->all();
+        $storeTypes = Product::query()
+            ->select('type')
+            ->whereNotNull('type')
+            ->where('type', '!=', '')
+            ->distinct()
+            ->orderBy('type')
+            ->pluck('type');
+
+        foreach ($storeTypes as $storeType) {
+            if (! array_key_exists($storeType, $availableTypes)) {
+                $availableTypes[$storeType] = self::DEFAULT_TYPE_LABELS[$storeType] ?? $storeType;
+            }
+        }
 
         // Stats
         $stats = [
@@ -312,6 +345,7 @@ class ProductIndex extends Component
             'isTechnician' => $isTechnician,
             'products' => $products,
             'categories' => $categories,
+            'availableTypes' => $availableTypes,
             'stats' => $stats,
         ])->layoutData([
             'title' => 'Manajemen Inventaris & Sparepart',

@@ -1,100 +1,93 @@
-<div class="space-y-6">
+<div class="space-y-6 mb-8">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Inventaris Sparepart & Aksesoris</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                {{ $isTechnician ? 'Daftar ketersediaan stok suku cadang HP, aksesoris, dan harga jual toko.' : 'Kelola stok suku cadang HP, barcode SKU, harga modal, dan log mutasi barang.' }}
-            </p>
         </div>
         @if (!$isTechnician)
-            <div>
-                <button
-                    type="button"
-                    wire:click="openCreateModal"
-                    class="inline-flex items-center px-4 py-2.5 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-xs transition-colors"
+            <div class="flex flex-wrap items-center gap-2.5">
+                <x-button
+                    href="{{ route('inventory.types') }}"
+                    variant="outline"
+                    icon="tag"
                 >
-                    <i data-lucide="plus-circle" class="w-4 h-4 mr-1.5"></i>
-                    Tambah Barang Baru
-                </button>
+                    Kelola Tipe
+                </x-button>
+                <x-button
+                    href="{{ route('inventory.categories') }}"
+                    variant="outline"
+                    icon="folder-cog"
+                >
+                    Kelola Kategori
+                </x-button>
+                <x-button
+                    type="button"
+                    variant="primary"
+                    icon="plus"
+                    wire:click="openCreateModal"
+                >
+                    Tambah Produk
+                </x-button>
             </div>
         @endif
     </div>
 
-    <!-- Quick Stats Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Macam Item</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-2xl font-bold text-slate-800">{{ $stats['total_items'] }}</span>
-                <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-                    <i data-lucide="package" class="w-4 h-4"></i>
-                </span>
-            </div>
-        </div>
-
-        <div
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 tabular-nums">
+        <x-stat-card label="Total Macam Item" :value="number_format($stats['total_items'])" />
+        <x-stat-card
+            label="Stok Menipis / Habis"
+            :value="number_format($stats['low_stock_count'])"
             wire:click="$toggle('onlyLowStock')"
-            class="bg-white p-4 rounded-2xl border transition-all cursor-pointer {{ $onlyLowStock ? 'border-rose-400 ring-2 ring-rose-100 bg-rose-50/20' : 'border-slate-200/80 shadow-2xs hover:border-rose-200' }}"
-        >
-            <span class="text-2xs font-semibold text-rose-500 uppercase tracking-wider block">Stok Menipis / Habis</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-2xl font-bold text-rose-600">{{ $stats['low_stock_count'] }}</span>
-                <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-                </span>
-            </div>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Sparepart Servis</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-2xl font-bold text-indigo-600">{{ $stats['spareparts_count'] }}</span>
-                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <i data-lucide="cpu" class="w-4 h-4"></i>
-                </span>
-            </div>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Aksesoris & Lainnya</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-2xl font-bold text-emerald-600">{{ $stats['accessories_count'] }}</span>
-                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <i data-lucide="headphones" class="w-4 h-4"></i>
-                </span>
-            </div>
-        </div>
+            class="cursor-pointer transition-all {{ $onlyLowStock ? 'border-rose-400! ring-2 ring-rose-100 bg-rose-50/30!' : 'hover:border-rose-200' }}"
+            :description="$onlyLowStock ? 'Filter aktif (klik untuk reset)' : 'Klik untuk filter stok tipis'"
+        />
+        <x-stat-card label="Sparepart Servis" :value="number_format($stats['spareparts_count'])" />
+        <x-stat-card label="Aksesoris & Lainnya" :value="number_format($stats['accessories_count'])" />
     </div>
 
-    <!-- Filters & Search -->
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-        <div class="flex flex-col sm:flex-row gap-3">
-            <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+    <!-- Filters & Search Bar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="flex flex-col lg:flex-row gap-3 items-center justify-between">
+            <!-- Search -->
+            <div class="relative w-full lg:max-w-md">
+                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
                 <input
+                    wire:key="inventory-search-input"
                     type="text"
                     wire:model.live.debounce.300ms="search"
+                    autocomplete="off"
                     placeholder="Cari nama barang, SKU, kode barcode..."
-                    class="w-full pl-10 pr-4 py-2 rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 placeholder:text-slate-400"
-                />
+                    class="block w-full rounded-xl border border-slate-200 pl-10 pr-9 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                >
+                @if ($search)
+                    <button
+                        type="button"
+                        wire:click="$set('search', '')"
+                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                @endif
             </div>
 
-            <div class="flex items-center gap-2">
+            <!-- Filter Selects -->
+            <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
                 <select
                     wire:model.live="typeFilter"
-                    class="rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 text-slate-700"
+                    class="flex-1 lg:flex-initial lg:w-44 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 font-medium focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer"
                 >
                     <option value="">Semua Tipe</option>
-                    <option value="sparepart">Sparepart Saja</option>
-                    <option value="accessory">Aksesoris Saja</option>
-                    <option value="unit">Unit Handphone</option>
-                    <option value="other">Lain-lain</option>
+                    @foreach ($availableTypes as $typeValue => $typeLabel)
+                        <option value="{{ $typeValue }}">{{ $typeLabel }}</option>
+                    @endforeach
                 </select>
 
                 <select
                     wire:model.live="categoryFilter"
-                    class="rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 text-slate-700"
+                    class="flex-1 lg:flex-initial lg:w-48 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 font-medium focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer"
                 >
                     <option value="">Semua Kategori</option>
                     @foreach ($categories as $cat)
@@ -105,274 +98,374 @@
         </div>
     </div>
 
-    <!-- Product Table -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-2xs tracking-wider border-b border-slate-200/80">
-                    <tr>
-                        <th class="py-3 px-4">Nama Produk & Kode</th>
-                        <th class="py-3 px-4">Tipe & Kategori</th>
-                        @if (!$isTechnician)
-                            <th class="py-3 px-4 text-right">Harga Modal</th>
-                        @endif
-                        <th class="py-3 px-4 text-right">Harga Jual</th>
-                        <th class="py-3 px-4 text-center">Stok</th>
-                        <th class="py-3 px-4 text-center">Status</th>
-                        @if (!$isTechnician)
-                            <th class="py-3 px-4 text-right">Aksi</th>
-                        @endif
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($products as $item)
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="py-3 px-4">
-                                <span class="font-bold text-slate-900 block text-xs">{{ $item->name }}</span>
-                                <span class="text-2xs text-slate-400">
-                                    {{ $item->sku ? 'SKU: ' . $item->sku : '' }}
-                                    {{ $item->barcode ? ' • Barcode: ' . $item->barcode : '' }}
-                                </span>
-                            </td>
+    @php
+        $typeLabels = $availableTypes;
+    @endphp
 
-                            <td class="py-3 px-4">
-                                <span class="inline-block px-2 py-0.5 rounded text-2xs font-semibold capitalize {{ $item->type === 'sparepart' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700' }}">
-                                    {{ $item->type }}
-                                </span>
-                                @if ($item->category)
-                                    <span class="block text-2xs text-slate-400 mt-0.5">{{ $item->category->name }}</span>
-                                @endif
-                            </td>
-
-                            @if (!$isTechnician)
-                                <td class="py-3 px-4 text-right text-slate-600 font-medium">
-                                    Rp{{ number_format($item->buy_price, 0, ',', '.') }}
-                                </td>
-                            @endif
-
-                            <td class="py-3 px-4 text-right font-bold text-slate-900">
-                                Rp{{ number_format($item->sell_price, 0, ',', '.') }}
-                            </td>
-
-                            <td class="py-3 px-4 text-center">
-                                @if ($item->isLowStock())
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                        <i data-lucide="alert-circle" class="w-3 h-3 mr-1 text-rose-500"></i>
-                                        {{ $item->stock }} {{ $item->unit }}
-                                    </span>
-                                @else
-                                    <span class="font-bold text-slate-800">
-                                        {{ $item->stock }} <span class="text-2xs text-slate-400 font-normal">{{ $item->unit }}</span>
-                                    </span>
-                                @endif
-                            </td>
-
-                            <td class="py-3 px-4 text-center">
-                                @if ($item->is_active)
-                                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-                                @else
-                                    <span class="inline-block w-2 h-2 rounded-full bg-slate-300"></span>
-                                @endif
-                            </td>
-
-                            @if (!$isTechnician)
-                                <td class="py-3 px-4 text-right space-x-1">
-                                    <button
-                                        type="button"
-                                        wire:click="openStockAdjustModal('{{ $item->id }}')"
-                                        class="inline-flex items-center px-2.5 py-1 text-2xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-xl border border-primary-200 transition-colors"
-                                        title="Tambah / Atur Stok"
-                                    >
-                                        <i data-lucide="layers" class="w-3 h-3 mr-1"></i>
-                                        Atur Stok
-                                    </button>
-                                    <button
-                                        type="button"
-                                        wire:click="openEditModal('{{ $item->id }}')"
-                                        class="p-1 text-slate-400 hover:text-slate-700 transition-colors"
-                                        title="Edit Produk"
-                                    >
-                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                </td>
-                            @endif
-                        </tr>
-                    @empty
+    <!-- Products Content -->
+    @if ($products->isEmpty())
+        <x-empty-state
+            icon="package"
+            title="Belum ada data barang"
+            :description="$search || $typeFilter || $categoryFilter || $onlyLowStock
+                ? 'Tidak ada barang yang cocok dengan filter pencarian Anda.'
+                : ($isTechnician ? 'Belum ada data stok sparepart atau aksesoris yang tersedia.' : 'Tambahkan data sparepart atau aksesoris untuk mulai memantau stok inventaris toko.')"
+            :actionLabel="!$isTechnician && !$search && !$typeFilter && !$categoryFilter && !$onlyLowStock ? 'Tambah Produk Pertama' : null"
+            :actionClick="!$isTechnician && !$search && !$typeFilter && !$categoryFilter && !$onlyLowStock ? '$wire.openCreateModal()' : null"
+        />
+    @else
+        <!-- Desktop Table -->
+        <div class="hidden sm:block bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100 text-left text-xs tabular-nums">
+                    <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
                         <tr>
-                            <td colspan="{{ $isTechnician ? 5 : 7 }}" class="py-12 text-center text-slate-400">
-                                <i data-lucide="package-search" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
-                                <p class="text-xs">Tidak ada data barang yang sesuai filter pencarian.</p>
-                            </td>
+                            <th class="py-3 px-5">Nama Produk & Kode</th>
+                            <th class="py-3 px-5">Tipe & Kategori</th>
+                            @if (!$isTechnician)
+                                <th class="py-3 px-5 text-right">Harga Modal</th>
+                            @endif
+                            <th class="py-3 px-5 text-right">Harga Jual</th>
+                            <th class="py-3 px-5 text-center">Stok</th>
+                            <th class="py-3 px-5 text-center">Status</th>
+                            @if (!$isTechnician)
+                                <th class="py-3 px-5 text-center">Aksi</th>
+                            @endif
                         </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach ($products as $item)
+                            <tr wire:key="product-row-{{ $item->id }}" class="hover:bg-slate-50/70 transition-colors">
+                                <td class="py-3.5 px-5 max-w-[240px] xl:max-w-xs">
+                                    <x-tooltip :text="$item->name">
+                                        <span class="font-semibold text-slate-900 text-sm truncate block">{{ $item->name }}</span>
+                                    </x-tooltip>
+                                    @if ($item->sku || $item->barcode)
+                                        <span class="text-xs text-slate-400 font-normal block mt-0.5 truncate">
+                                            {{ collect([$item->sku ? 'SKU: ' . $item->sku : null, $item->barcode ? 'Barcode: ' . $item->barcode : null])->filter()->implode(' · ') }}
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <td class="py-3.5 px-5 whitespace-nowrap">
+                                    <span class="text-slate-800 font-medium block">
+                                        {{ $typeLabels[$item->type] ?? ucfirst($item->type) }}
+                                    </span>
+                                    @if ($item->category)
+                                        <span class="text-xs text-slate-400 font-normal block mt-0.5">{{ $item->category->name }}</span>
+                                    @endif
+                                </td>
+
+                                @if (!$isTechnician)
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap font-normal text-slate-600">
+                                        Rp {{ number_format($item->buy_price, 0, ',', '.') }}
+                                    </td>
+                                @endif
+
+                                <td class="py-3.5 px-5 text-right whitespace-nowrap font-semibold text-slate-900">
+                                    Rp {{ number_format($item->sell_price, 0, ',', '.') }}
+                                </td>
+
+                                <td class="py-3.5 px-5 text-center whitespace-nowrap">
+                                    @if ($item->isLowStock())
+                                        <x-badge variant="danger" size="sm">
+                                            {{ $item->stock }} {{ $item->unit }}
+                                        </x-badge>
+                                    @else
+                                        <span class="font-normal text-slate-700">
+                                            {{ $item->stock }} {{ $item->unit }}
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <td class="py-3.5 px-5 text-center whitespace-nowrap">
+                                    <x-badge :variant="$item->is_active ? 'success' : 'slate'" size="sm">
+                                        {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
+                                    </x-badge>
+                                </td>
+
+                                @if (!$isTechnician)
+                                    <td class="py-3.5 px-5 text-center whitespace-nowrap">
+                                        <div class="inline-flex items-center justify-center gap-2">
+                                            <x-button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                wire:click="openStockAdjustModal('{{ $item->id }}')"
+                                            >
+                                                Atur Stok
+                                            </x-button>
+                                            <x-button
+                                                type="button"
+                                                variant="primary"
+                                                size="sm"
+                                                wire:click="openEditModal('{{ $item->id }}')"
+                                            >
+                                                Edit
+                                            </x-button>
+                                        </div>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile Cards List -->
+        <div class="sm:hidden space-y-3">
+            @foreach ($products as $item)
+                <x-card wire:key="product-card-{{ $item->id }}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <x-tooltip :text="$item->name">
+                                <h3 class="text-sm font-semibold text-slate-900 truncate">{{ $item->name }}</h3>
+                            </x-tooltip>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                {{ $typeLabels[$item->type] ?? ucfirst($item->type) }}{{ $item->category ? ' · ' . $item->category->name : '' }}
+                            </p>
+                        </div>
+                        <x-badge :variant="$item->is_active ? 'success' : 'slate'" size="sm" class="shrink-0">
+                            {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
+                        </x-badge>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs tabular-nums">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500">Harga Jual</span>
+                            <span class="font-semibold text-slate-900">Rp {{ number_format($item->sell_price, 0, ',', '.') }}</span>
+                        </div>
+                        @if (!$isTechnician)
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">Harga Modal</span>
+                                <span class="text-slate-600">Rp {{ number_format($item->buy_price, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500">Stok</span>
+                            @if ($item->isLowStock())
+                                <x-badge variant="danger" size="sm">{{ $item->stock }} {{ $item->unit }}</x-badge>
+                            @else
+                                <span class="text-slate-700">{{ $item->stock }} {{ $item->unit }}</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if (!$isTechnician)
+                        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+                            <x-button
+                                type="button"
+                                variant="outline"
+                                wire:click="openStockAdjustModal('{{ $item->id }}')"
+                                class="w-full"
+                            >
+                                Atur Stok
+                            </x-button>
+                            <x-button
+                                type="button"
+                                variant="primary"
+                                wire:click="openEditModal('{{ $item->id }}')"
+                                class="w-full"
+                            >
+                                Edit
+                            </x-button>
+                        </div>
+                    @endif
+                </x-card>
+            @endforeach
         </div>
 
         @if ($products->hasPages())
-            <div class="p-4 border-t border-slate-100">
+            <div class="mt-4">
                 {{ $products->links() }}
             </div>
         @endif
-    </div>
+    @endif
 
     <!-- Modal: Add / Edit Product -->
     @if (!$isTechnician && $showProductModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 space-y-4 border border-slate-200">
-                <div class="pb-3 border-b border-slate-100">
-                    <h2 class="text-base font-bold text-slate-900">
-                        {{ $isEditing ? 'Edit Data Barang' : 'Tambah Barang Baru' }}
-                    </h2>
-                </div>
-
-                <div class="space-y-4 text-sm">
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-800 mb-2">Nama Barang / Sparepart <span class="text-rose-500">*</span></label>
-                        <input
-                            type="text"
-                            wire:model="name"
-                            placeholder="Contoh: LCD iPhone 11 Original OLED"
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        />
-                        @error('name') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
+        <div
+            x-data
+            @keydown.escape.window="$wire.set('showProductModal', false)"
+            class="fixed inset-0 z-50 overflow-y-auto"
+            aria-modal="true"
+        >
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showProductModal', false)"></div>
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-5">
+                    <div class="pb-3.5 border-b border-slate-100">
+                        <h2 class="text-lg font-bold text-slate-900">
+                            {{ $isEditing ? 'Edit Data Produk' : 'Tambah Produk Baru' }}
+                        </h2>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <form wire:submit="saveProduct" class="space-y-4">
                         <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Tipe Produk</label>
-                            <select
-                                wire:model="type"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            >
-                                <option value="sparepart">Sparepart</option>
-                                <option value="accessory">Aksesoris</option>
-                                <option value="unit">Unit Handphone</option>
-                                <option value="other">Lainnya</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Kategori</label>
-                            <select
-                                wire:model="category_id"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            >
-                                <option value="">-- Tanpa Kategori --</option>
-                                @foreach ($categories as $cat)
-                                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Kode SKU</label>
+                            <label for="p_name" class="block text-sm font-semibold text-slate-800 mb-2">
+                                Nama Barang / Sparepart <span class="text-rose-500">*</span>
+                            </label>
                             <input
                                 type="text"
-                                wire:model="sku"
-                                placeholder="LCD-IP11-OLED"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            />
+                                id="p_name"
+                                wire:model="name"
+                                required
+                                placeholder="Contoh: LCD iPhone 11 Original OLED"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                            @error('name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Kode Barcode</label>
-                            <input
-                                type="text"
-                                wire:model="barcode"
-                                placeholder="899123456789"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            />
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Harga Modal / Beli (Rp) <span class="text-rose-500">*</span></label>
-                            <input
-                                type="number"
-                                wire:model="buy_price"
-                                min="0"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            />
-                            @error('buy_price') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Harga Jual (Rp) <span class="text-rose-500">*</span></label>
-                            <input
-                                type="number"
-                                wire:model="sell_price"
-                                min="0"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 font-bold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            />
-                            @error('sell_price') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-3">
-                        @if (!$isEditing)
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-semibold text-slate-800 mb-2">Stok Awal</label>
+                                <label for="p_type" class="block text-sm font-semibold text-slate-800 mb-2">
+                                    Tipe Produk <span class="text-rose-500">*</span>
+                                </label>
+                                <select
+                                    id="p_type"
+                                    wire:model="type"
+                                    required
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                    @foreach ($availableTypes as $typeValue => $typeLabel)
+                                        <option value="{{ $typeValue }}">{{ $typeLabel }}</option>
+                                    @endforeach
+                                </select>
+                                @error('type') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div>
+                                <label for="p_cat" class="block text-sm font-semibold text-slate-800 mb-2">Kategori</label>
+                                <select
+                                    id="p_cat"
+                                    wire:model="category_id"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                    <option value="">-- Tanpa Kategori --</option>
+                                    @foreach ($categories as $cat)
+                                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                                    @endforeach
+                                </select>
+                                @error('category_id') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="p_sku" class="block text-sm font-semibold text-slate-800 mb-2">Kode SKU</label>
+                                <input
+                                    type="text"
+                                    id="p_sku"
+                                    wire:model="sku"
+                                    placeholder="LCD-IP11-OLED"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                @error('sku') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div>
+                                <label for="p_barcode" class="block text-sm font-semibold text-slate-800 mb-2">Kode Barcode</label>
+                                <input
+                                    type="text"
+                                    id="p_barcode"
+                                    wire:model="barcode"
+                                    placeholder="899123456789"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                @error('barcode') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="p_buy" class="block text-sm font-semibold text-slate-800 mb-2">
+                                    Harga Modal / Beli (Rp) <span class="text-rose-500">*</span>
+                                </label>
                                 <input
                                     type="number"
-                                    wire:model="stock"
+                                    id="p_buy"
+                                    wire:model="buy_price"
                                     min="0"
-                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                />
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                @error('buy_price') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                             </div>
-                        @endif
 
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Batas Minimum</label>
-                            <input
-                                type="number"
-                                wire:model="min_stock"
-                                min="0"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            />
+                            <div>
+                                <label for="p_sell" class="block text-sm font-semibold text-slate-800 mb-2">
+                                    Harga Jual (Rp) <span class="text-rose-500">*</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    id="p_sell"
+                                    wire:model="sell_price"
+                                    min="0"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 font-semibold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                @error('sell_price') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 {{ $isEditing ? 'sm:grid-cols-2' : 'sm:grid-cols-3' }} gap-4">
+                            @if (!$isEditing)
+                                <div>
+                                    <label for="p_stock" class="block text-sm font-semibold text-slate-800 mb-2">Stok Awal</label>
+                                    <input
+                                        type="number"
+                                        id="p_stock"
+                                        wire:model="stock"
+                                        min="0"
+                                        class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                    >
+                                    @error('stock') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                </div>
+                            @endif
+
+                            <div>
+                                <label for="p_min_stock" class="block text-sm font-semibold text-slate-800 mb-2">Batas Minimum</label>
+                                <input
+                                    type="number"
+                                    id="p_min_stock"
+                                    wire:model="min_stock"
+                                    min="0"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                @error('min_stock') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div>
+                                <label for="p_unit" class="block text-sm font-semibold text-slate-800 mb-2">Satuan</label>
+                                <input
+                                    type="text"
+                                    id="p_unit"
+                                    wire:model="unit"
+                                    placeholder="pcs"
+                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                                >
+                                @error('unit') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-semibold text-slate-800 mb-2">Satuan</label>
-                            <input
-                                type="text"
-                                wire:model="unit"
-                                placeholder="pcs"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                            />
+                            <label class="inline-flex items-center gap-2.5 text-sm cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    wire:model="is_active"
+                                    class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                >
+                                <span class="text-slate-700 font-medium">Barang Aktif (Dapat digunakan dalam order & POS)</span>
+                            </label>
                         </div>
-                    </div>
 
-                    <div>
-                        <label class="inline-flex items-center space-x-2 text-xs">
-                            <input
-                                type="checkbox"
-                                wire:model="is_active"
-                                class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                            />
-                            <span class="text-slate-700 font-medium">Barang Aktif (Dapat digunakan dalam order & POS)</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                    <button
-                        type="button"
-                        wire:click="$set('showProductModal', false)"
-                        class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
-                    >
-                        Batal
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="saveProduct"
-                        class="px-4 py-2 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl transition-colors"
-                    >
-                        Simpan Barang
-                    </button>
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <x-button type="button" variant="secondary" wire:click="$set('showProductModal', false)">
+                                Batal
+                            </x-button>
+                            <x-button type="submit" variant="primary" loading="saveProduct">
+                                Simpan Produk
+                            </x-button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
@@ -380,75 +473,78 @@
 
     <!-- Modal: Quick Stock Adjustment / Stock-In -->
     @if (!$isTechnician && $showStockAdjustModal && $selectedProductForStock)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 border border-slate-200">
-                <div class="pb-3 border-b border-slate-100">
-                    <h2 class="text-base font-bold text-slate-900">Atur Stok Barang</h2>
-                    <span class="text-2xs text-slate-500">{{ $selectedProductForStock->name }}</span>
-                </div>
-
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center text-xs">
-                    <span class="text-slate-600">Sisa Stok Saat Ini:</span>
-                    <span class="font-bold text-slate-900 text-sm">
-                        {{ $selectedProductForStock->stock }} {{ $selectedProductForStock->unit }}
-                    </span>
-                </div>
-
-                <div class="space-y-4 text-sm">
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-800 mb-2">Jenis Operasi Stok</label>
-                        <select
-                            wire:model="adjust_type"
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        >
-                            <option value="in">Stok Masuk (+ Tambah Stok)</option>
-                            <option value="out">Stok Keluar (- Kurang Stok)</option>
-                            <option value="adjustment">Stok Opname (Set Stok Fisik Baru)</option>
-                        </select>
+        <div
+            x-data
+            @keydown.escape.window="$wire.set('showStockAdjustModal', false)"
+            class="fixed inset-0 z-50 overflow-y-auto"
+            aria-modal="true"
+        >
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showStockAdjustModal', false)"></div>
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-5">
+                    <div class="pb-3.5 border-b border-slate-100">
+                        <h2 class="text-lg font-bold text-slate-900">Atur Stok Barang</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">{{ $selectedProductForStock->name }}</p>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-800 mb-2">
-                            {{ $adjust_type === 'adjustment' ? 'Jumlah Stok Fisik Riil' : 'Jumlah Unit' }} <span class="text-rose-500">*</span>
-                        </label>
-                        <input
-                            type="number"
-                            wire:model="adjust_quantity"
-                            min="1"
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 font-bold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        />
-                        @error('adjust_quantity') <span class="text-rose-500 text-xs block mt-1">{{ $message }}</span> @enderror
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center text-xs tabular-nums">
+                        <span class="text-slate-600">Sisa Stok Saat Ini</span>
+                        <span class="font-bold text-slate-900 text-sm">
+                            {{ $selectedProductForStock->stock }} {{ $selectedProductForStock->unit }}
+                        </span>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-800 mb-2">Catatan / Alasan</label>
-                        <input
-                            type="text"
-                            wire:model="adjust_notes"
-                            placeholder="Contoh: Pembelian supplier, retur rusak, opname bulanan..."
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        />
-                    </div>
-                </div>
+                    <form wire:submit="submitStockAdjustment" class="space-y-4">
+                        <div>
+                            <label for="a_type" class="block text-sm font-semibold text-slate-800 mb-2">Jenis Operasi Stok</label>
+                            <select
+                                id="a_type"
+                                wire:model.live="adjust_type"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                                <option value="in">Stok Masuk (+ Tambah Stok)</option>
+                                <option value="out">Stok Keluar (- Kurang Stok)</option>
+                                <option value="adjustment">Stok Opname (Set Stok Fisik Baru)</option>
+                            </select>
+                        </div>
 
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                    <button
-                        type="button"
-                        wire:click="$set('showStockAdjustModal', false)"
-                        class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
-                    >
-                        Batal
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="submitStockAdjustment"
-                        class="px-4 py-2 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl transition-colors"
-                    >
-                        Simpan Perubahan
-                    </button>
+                        <div>
+                            <label for="a_qty" class="block text-sm font-semibold text-slate-800 mb-2">
+                                {{ $adjust_type === 'adjustment' ? 'Jumlah Stok Fisik Riil' : 'Jumlah Unit' }} <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="number"
+                                id="a_qty"
+                                wire:model="adjust_quantity"
+                                min="1"
+                                required
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 font-semibold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                            @error('adjust_quantity') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="a_notes" class="block text-sm font-semibold text-slate-800 mb-2">Catatan / Alasan</label>
+                            <input
+                                type="text"
+                                id="a_notes"
+                                wire:model="adjust_notes"
+                                placeholder="Contoh: Pembelian supplier, retur rusak, opname bulanan..."
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <x-button type="button" variant="secondary" wire:click="$set('showStockAdjustModal', false)">
+                                Batal
+                            </x-button>
+                            <x-button type="submit" variant="primary" loading="submitStockAdjustment">
+                                Simpan Perubahan
+                            </x-button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
     @endif
 </div>
-

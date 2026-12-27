@@ -9,7 +9,9 @@ use App\Livewire\Customer\CustomerDetail;
 use App\Livewire\Customer\CustomerIndex;
 use App\Livewire\Dashboard\TenantDashboard;
 use App\Livewire\Finance\FinanceIndex;
+use App\Livewire\Inventory\ProductCategoryIndex;
 use App\Livewire\Inventory\ProductIndex;
+use App\Livewire\Inventory\ProductTypeIndex;
 use App\Livewire\Mobile\MobileMenu;
 use App\Livewire\Notification\NotificationList;
 use App\Livewire\Order\CreateOrder;
@@ -18,6 +20,7 @@ use App\Livewire\Order\OrderDetail;
 use App\Livewire\Order\OrderIndex;
 use App\Livewire\Order\PrintReceipt;
 use App\Livewire\Profile\UserProfile;
+use App\Livewire\Purchase\CreatePurchase;
 use App\Livewire\Purchase\PurchaseIndex;
 use App\Livewire\Report\ReportDashboard;
 use App\Livewire\Service\ServiceCatalog;
@@ -100,10 +103,13 @@ Route::middleware('auth')->group(function () {
 
         // Inventory & Spareparts (Read-only for Technician, CRUD for Owner & Admin)
         Route::get('/inventory', ProductIndex::class)->name('inventory.index');
+        Route::get('/inventory/categories', ProductCategoryIndex::class)->middleware('role:owner,admin')->name('inventory.categories');
+        Route::get('/inventory/types', ProductTypeIndex::class)->middleware('role:owner,admin')->name('inventory.types');
 
         // Supplier & Purchase (Owner & Admin only)
         Route::get('/suppliers', SupplierIndex::class)->middleware('role:owner,admin')->name('suppliers.index');
         Route::get('/purchases', PurchaseIndex::class)->middleware('role:owner,admin')->name('purchases.index');
+        Route::get('/purchases/create', CreatePurchase::class)->middleware('role:owner,admin')->name('purchases.create');
 
         // Finances & Cash Ledger (Owner only)
         Route::get('/finances', FinanceIndex::class)->middleware('role:owner')->name('finances.index');

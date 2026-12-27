@@ -251,15 +251,22 @@ class PurchaseIndex extends Component
         $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
         $products = Product::where('is_active', true)->orderBy('name')->get();
 
+        $stats = [
+            'total' => Purchase::count(),
+            'pending' => Purchase::where('status', 'pending')->count(),
+            'received' => Purchase::where('status', 'received')->count(),
+            'total_debt' => Purchase::where('status', '!=', 'cancelled')->get()->sum('remaining_debt'),
+        ];
+
         return view('livewire.purchase.purchase-index', [
             'purchases' => $purchases,
             'suppliers' => $suppliers,
             'products' => $products,
+            'stats' => $stats,
         ])->layoutData([
-            'title' => 'Riwayat Pembelian & Kulakan',
+            'title' => 'Pembelian & Kulakan',
             'breadcrumbs' => [
-                ['label' => 'Supplier', 'url' => route('suppliers.index')],
-                ['label' => 'Riwayat Pembelian (PO)'],
+                ['label' => 'Pembelian'],
             ],
         ]);
     }

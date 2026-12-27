@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Purchase\CreatePurchase;
 use App\Livewire\Purchase\PurchaseIndex;
 use App\Livewire\Supplier\SupplierIndex;
 use App\Models\Product;
@@ -220,4 +221,36 @@ test('suppliers and purchases are isolated between tenants', function () {
 
     $response->assertStatus(200);
     $response->assertDontSee('Supplier Rahasia Toko A');
+});
+
+test('user can open dedicated create purchase page and submit a purchase order', function () {
+    $this->actingAs($this->owner);
+    session(['active_store_id' => $this->store->id]);
+
+    $supplier = Supplier::create([
+        'store_id' => $this->store->id,
+        'name' => 'Distributor Nusantara',
+        'phone' => '081234567899',
+    ]);
+
+    $this->get(route('purchases.create'))
+        ->assertStatus(200)
+        ->assertSee('Buat Purchase Order (PO)');
+
+    Livewire::test(CreatePurchase::class)
+        ->set('selected_supplier_id', $supplier->id)
+        ->set('items', [
+            ['product_id' => $this->productA->id, 'quantity' => 3, 'unit_cost' => 120000],
+        ])
+        ->set('down_payment', 100000)
+        ->call('savePurchase')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('purchases.index'));
+
+    $this->assertDatabaseHas('purchases', [
+        'store_id' => $this->store->id,
+        'supplier_id' => $supplier->id,
+        'total_amount' => 360000,
+        'paid_amount' => 100000,
+    ]);
 });

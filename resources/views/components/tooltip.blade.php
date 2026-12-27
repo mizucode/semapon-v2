@@ -13,11 +13,12 @@
             place: '{{ $position }}',
             open() {
                 const rect = this.$refs.trigger.getBoundingClientRect();
+                this.place = '{{ $position }}';
                 this.x = Math.min(Math.max(rect.left + (rect.width / 2), 140), window.innerWidth - 140);
-                if (this.place === 'top' && rect.top < 72) {
+                if (this.place === 'top' && rect.top < 80) {
                     this.place = 'bottom';
                 }
-                this.y = this.place === 'bottom' ? rect.bottom + 8 : rect.top - 8;
+                this.y = this.place === 'bottom' ? rect.bottom + 10 : rect.top - 10;
                 this.show = true;
             },
             close() {
@@ -39,17 +40,19 @@
             <div
                 x-show="show"
                 x-cloak
-                x-transition:enter="transition ease-out duration-120"
+                x-transition:enter="transition ease-out duration-150"
                 x-transition:enter-start="opacity-0 scale-95"
                 x-transition:enter-end="opacity-100 scale-100"
-                x-transition:leave="transition ease-in duration-75"
+                x-transition:leave="transition ease-in duration-100"
                 x-transition:leave-start="opacity-100 scale-100"
                 x-transition:leave-end="opacity-0 scale-95"
+                :data-placement="place"
                 :style="`left: ${x}px; top: ${y}px; transform: translate(-50%, ${place === 'bottom' ? '0%' : '-100%'});`"
-                class="fixed z-[100] pointer-events-none {{ $maxWidth }} w-max px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-normal leading-relaxed shadow-xl border border-slate-800/80 whitespace-normal break-words"
+                class="app-tooltip {{ $maxWidth }}"
                 role="tooltip"
             >
-                {{ $text }}
+                <span>{{ $text }}</span>
+                <span class="app-tooltip-arrow" aria-hidden="true"></span>
             </div>
         </template>
     </div>

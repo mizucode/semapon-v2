@@ -263,7 +263,7 @@ test('technician only sees assigned orders and restricted menus and create butto
         ->assertDontSee('Tambah Servis')
         ->assertDontSee('Semua Teknisi')
         ->assertSee('Katalog Layanan')
-        ->assertSee('Produk & Sparepart', false)
+        ->assertSee('Kelola Produk', false)
         ->assertDontSee('Supplier & Pembelian', false)
         ->assertDontSee('Keuangan & Rekap', false)
         ->assertDontSee('Pengaturan Toko');

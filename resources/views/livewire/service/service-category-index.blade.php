@@ -86,10 +86,8 @@
                                 <td class="py-3.5 px-5 text-xs text-slate-500 font-normal max-w-md">
                                     <span class="line-clamp-1">{{ $category->description ?: '-' }}</span>
                                 </td>
-                                <td class="py-3.5 px-5 text-center whitespace-nowrap">
-                                    <x-badge variant="slate" :tinted="true">
-                                        {{ $category->services_count }} Layanan
-                                    </x-badge>
+                                <td class="py-3.5 px-5 text-center whitespace-nowrap font-normal text-slate-600">
+                                    {{ $category->services_count }} Layanan
                                 </td>
                                 <td class="py-3.5 px-5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-2">
@@ -156,9 +154,9 @@
                                 {{ $category->name }}
                             </x-badge>
                         </div>
-                        <x-badge variant="slate" :tinted="true" size="sm" class="shrink-0">
+                        <span class="text-xs text-slate-500 shrink-0">
                             {{ $category->services_count }} Layanan
-                        </x-badge>
+                        </span>
                     </div>
                     @if($category->description)
                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">{{ $category->description }}</p>
@@ -261,36 +259,10 @@
                         @error('description') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <div
-                        x-data="{
-                            selectedColor: $wire.entangle('badge_color'),
-                            catName: $wire.entangle('name'),
-                            badgeColorClasses: {
-                                primary: 'bg-blue-600 text-white shadow-xs',
-                                success: 'bg-emerald-500 text-white shadow-xs',
-                                error: 'bg-rose-500 text-white shadow-xs',
-                                danger: 'bg-rose-600 text-white shadow-xs',
-                                warning: 'bg-amber-500 text-white shadow-xs',
-                                info: 'bg-sky-500 text-white shadow-xs',
-                                gray: 'bg-slate-700 text-white shadow-xs',
-                                slate: 'bg-slate-700 text-white shadow-xs',
-                                purple: 'bg-purple-600 text-white shadow-xs',
-                                indigo: 'bg-indigo-600 text-white shadow-xs',
-                            }
-                        }"
-                    >
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <label class="block text-sm font-semibold text-slate-800">
-                                Warna Badge <span class="text-rose-500">*</span>
-                            </label>
-                            <span
-                                class="inline-flex items-center justify-center font-semibold rounded-full px-3 py-1 text-xs gap-1.5 whitespace-nowrap transition-colors select-none"
-                                :class="badgeColorClasses[selectedColor] || 'bg-slate-700 text-white shadow-xs'"
-                                x-text="(catName || '').trim() !== '' ? catName : 'Preview Badge'"
-                            >
-                                {{ trim($name) !== '' ? $name : 'Preview Badge' }}
-                            </span>
-                        </div>
+                    <div x-data="{ selectedColor: $wire.entangle('badge_color') }">
+                        <label class="block text-sm font-semibold text-slate-800 mb-2">
+                            Warna Badge <span class="text-rose-500">*</span>
+                        </label>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             @foreach($badgeColors as $colorKey => $colorMeta)
                                 <label

@@ -1,10 +1,13 @@
 <?php
 
+use App\Livewire\Inventory\ProductCategoryIndex;
 use App\Livewire\Inventory\ProductIndex;
+use App\Livewire\Inventory\ProductTypeIndex;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductType;
 use App\Models\ServiceOrder;
 use App\Models\Store;
 use App\Models\StoreMembership;
@@ -259,4 +262,76 @@ test('inventory is completely isolated between different tenants', function () {
 
     $response->assertStatus(200);
     $response->assertDontSee('Barang Rahasia Toko A');
+});
+
+test('owner can use custom product type and manage store categories flexibly', function () {
+    $this->actingAs($this->owner);
+    session(['active_store_id' => $this->store->id]);
+
+    $this->get(route('inventory.types'))
+        ->assertStatus(200)
+        ->assertSee('Kelola Tipe Produk');
+
+    Livewire::test(ProductTypeIndex::class)
+        ->call('openCreateModal')
+        ->set('name', 'Kabel & Charger')
+        ->set('description', 'Kabel data dan adaptor')
+        ->call('saveType')
+        ->assertHasNoErrors();
+
+    $productType = ProductType::where('name', 'Kabel & Charger')->first();
+    expect($productType)->not->toBeNull();
+    expect($productType->slug)->toBe('kabel-charger');
+
+    $this->get(route('inventory.categories'))
+        ->assertStatus(200)
+        ->assertSee('Kelola Kategori Produk');
+
+    Livewire::test(ProductCategoryIndex::class)
+        ->call('openCreateModal')
+        ->set('name', 'Baterai Original')
+        ->set('description', 'Baterai garansi resmi')
+        ->call('saveCategory')
+        ->assertHasNoErrors();
+
+    $category = ProductCategory::where('name', 'Baterai Original')->first();
+    expect($category)->not->toBeNull();
+    expect($category->store_id)->toBe($this->store->id);
+
+    Livewire::test(ProductIndex::class)
+        ->set('name', 'Kabel Data Fast Charging')
+        ->set('category_id', $category->id)
+        ->set('type', $productType->slug)
+        ->set('buy_price', 15000)
+        ->set('sell_price', 35000)
+        ->set('stock', 5)
+        ->set('min_stock', 2)
+        ->set('unit', 'pcs')
+        ->call('saveProduct')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('products', [
+        'store_id' => $this->store->id,
+        'name' => 'Kabel Data Fast Charging',
+        'type' => $productType->slug,
+        'category_id' => $category->id,
+    ]);
+
+    Livewire::test(ProductCategoryIndex::class)
+        ->call('editCategory', $category->id)
+        ->set('name', 'Baterai & Power')
+        ->call('saveCategory')
+        ->assertHasNoErrors();
+
+    expect($category->fresh()->name)->toBe('Baterai & Power');
+
+    Livewire::test(ProductCategoryIndex::class)
+        ->call('deleteCategory', $category->id);
+
+    expect(ProductCategory::find($category->id))->toBeNull();
+    $this->assertDatabaseHas('products', [
+        'store_id' => $this->store->id,
+        'name' => 'Kabel Data Fast Charging',
+        'category_id' => null,
+    ]);
 });

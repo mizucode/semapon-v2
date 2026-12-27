@@ -127,7 +127,7 @@
                         <i data-lucide="cpu" class="w-5 h-5"></i>
                     </div>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-800">Produk & Sparepart</p>
+                        <p class="text-sm font-semibold text-slate-800">Kelola Produk</p>
                         <p class="text-2xs text-slate-500">LCD, baterai, IC, aksesoris, & stok</p>
                     </div>
                 </div>
@@ -140,22 +140,6 @@
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                 </div>
             </a>
-
-            @if($role !== 'technician')
-                <!-- Supplier & Pembelian -->
-                <a href="{{ route('suppliers.index') }}" class="flex items-center justify-between p-3.5 hover:bg-slate-50 active:bg-slate-100 transition-colors">
-                    <div class="flex items-center space-x-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="truck" class="w-5 h-5"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-slate-800">Supplier & Pembelian</p>
-                            <p class="text-2xs text-slate-500">Daftar pemasok & riwayat restock</p>
-                        </div>
-                    </div>
-                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-                </a>
-            @endif
         </div>
     </div>
 
@@ -167,29 +151,15 @@
                 <span class="text-3xs text-slate-400 font-medium">Khusus Owner</span>
             </div>
             <div class="divide-y divide-slate-100">
-                <!-- Kas & Keuangan -->
+                <!-- Keuangan & Laporan -->
                 <a href="{{ route('finances.index') }}" class="flex items-center justify-between p-3.5 hover:bg-slate-50 active:bg-slate-100 transition-colors">
                     <div class="flex items-center space-x-3 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                             <i data-lucide="wallet" class="w-5 h-5"></i>
                         </div>
                         <div class="min-w-0">
-                            <p class="text-sm font-semibold text-slate-800">Kas & Keuangan</p>
-                            <p class="text-2xs text-slate-500">Buku kas harian, pemasukan & pengeluaran</p>
-                        </div>
-                    </div>
-                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-                </a>
-
-                <!-- Laporan & Analisis -->
-                <a href="{{ route('reports.index') }}" class="flex items-center justify-between p-3.5 hover:bg-slate-50 active:bg-slate-100 transition-colors">
-                    <div class="flex items-center space-x-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-slate-800">Laporan & Analisis</p>
-                            <p class="text-2xs text-slate-500">Grafik omzet, margin laba, & tren servis</p>
+                            <p class="text-sm font-semibold text-slate-800">Keuangan & Laporan</p>
+                            <p class="text-2xs text-slate-500">Buku kas, ringkasan servis, komisi & valuasi stok</p>
                         </div>
                     </div>
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>

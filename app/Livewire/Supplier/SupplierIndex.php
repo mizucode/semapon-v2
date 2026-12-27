@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Supplier;
 
+use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\TenantContext;
 use Livewire\Attributes\Layout;
@@ -134,12 +135,19 @@ class SupplierIndex extends Component
 
         $suppliers = $query->latest()->paginate(15);
 
+        $stats = [
+            'total' => Supplier::count(),
+            'active' => Supplier::where('is_active', true)->count(),
+            'total_debt' => Purchase::where('status', '!=', 'cancelled')->get()->sum('remaining_debt'),
+        ];
+
         return view('livewire.supplier.supplier-index', [
             'suppliers' => $suppliers,
+            'stats' => $stats,
         ])->layoutData([
             'title' => 'Data Supplier & Pemasok',
             'breadcrumbs' => [
-                ['label' => 'Supplier & Pembelian'],
+                ['label' => 'Supplier'],
             ],
         ]);
     }

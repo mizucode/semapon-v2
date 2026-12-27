@@ -3,12 +3,16 @@
 namespace App\Livewire\Customer;
 
 use App\Models\Customer;
+use App\Models\ServiceOrder;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
 class CustomerDetail extends Component
 {
+    use WithPagination;
+
     public Customer $customer;
 
     public bool $showAddDeviceModal = false;
@@ -90,7 +94,14 @@ class CustomerDetail extends Component
 
     public function render()
     {
-        return view('livewire.customer.customer-detail')
+        $serviceOrders = ServiceOrder::with(['device', 'technician'])
+            ->where('customer_id', $this->customer->id)
+            ->latest()
+            ->paginate(10);
+
+        return view('livewire.customer.customer-detail', [
+            'serviceOrders' => $serviceOrders,
+        ])
             ->layoutData([
                 'title' => "Detail Pelanggan — {$this->customer->name}",
                 'breadcrumbs' => [

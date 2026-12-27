@@ -5,17 +5,21 @@ namespace App\Livewire\Finance;
 use App\Models\CashTransaction;
 use App\Models\ExpenseCategory;
 use App\Services\FinanceService;
+use App\Services\ReportService;
 use App\Services\TenantContext;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Layout('components.layouts.app')]
 class FinanceIndex extends Component
 {
     use WithPagination;
+
+    public string $activeTab = 'ledger'; // 'ledger', 'overview', 'technicians', 'inventory'
 
     public string $typeFilter = '';
 
@@ -136,7 +140,20 @@ class FinanceIndex extends Component
         ]);
     }
 
-    public function render(TenantContext $tenantContext, FinanceService $financeService)
+    public function exportExcel(TenantContext $tenantContext, ReportService $reportService): StreamedResponse
+    {
+        $store = $tenantContext->getStore();
+        $xlsxContent = $reportService->exportFullReportXlsx($store, $this->startDate ?: null, $this->endDate ?: null);
+        $fileName = 'laporan_keuangan_'.date('Ymd_His').'.xlsx';
+
+        return response()->streamDownload(function () use ($xlsxContent) {
+            echo $xlsxContent;
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function render(TenantContext $tenantContext, FinanceService $financeService, ReportService $reportService)
     {
         $store = $tenantContext->getStore();
         $summary = $financeService->getFinancialSummary(
@@ -162,14 +179,27 @@ class FinanceIndex extends Component
         $transactions = $query->latest()->paginate(20);
         $expenseCategories = ExpenseCategory::orderBy('name')->get();
 
+        $serviceStats = $this->activeTab === 'overview'
+            ? $reportService->getServiceStats($store, $this->startDate ?: null, $this->endDate ?: null)
+            : null;
+        $techStats = $this->activeTab === 'technicians'
+            ? $reportService->getTechnicianStats($store, $this->startDate ?: null, $this->endDate ?: null)
+            : [];
+        $inventoryStats = $this->activeTab === 'inventory'
+            ? $reportService->getInventoryStats($store)
+            : null;
+
         return view('livewire.finance.finance-index', [
             'summary' => $summary,
             'transactions' => $transactions,
             'expenseCategories' => $expenseCategories,
+            'serviceStats' => $serviceStats,
+            'techStats' => $techStats,
+            'inventoryStats' => $inventoryStats,
         ])->layoutData([
-            'title' => 'Buku Kas & Arus Keuangan',
+            'title' => 'Keuangan & Laporan',
             'breadcrumbs' => [
-                ['label' => 'Kas & Keuangan'],
+                ['label' => 'Keuangan & Laporan'],
             ],
         ]);
     }

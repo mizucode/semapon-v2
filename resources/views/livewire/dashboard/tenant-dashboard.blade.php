@@ -268,11 +268,11 @@
                     <div class="pt-4 border-t border-slate-100 space-y-2">
                         <p class="text-xs font-bold text-slate-700">Akses Cepat</p>
                         <div class="grid grid-cols-2 gap-2">
-                            <x-button href="{{ route('purchases.index') }}" variant="outline" size="sm" icon="truck" class="justify-start font-medium text-slate-700">
-                                Pembelian
+                            <x-button href="{{ route('inventory.index') }}" variant="outline" size="sm" icon="package" class="justify-start font-medium text-slate-700">
+                                Kelola Produk
                             </x-button>
-                            <x-button href="{{ route('reports.index') }}" variant="outline" size="sm" icon="bar-chart-2" class="justify-start font-medium text-slate-700">
-                                Laporan
+                            <x-button href="{{ route('finances.index') }}" variant="outline" size="sm" icon="wallet" class="justify-start font-medium text-slate-700">
+                                Keuangan
                             </x-button>
                         </div>
                     </div>

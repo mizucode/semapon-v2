@@ -13,6 +13,7 @@ use App\Models\StoreMembership;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\FinanceService;
+use App\Services\ReportService;
 use App\Services\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -293,4 +294,33 @@ test('financial data is completely isolated between different tenants', function
 
     $response->assertStatus(200);
     $response->assertDontSee('999.000');
+});
+
+test('export excel generates a valid multi-sheet xlsx workbook with all 4 sheets', function () {
+    $this->actingAs($this->owner);
+    session(['active_store_id' => $this->store->id]);
+
+    $financeService = app(FinanceService::class);
+    $financeService->recordExpense($this->store, 125000, null, 'cash', $this->owner->id, 'Beli timah solder');
+
+    $reportService = app(ReportService::class);
+    $binary = $reportService->exportFullReportXlsx($this->store);
+
+    $tmp = tempnam(sys_get_temp_dir(), 'test_xlsx_');
+    file_put_contents($tmp, $binary);
+
+    $zip = new ZipArchive;
+    expect($zip->open($tmp))->toBeTrue();
+
+    $workbookXml = $zip->getFromName('xl/workbook.xml');
+    expect($workbookXml)->toContain('Buku Kas');
+    expect($workbookXml)->toContain('Ringkasan Servis');
+    expect($workbookXml)->toContain('Kinerja Teknisi');
+    expect($workbookXml)->toContain('Valuasi Inventaris');
+
+    $sheet1Xml = $zip->getFromName('xl/worksheets/sheet1.xml');
+    expect($sheet1Xml)->toContain('Beli timah solder');
+
+    $zip->close();
+    @unlink($tmp);
 });

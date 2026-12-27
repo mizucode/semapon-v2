@@ -3,6 +3,7 @@
 namespace App\Livewire\Customer;
 
 use App\Models\Customer;
+use App\Models\CustomerDevice;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -115,11 +116,19 @@ class CustomerIndex extends Component
             ->latest()
             ->paginate(12);
 
-        $totalCustomers = Customer::count();
+        $stats = [
+            'total' => Customer::count(),
+            'new_this_month' => Customer::whereMonth('created_at', now()->month)
+                ->whereYear('created_at', now()->year)
+                ->count(),
+            'repeat' => Customer::where('total_orders_count', '>', 1)->count(),
+            'devices' => CustomerDevice::count(),
+        ];
 
         return view('livewire.customer.customer-index', [
             'customers' => $customers,
-            'totalCustomers' => $totalCustomers,
+            'totalCustomers' => $stats['total'],
+            'stats' => $stats,
         ]);
     }
 }
