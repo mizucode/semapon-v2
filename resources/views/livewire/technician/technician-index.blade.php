@@ -26,26 +26,66 @@
 
         <x-stat-card
             label="Total Pekerjaan Selesai"
-            :value="number_format($technicians->sum('total_jobs_completed')) . ' Unit'"
+            :value="number_format($totalJobsCompleted) . ' Unit'"
             description="Oleh seluruh tim teknisi"
         />
 
         <x-stat-card
             label="Total Komisi Terakumulasi"
-            :value="'Rp ' . number_format($technicians->sum('total_commission_earned'), 0, ',', '.')"
+            :value="'Rp ' . number_format($totalCommissionEarned, 0, ',', '.')"
             description="Siap dicairkan / dibayarkan"
         />
     </div>
 
+    <!-- Status Filter Buttons -->
+    <div class="flex flex-wrap items-center gap-2">
+        <button
+            type="button"
+            wire:click="$set('statusFilter', 'all')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer {{ $statusFilter === 'all' ? 'bg-primary-600 text-white border-primary-600 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900' }}"
+        >
+            <span>Semua</span>
+            <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $allCount }}</span>
+        </button>
+
+        <button
+            type="button"
+            wire:click="$set('statusFilter', 'active')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer {{ $statusFilter === 'active' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200' }}"
+        >
+            <span>Aktif</span>
+            <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'active' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700' }}">{{ $activeFilterCount }}</span>
+        </button>
+
+        <button
+            type="button"
+            wire:click="$set('statusFilter', 'inactive')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer {{ $statusFilter === 'inactive' ? 'bg-slate-700 text-white border-slate-700 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900' }}"
+        >
+            <span>Nonaktif</span>
+            <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'inactive' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $inactiveFilterCount }}</span>
+        </button>
+    </div>
+
     <!-- Technicians List -->
     @if($technicians->isEmpty())
-        <x-empty-state
-            icon="wrench"
-            title="Belum ada teknisi terdaftar"
-            description="Tambahkan akun teknisi pertama Anda untuk membagi dan menugaskan pekerjaan servis HP."
-            actionLabel="Tambah Teknisi Sekarang"
-            actionClick="$wire.openCreateModal()"
-        />
+        @if($allCount > 0)
+            <x-empty-state
+                icon="users"
+                :title="$statusFilter === 'active' ? 'Tidak ada teknisi aktif' : 'Tidak ada teknisi nonaktif'"
+                :description="$statusFilter === 'active' ? 'Semua teknisi saat ini berstatus nonaktif.' : 'Semua teknisi saat ini berstatus aktif.'"
+                actionLabel="Tampilkan Semua Teknisi"
+                actionClick="$wire.set('statusFilter', 'all')"
+            />
+        @else
+            <x-empty-state
+                icon="wrench"
+                title="Belum ada teknisi terdaftar"
+                description="Tambahkan akun teknisi pertama Anda untuk membagi dan menugaskan pekerjaan servis HP."
+                actionLabel="Tambah Teknisi Sekarang"
+                actionClick="$wire.openCreateModal()"
+            />
+        @endif
     @else
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             @foreach($technicians as $tech)

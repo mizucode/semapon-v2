@@ -1,5 +1,7 @@
 <?php
 
+use App\Livewire\Report\ReportDashboard;
+use App\Models\CashTransaction;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\Product;
@@ -12,6 +14,7 @@ use App\Services\ReportService;
 use App\Services\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -37,12 +40,29 @@ beforeEach(function () {
 });
 
 test('owner can access report dashboard page', function () {
-    $response = $this->actingAs($this->owner)
+    $this->actingAs($this->owner)
         ->withSession(['active_store_id' => $this->store->id])
-        ->get(route('reports.index'));
+        ->get(route('reports.index'))
+        ->assertStatus(200)
+        ->assertSee('Ringkasan Servis');
 
-    $response->assertStatus(200);
-    $response->assertSee('Laporan');
+    $this->actingAs($this->owner)
+        ->withSession(['active_store_id' => $this->store->id])
+        ->get(route('reports.technicians'))
+        ->assertStatus(200)
+        ->assertSee('Kinerja Teknisi');
+
+    $this->actingAs($this->owner)
+        ->withSession(['active_store_id' => $this->store->id])
+        ->get(route('reports.inventory'))
+        ->assertStatus(200)
+        ->assertSee('Valuasi Inventaris');
+
+    $this->actingAs($this->owner)
+        ->withSession(['active_store_id' => $this->store->id])
+        ->get(route('reports.financial'))
+        ->assertStatus(200)
+        ->assertSee('Arus Kas');
 });
 
 test('service stats calculation accurately counts orders and revenue', function () {
@@ -228,4 +248,25 @@ test('orders CSV export formats correct columns and data', function () {
     expect($csv)->toContain('Sari Indah');
     expect($csv)->toContain('Vivo V21');
     expect($csv)->toContain('completed');
+});
+
+test('report dashboard renders service trend chart and financial breakdown', function () {
+    CashTransaction::create([
+        'store_id' => $this->store->id,
+        'user_id' => $this->owner->id,
+        'type' => 'out',
+        'amount' => 120000,
+        'category' => 'expense',
+        'description' => 'Token listrik',
+    ]);
+
+    Livewire::actingAs($this->owner)
+        ->test(ReportDashboard::class)
+        ->assertSee('Omset Servis')
+        ->assertSee('Grafik Tren Omset')
+        ->set('activeTab', 'financial')
+        ->assertSee('Grafik Arus Kas Harian')
+        ->assertSee('Breakdown Pengeluaran per Kategori')
+        ->assertSee('Biaya Operasional')
+        ->assertDontSee('Hutang Supplier');
 });

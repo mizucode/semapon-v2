@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Models\CashTransaction;
 use App\Models\Expense;
 use App\Models\Payment;
-use App\Models\Purchase;
 use App\Models\ServiceOrder;
 use App\Models\Store;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
 
@@ -246,12 +246,14 @@ class FinanceService
         $cashOutQuery = CashTransaction::where('type', 'out');
 
         if ($startDate) {
-            $cashInQuery->whereDate('created_at', '>=', $startDate);
-            $cashOutQuery->whereDate('created_at', '>=', $startDate);
+            $start = Carbon::parse($startDate)->startOfDay();
+            $cashInQuery->where('created_at', '>=', $start);
+            $cashOutQuery->where('created_at', '>=', $start);
         }
         if ($endDate) {
-            $cashInQuery->whereDate('created_at', '<=', $endDate);
-            $cashOutQuery->whereDate('created_at', '<=', $endDate);
+            $end = Carbon::parse($endDate)->endOfDay();
+            $cashInQuery->where('created_at', '<=', $end);
+            $cashOutQuery->where('created_at', '<=', $end);
         }
 
         $totalCashIn = (float) $cashInQuery->sum('amount');
@@ -263,17 +265,11 @@ class FinanceService
             ->selectRaw('SUM(total_cost - paid_amount) as remaining')
             ->value('remaining') ?? 0;
 
-        // Total Supplier Debt (Hutang Kulakan)
-        $totalSupplierDebt = (float) Purchase::where('status', '!=', 'cancelled')
-            ->selectRaw('SUM(total_amount - paid_amount) as debt')
-            ->value('debt') ?? 0;
-
         return [
             'total_income' => $totalCashIn,
             'total_expense' => $totalCashOut,
             'net_profit' => $cashBalance,
             'total_receivables' => max(0, $totalReceivables),
-            'total_supplier_debt' => max(0, $totalSupplierDebt),
         ];
     }
 }

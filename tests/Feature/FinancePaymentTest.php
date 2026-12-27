@@ -6,11 +6,9 @@ use App\Models\CustomerDevice;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Payment;
-use App\Models\Purchase;
 use App\Models\ServiceOrder;
 use App\Models\Store;
 use App\Models\StoreMembership;
-use App\Models\Supplier;
 use App\Models\User;
 use App\Services\FinanceService;
 use App\Services\ReportService;
@@ -48,7 +46,26 @@ test('owner can access financial ledger overview', function () {
         ->get(route('finances.index'));
 
     $response->assertStatus(200);
-    $response->assertSee('Buku Kas');
+    $response->assertSee('Ringkasan Kas');
+    $response->assertSee('Grafik Arus Kas Harian');
+    $response->assertDontSee('Tambah Kas Masuk');
+    $response->assertDontSee('Tambah Pengeluaran');
+
+    $this->actingAs($this->owner)
+        ->withSession(['active_store_id' => $this->store->id])
+        ->get(route('finances.income'))
+        ->assertStatus(200)
+        ->assertSee('Pemasukan Kas')
+        ->assertSee('Grafik Tren Pemasukan Harian')
+        ->assertDontSee('Saldo Kas Riil');
+
+    $this->actingAs($this->owner)
+        ->withSession(['active_store_id' => $this->store->id])
+        ->get(route('finances.expenses'))
+        ->assertStatus(200)
+        ->assertSee('Pengeluaran Kas')
+        ->assertSee('Grafik Tren Pengeluaran Harian')
+        ->assertDontSee('Saldo Kas Riil');
 });
 
 test('recording order payment updates order status and logs cash transaction', function () {
@@ -244,29 +261,12 @@ test('financial summary computes correct net balance, receivables, and debts', f
     ]);
     $financeService->recordOrderPayment($order, 100000, 'cash', $this->owner->id);
 
-    // 3. Purchase PO with total 250.000, paid 100.000 -> Debt: 150.000
-    $supplier = Supplier::create([
-        'store_id' => $this->store->id,
-        'name' => 'Supplier LCD Grosir',
-    ]);
-    Purchase::create([
-        'store_id' => $this->store->id,
-        'supplier_id' => $supplier->id,
-        'purchase_number' => 'PO-202611-9999',
-        'purchase_date' => now()->toDateString(),
-        'total_amount' => 250000,
-        'paid_amount' => 100000,
-        'payment_status' => 'partially_paid',
-        'status' => 'received',
-    ]);
-
     $summary = $financeService->getFinancialSummary($this->store);
 
     expect($summary['total_income'])->toBe(100000.0);
     expect($summary['total_expense'])->toBe(50000.0);
     expect($summary['net_profit'])->toBe(50000.0); // 100k in - 50k out
     expect($summary['total_receivables'])->toBe(200000.0); // 300k - 100k
-    expect($summary['total_supplier_debt'])->toBe(150000.0); // 250k - 100k
 });
 
 test('financial data is completely isolated between different tenants', function () {

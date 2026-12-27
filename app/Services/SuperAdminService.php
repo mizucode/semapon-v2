@@ -25,11 +25,16 @@ class SuperAdminService
 
         // Estimated MRR calculation
         $plans = Plan::all()->keyBy('slug');
-        $stores = Store::withoutGlobalScopes()->where('status', 'active')->get();
-        $mrr = 0;
-        foreach ($stores as $store) {
-            if (isset($plans[$store->plan])) {
-                $mrr += (float) $plans[$store->plan]->price_monthly;
+        $storeCountsByPlan = Store::withoutGlobalScopes()
+            ->where('status', 'active')
+            ->selectRaw('plan, COUNT(*) as total')
+            ->groupBy('plan')
+            ->pluck('total', 'plan');
+
+        $mrr = 0.0;
+        foreach ($storeCountsByPlan as $planSlug => $count) {
+            if (isset($plans[$planSlug])) {
+                $mrr += (float) $plans[$planSlug]->price_monthly * (int) $count;
             }
         }
 

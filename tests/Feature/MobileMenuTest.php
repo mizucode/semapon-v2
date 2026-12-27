@@ -48,9 +48,14 @@ test('mobile menu page renders successfully with sections and links', function (
     $response->assertSee('Orderan Servis');
     $response->assertSee('Pelanggan');
     $response->assertSee('Katalog Layanan');
-    $response->assertSee('Produk & Sparepart', false);
-    $response->assertSee('Kas & Keuangan', false);
-    $response->assertSee('Laporan & Analisis', false);
+    $response->assertSee('Kelola Produk', false);
+    $response->assertSee('Ringkasan Kas', false);
+    $response->assertSee('Pemasukan', false);
+    $response->assertSee('Pengeluaran', false);
+    $response->assertSee('Ringkasan Servis', false);
+    $response->assertSee('Kinerja Teknisi', false);
+    $response->assertSee('Valuasi Inventaris', false);
+    $response->assertSee('Arus Kas', false);
     $response->assertSee('Pengaturan Toko');
     $response->assertSee('Keluar dari Aplikasi');
 });

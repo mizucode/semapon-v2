@@ -53,6 +53,14 @@ class PrintReceipt extends Component
 
     public function render()
     {
+        $this->order->loadMissing([
+            'store',
+            'customer',
+            'device',
+            'technician',
+            'items',
+        ]);
+
         $docTitle = $this->type === 'intake'
             ? "Tanda Terima Servis #{$this->order->order_number}"
             : "Nota Servis #{$this->order->order_number}";

@@ -35,13 +35,7 @@
     <!-- Quick Stats -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 tabular-nums">
         <x-stat-card label="Total Macam Item" :value="number_format($stats['total_items'])" />
-        <x-stat-card
-            label="Stok Menipis / Habis"
-            :value="number_format($stats['low_stock_count'])"
-            wire:click="$toggle('onlyLowStock')"
-            class="cursor-pointer transition-all {{ $onlyLowStock ? 'border-rose-400! ring-2 ring-rose-100 bg-rose-50/30!' : 'hover:border-rose-200' }}"
-            :description="$onlyLowStock ? 'Filter aktif (klik untuk reset)' : 'Klik untuk filter stok tipis'"
-        />
+        <x-stat-card label="Stok Menipis / Habis" :value="number_format($stats['low_stock_count'])" />
         <x-stat-card label="Sparepart Servis" :value="number_format($stats['spareparts_count'])" />
         <x-stat-card label="Aksesoris & Lainnya" :value="number_format($stats['accessories_count'])" />
     </div>

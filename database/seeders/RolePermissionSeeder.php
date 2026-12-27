@@ -34,10 +34,6 @@ class RolePermissionSeeder extends Seeder
             ['slug' => 'inventory.manage', 'name' => 'Kelola Produk & Sparepart', 'group' => 'inventory'],
             ['slug' => 'inventory.stock.adjust', 'name' => 'Penyesuaian Stok (Opname)', 'group' => 'inventory'],
 
-            // Suppliers
-            ['slug' => 'suppliers.view', 'name' => 'Lihat Supplier', 'group' => 'suppliers'],
-            ['slug' => 'suppliers.manage', 'name' => 'Kelola Supplier & Pembelian', 'group' => 'suppliers'],
-
             // Finances
             ['slug' => 'finances.view', 'name' => 'Lihat Laporan Keuangan', 'group' => 'finances'],
             ['slug' => 'finances.manage', 'name' => 'Kelola Kas & Transaksi', 'group' => 'finances'],
@@ -93,7 +89,6 @@ class RolePermissionSeeder extends Seeder
             'customers.view', 'customers.manage',
             'services.view',
             'inventory.view',
-            'suppliers.view',
             'finances.view', // Basic cash register intake
         ])->pluck('id');
         $adminRole->permissions()->sync($adminPermissions);

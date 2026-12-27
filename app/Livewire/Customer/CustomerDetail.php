@@ -94,6 +94,8 @@ class CustomerDetail extends Component
 
     public function render()
     {
+        $this->customer->loadMissing('devices');
+
         $serviceOrders = ServiceOrder::with(['device', 'technician'])
             ->where('customer_id', $this->customer->id)
             ->latest()

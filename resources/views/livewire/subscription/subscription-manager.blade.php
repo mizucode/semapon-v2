@@ -119,7 +119,7 @@
                         @if ($plan->slug === 'business' || $plan->slug === 'pro')
                             <div class="flex items-center space-x-2 font-medium text-slate-800">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                                <span>Buku Kas & Kulakan Supplier</span>
+                                <span>Buku Kas & Manajemen Keuangan</span>
                             </div>
                             <div class="flex items-center space-x-2 font-medium text-slate-800">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>

@@ -25,55 +25,62 @@ class ReminderService
             ->where('estimated_completion_at', '<', now())
             ->get();
 
-        foreach ($overdueOrders as $order) {
-            $exists = Reminder::withoutGlobalScopes()
+        if ($overdueOrders->isNotEmpty()) {
+            $existingOverdueIds = Reminder::withoutGlobalScopes()
                 ->where('store_id', $store->id)
                 ->where('reference_type', 'service_order')
-                ->where('reference_id', $order->id)
                 ->where('type', 'overdue_order')
                 ->where('is_read', false)
-                ->exists();
+                ->whereIn('reference_id', $overdueOrders->pluck('id'))
+                ->pluck('reference_id')
+                ->flip();
 
-            if (! $exists) {
-                Reminder::create([
-                    'store_id' => $store->id,
-                    'user_id' => $order->technician_id,
-                    'type' => 'overdue_order',
-                    'title' => "Order #{$order->order_number} Terlambat",
-                    'message' => "Order servis perbaikan telah melewati estimasi tanggal selesai ({$order->estimated_completion_at->format('d/m/Y')}). Segera tindak lanjuti.",
-                    'reference_type' => 'service_order',
-                    'reference_id' => $order->id,
-                ]);
-                $createdCount++;
+            foreach ($overdueOrders as $order) {
+                if (! isset($existingOverdueIds[$order->id])) {
+                    Reminder::create([
+                        'store_id' => $store->id,
+                        'user_id' => $order->technician_id,
+                        'type' => 'overdue_order',
+                        'title' => "Order #{$order->order_number} Terlambat",
+                        'message' => "Order servis perbaikan telah melewati estimasi tanggal selesai ({$order->estimated_completion_at->format('d/m/Y')}). Segera tindak lanjuti.",
+                        'reference_type' => 'service_order',
+                        'reference_id' => $order->id,
+                    ]);
+                    $createdCount++;
+                }
             }
         }
 
         // 2. Scan Ready for Pickup but Unpicked > 3 days
         $unpickedOrders = ServiceOrder::withoutGlobalScopes()
+            ->with('customer')
             ->where('store_id', $store->id)
             ->where('status', 'ready_for_pickup')
             ->where('updated_at', '<', now()->subDays(3))
             ->get();
 
-        foreach ($unpickedOrders as $order) {
-            $exists = Reminder::withoutGlobalScopes()
+        if ($unpickedOrders->isNotEmpty()) {
+            $existingUnpickedIds = Reminder::withoutGlobalScopes()
                 ->where('store_id', $store->id)
                 ->where('reference_type', 'service_order')
-                ->where('reference_id', $order->id)
                 ->where('type', 'ready_unpicked')
                 ->where('is_read', false)
-                ->exists();
+                ->whereIn('reference_id', $unpickedOrders->pluck('id'))
+                ->pluck('reference_id')
+                ->flip();
 
-            if (! $exists) {
-                Reminder::create([
-                    'store_id' => $store->id,
-                    'type' => 'ready_unpicked',
-                    'title' => "Unit Belum Diambil: #{$order->order_number}",
-                    'message' => "Perangkat milik {$order->customer?->name} telah selesai lebih dari 3 hari yang lalu namun belum diambil. Kirim pengingat WhatsApp.",
-                    'reference_type' => 'service_order',
-                    'reference_id' => $order->id,
-                ]);
-                $createdCount++;
+            foreach ($unpickedOrders as $order) {
+                if (! isset($existingUnpickedIds[$order->id])) {
+                    Reminder::create([
+                        'store_id' => $store->id,
+                        'type' => 'ready_unpicked',
+                        'title' => "Unit Belum Diambil: #{$order->order_number}",
+                        'message' => "Perangkat milik {$order->customer?->name} telah selesai lebih dari 3 hari yang lalu namun belum diambil. Kirim pengingat WhatsApp.",
+                        'reference_type' => 'service_order',
+                        'reference_id' => $order->id,
+                    ]);
+                    $createdCount++;
+                }
             }
         }
 
@@ -84,25 +91,28 @@ class ReminderService
             ->whereColumn('stock', '<=', 'min_stock')
             ->get();
 
-        foreach ($lowStockProducts as $prod) {
-            $exists = Reminder::withoutGlobalScopes()
+        if ($lowStockProducts->isNotEmpty()) {
+            $existingLowStockIds = Reminder::withoutGlobalScopes()
                 ->where('store_id', $store->id)
                 ->where('reference_type', 'product')
-                ->where('reference_id', $prod->id)
                 ->where('type', 'low_stock')
                 ->where('is_read', false)
-                ->exists();
+                ->whereIn('reference_id', $lowStockProducts->pluck('id'))
+                ->pluck('reference_id')
+                ->flip();
 
-            if (! $exists) {
-                Reminder::create([
-                    'store_id' => $store->id,
-                    'type' => 'low_stock',
-                    'title' => "Stok Menipis: {$prod->name}",
-                    'message' => "Sisa stok tinggal {$prod->stock} {$prod->unit} (Batas minimum: {$prod->min_stock} {$prod->unit}). Segera lakukan kulakan PO.",
-                    'reference_type' => 'product',
-                    'reference_id' => $prod->id,
-                ]);
-                $createdCount++;
+            foreach ($lowStockProducts as $prod) {
+                if (! isset($existingLowStockIds[$prod->id])) {
+                    Reminder::create([
+                        'store_id' => $store->id,
+                        'type' => 'low_stock',
+                        'title' => "Stok Menipis: {$prod->name}",
+                        'message' => "Sisa stok tinggal {$prod->stock} {$prod->unit} (Batas minimum: {$prod->min_stock} {$prod->unit}). Segera lakukan restock barang.",
+                        'reference_type' => 'product',
+                        'reference_id' => $prod->id,
+                    ]);
+                    $createdCount++;
+                }
             }
         }
 
@@ -144,11 +154,12 @@ class ReminderService
     public function scanAllStores(): int
     {
         $total = 0;
-        $stores = Store::where('status', 'active')->get();
 
-        foreach ($stores as $store) {
-            $total += $this->scanAndGenerateReminders($store);
-        }
+        Store::where('status', 'active')->chunkById(100, function ($stores) use (&$total) {
+            foreach ($stores as $store) {
+                $total += $this->scanAndGenerateReminders($store);
+            }
+        });
 
         return $total;
     }

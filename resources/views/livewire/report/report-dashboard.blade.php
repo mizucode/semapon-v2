@@ -1,265 +1,465 @@
-<div class="space-y-6">
+<div class="space-y-6 mb-8">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Laporan & Rekap Bisnis</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Analisis performa servis, komisi teknisi, valuasi inventaris, dan laba rugi toko.</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{{ $pageTitle }}</h1>
         </div>
-        <div class="flex items-center gap-2">
-            <button
+        <div class="flex flex-wrap items-center gap-2.5">
+            <x-button
                 type="button"
-                wire:click="exportOrders"
-                class="inline-flex items-center px-4 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-colors shadow-2xs"
+                variant="primary"
+                icon="download"
+                wire:click="exportExcel"
+                loading="exportExcel"
             >
-                <i data-lucide="download" class="w-4 h-4 mr-1.5 text-slate-600"></i>
-                Export Data CSV
-            </button>
+                Export Excel
+            </x-button>
+            <x-button
+                type="button"
+                variant="outline"
+                icon="file-spreadsheet"
+                wire:click="exportOrders"
+                loading="exportOrders"
+            >
+                Export CSV Servis
+            </x-button>
         </div>
     </div>
 
-    <!-- Date Range Filter & Tabs -->
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <!-- Tabs -->
-            <div class="flex items-center space-x-1 overflow-x-auto scrollbar-none">
-                <button
-                    type="button"
-                    wire:click="$set('activeTab', 'overview')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap {{ $activeTab === 'overview' ? 'bg-primary-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
-                >
-                    Ringkasan Servis
-                </button>
-                <button
-                    type="button"
-                    wire:click="$set('activeTab', 'technicians')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap {{ $activeTab === 'technicians' ? 'bg-primary-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
-                >
-                    Kinerja Teknisi & Komisi
-                </button>
-                <button
-                    type="button"
-                    wire:click="$set('activeTab', 'inventory')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap {{ $activeTab === 'inventory' ? 'bg-primary-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
-                >
-                    Valuasi Inventaris
-                </button>
-                <button
-                    type="button"
-                    wire:click="$set('activeTab', 'financial')"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap {{ $activeTab === 'financial' ? 'bg-primary-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100' }}"
-                >
-                    Keuangan & Arus Kas
-                </button>
-            </div>
-
-            <!-- Date Picker -->
-            <div class="flex items-center gap-2 text-xs">
-                <span class="text-slate-500 text-2xs">Periode:</span>
+    <!-- Date Range Bar -->
+    @if ($activeTab !== 'inventory')
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
+                <span class="text-xs font-medium text-slate-500 shrink-0">Periode:</span>
                 <input
                     type="date"
                     wire:model.live="startDate"
-                    class="rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
-                />
-                <span class="text-slate-400 text-2xs">s/d</span>
+                    class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                >
+                <span class="text-xs text-slate-400 shrink-0">s/d</span>
                 <input
                     type="date"
                     wire:model.live="endDate"
-                    class="rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500"
-                />
+                    class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                >
             </div>
         </div>
-    </div>
+    @endif
 
     <!-- Tab 1: OVERVIEW SERVIS -->
-    @if ($activeTab === 'overview')
+    @if ($activeTab === 'overview' && $serviceStats)
         <div class="space-y-6">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Order Masuk</span>
-                    <span class="text-2xl font-bold text-slate-900 mt-1 block">{{ $serviceStats['total_orders'] }}</span>
-                    <span class="text-3xs text-slate-400">Periode terpilih</span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Servis Sukses (Selesai)</span>
-                    <span class="text-2xl font-bold text-emerald-600 mt-1 block">{{ $serviceStats['completed_orders'] }}</span>
-                    <span class="text-3xs text-slate-400">Unit diambil pelanggan</span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Dalam Proses Pengerjaan</span>
-                    <span class="text-2xl font-bold text-indigo-600 mt-1 block">{{ $serviceStats['in_progress_orders'] }}</span>
-                    <span class="text-3xs text-slate-400">Antrean & pengerjaan aktif</span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Gagal / Dibatalkan</span>
-                    <span class="text-2xl font-bold text-rose-600 mt-1 block">{{ $serviceStats['cancelled_orders'] }}</span>
-                    <span class="text-3xs text-slate-400">Batal / tidak bisa perbaiki</span>
-                </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5 tabular-nums">
+                <x-stat-card
+                    label="Omset Servis"
+                    :value="'Rp ' . number_format($serviceStats['total_revenue'], 0, ',', '.')"
+                    valueClass="text-emerald-600"
+                    description="Servis selesai / diambil"
+                />
+                <x-stat-card
+                    label="Total Order Masuk"
+                    :value="number_format($serviceStats['total_orders'])"
+                    description="Periode terpilih"
+                />
+                <x-stat-card
+                    label="Servis Selesai"
+                    :value="number_format($serviceStats['completed_orders'])"
+                    description="Unit diambil pelanggan"
+                />
+                <x-stat-card
+                    label="Dalam Proses"
+                    :value="number_format($serviceStats['in_progress_orders'])"
+                    description="Antrean & pengerjaan aktif"
+                />
+                <x-stat-card
+                    label="Gagal / Dibatalkan"
+                    :value="number_format($serviceStats['cancelled_orders'])"
+                    description="Batal / tidak bisa perbaiki"
+                />
             </div>
 
-            <!-- Popular Services Breakdown -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
-                <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">
-                    Layanan & Jasa Paling Sering Dilakukan
-                </h2>
-
-                <div class="space-y-3">
-                    @forelse ($serviceStats['popular_services'] as $ps)
-                        <div class="flex items-center justify-between text-xs p-3 rounded-xl bg-slate-50 border border-slate-100">
-                            <div>
-                                <span class="font-bold text-slate-900 block">{{ $ps->name }}</span>
-                                <span class="text-2xs text-slate-500">{{ $ps->count }} kali dikerjakan</span>
-                            </div>
-                            <span class="font-bold text-slate-800">Rp{{ number_format($ps->total_amount, 0, ',', '.') }}</span>
+            <!-- Grafik Tren Omset & Order Harian -->
+            @if ($serviceTrend)
+                @php
+                    $useRevenueScale = $serviceTrend['max_revenue'] > 0;
+                    $formatCompactService = static function (float $val): string {
+                        if ($val >= 1_000_000) {
+                            return 'Rp ' . rtrim(rtrim(number_format($val / 1_000_000, 1, ',', '.'), '0'), ',') . ' jt';
+                        }
+                        if ($val >= 1_000) {
+                            return 'Rp ' . number_format($val / 1_000, 0, ',', '.') . ' rb';
+                        }
+                        return 'Rp ' . number_format($val, 0, ',', '.');
+                    };
+                @endphp
+                <div
+                    x-data="{ active: null }"
+                    class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4 tabular-nums"
+                >
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Grafik Tren Omset & Order Harian</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Total omset: <span class="font-semibold text-emerald-600">Rp {{ number_format($serviceTrend['total_revenue'], 0, ',', '.') }}</span>
+                                · Total order: <span class="font-medium text-slate-700">{{ number_format($serviceTrend['total_orders']) }} unit</span>
+                            </p>
                         </div>
-                    @empty
-                        <p class="text-xs text-slate-400 italic py-2">Belum ada data pengerjaan pada periode ini.</p>
-                    @endforelse
+
+                        <div class="min-h-6 flex items-center">
+                            <template x-if="active">
+                                <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200/70">
+                                    <span x-text="active.full_date" class="font-semibold"></span>
+                                    <span>·</span>
+                                    <span x-text="'Rp ' + Number(active.revenue).toLocaleString('id-ID')" class="font-bold"></span>
+                                    <span class="text-[11px] opacity-80" x-text="'(' + active.orders + ' order)'"></span>
+                                </div>
+                            </template>
+                            <template x-if="!active">
+                                <span class="text-[11px] text-slate-400">Arahkan kursor / tap batang untuk detail</span>
+                            </template>
+                        </div>
+                    </div>
+
+                    @if ($serviceTrend['total_orders'] <= 0)
+                        <div class="h-44 rounded-lg bg-slate-50/80 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center px-4">
+                            <i data-lucide="bar-chart-3" class="w-7 h-7 text-slate-300 mb-2"></i>
+                            <p class="text-xs font-medium text-slate-500">Belum ada data order servis pada periode ini.</p>
+                        </div>
+                    @else
+                        <div class="flex items-stretch gap-3">
+                            <div class="hidden sm:flex flex-col justify-between text-[10px] text-slate-400 font-medium text-right w-16 pb-6 shrink-0">
+                                @if ($useRevenueScale)
+                                    <span>{{ $formatCompactService($serviceTrend['max_revenue']) }}</span>
+                                    <span>{{ $formatCompactService($serviceTrend['max_revenue'] / 2) }}</span>
+                                    <span>Rp 0</span>
+                                @else
+                                    <span>{{ $serviceTrend['max_orders'] }} ord</span>
+                                    <span>{{ (int) ceil($serviceTrend['max_orders'] / 2) }} ord</span>
+                                    <span>0</span>
+                                @endif
+                            </div>
+
+                            <div class="flex-1 overflow-x-auto no-scrollbar">
+                                <div class="relative min-w-full" style="min-width: {{ max(count($serviceTrend['points']) * 28, 320) }}px;">
+                                    <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                                        <div class="border-t border-dashed border-slate-100"></div>
+                                        <div class="border-t border-dashed border-slate-100"></div>
+                                        <div class="border-t border-slate-200/80"></div>
+                                    </div>
+
+                                    <div class="relative z-10 flex items-end justify-between gap-1.5 h-44 pt-2">
+                                        @foreach ($serviceTrend['points'] as $pt)
+                                            @php $hasValue = $useRevenueScale ? $pt['revenue'] > 0 : $pt['orders'] > 0; @endphp
+                                            <div
+                                                wire:key="service-chart-bar-{{ $pt['date'] }}"
+                                                @mouseenter="active = @js($pt)"
+                                                @mouseleave="active = null"
+                                                @click="active = @js($pt)"
+                                                class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
+                                            >
+                                                <div class="w-full max-w-8 flex-1 flex items-end justify-center">
+                                                    <div
+                                                        class="w-full rounded-t-md transition-all duration-200 {{ $hasValue ? 'bg-primary-500 group-hover:bg-primary-600' : 'bg-slate-200/60' }}"
+                                                        style="height: {{ $hasValue ? max($pt['percent'], 4) : 2 }}%;"
+                                                    ></div>
+                                                </div>
+                                                <span class="mt-1.5 text-[10px] text-slate-400 group-hover:text-slate-700 font-medium whitespace-nowrap">
+                                                    {{ $pt['label'] }}
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                 </div>
-            </div>
+            @endif
+
+            <x-card title="Layanan & Jasa Paling Sering Dilakukan">
+                @if ($serviceStats['popular_services']->isEmpty())
+                    <x-empty-state
+                        icon="sparkles"
+                        title="Belum ada data pengerjaan"
+                        description="Belum ada layanan yang dikerjakan pada periode ini."
+                    />
+                @else
+                    <div class="space-y-2.5">
+                        @foreach ($serviceStats['popular_services'] as $ps)
+                            <div class="flex items-center justify-between text-xs p-3.5 rounded-lg bg-slate-50 border border-slate-100 tabular-nums">
+                                <div>
+                                    <span class="font-semibold text-slate-900 text-sm block">{{ $ps->name }}</span>
+                                    <span class="text-xs text-slate-500">{{ $ps->count }} kali dikerjakan</span>
+                                </div>
+                                <span class="font-semibold text-slate-900 text-sm">Rp {{ number_format($ps->total_amount, 0, ',', '.') }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-card>
         </div>
     @endif
 
     <!-- Tab 2: KINERJA TEKNISI -->
     @if ($activeTab === 'technicians')
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-            <div class="p-4 border-b border-slate-100">
-                <h2 class="text-sm font-bold text-slate-900">Produktivitas & Rekap Komisi Teknisi</h2>
-                <p class="text-xs text-slate-500">Perhitungan pembagian komisi berdasarkan order yang telah selesai dikerjakan.</p>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-slate-500 uppercase text-2xs tracking-wider border-b border-slate-100">
-                        <tr>
-                            <th class="py-3 px-4">Nama Teknisi</th>
-                            <th class="py-3 px-4">Spesialisasi</th>
-                            <th class="py-3 px-4 text-center">Ditugaskan</th>
-                            <th class="py-3 px-4 text-center">Selesai</th>
-                            <th class="py-3 px-4 text-right">Omset Perbaikan</th>
-                            <th class="py-3 px-4 text-right">Estimasi Komisi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse ($techStats as $ts)
-                            <tr class="hover:bg-slate-50/60">
-                                <td class="py-3 px-4 font-bold text-slate-900">{{ $ts['name'] }}</td>
-                                <td class="py-3 px-4 capitalize text-slate-600">{{ $ts['specialization'] }}</td>
-                                <td class="py-3 px-4 text-center">{{ $ts['total_assigned'] }}</td>
-                                <td class="py-3 px-4 text-center font-bold text-emerald-600">{{ $ts['completed'] }}</td>
-                                <td class="py-3 px-4 text-right font-semibold text-slate-900">
-                                    Rp{{ number_format($ts['total_revenue'], 0, ',', '.') }}
-                                </td>
-                                <td class="py-3 px-4 text-right font-bold text-primary-700">
-                                    @if(($ts['commission_type'] ?? '') === 'salary')
-                                        <span class="text-slate-500 font-medium">Karyawan (Gaji)</span>
-                                    @else
-                                        Rp{{ number_format($ts['commission_earned'], 0, ',', '.') }}
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
+        <x-card title="Produktivitas & Rekap Komisi Teknisi">
+            @if (empty($techStats))
+                <x-empty-state
+                    icon="users"
+                    title="Belum ada data teknisi"
+                    description="Tambahkan teknisi di menu Teknisi & Komisi untuk melihat rekap produktivitas."
+                />
+            @else
+                <div class="-mx-5 -my-5 overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-100 text-left text-xs tabular-nums">
+                        <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
                             <tr>
-                                <td colspan="6" class="py-8 text-center text-slate-400 italic">
-                                    Belum ada data teknisi terdaftar.
-                                </td>
+                                <th class="py-3 px-5">Nama Teknisi</th>
+                                <th class="py-3 px-5">Spesialisasi</th>
+                                <th class="py-3 px-5 text-center">Ditugaskan</th>
+                                <th class="py-3 px-5 text-center">Selesai</th>
+                                <th class="py-3 px-5 text-right">Omset Perbaikan</th>
+                                <th class="py-3 px-5 text-right">Estimasi Komisi</th>
                             </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                            @foreach ($techStats as $ts)
+                                <tr class="hover:bg-slate-50/70 transition-colors">
+                                    <td class="py-3.5 px-5 font-semibold text-slate-900">{{ $ts['name'] }}</td>
+                                    <td class="py-3.5 px-5 capitalize font-normal text-slate-600">{{ $ts['specialization'] }}</td>
+                                    <td class="py-3.5 px-5 text-center font-normal text-slate-600">{{ $ts['total_assigned'] }}</td>
+                                    <td class="py-3.5 px-5 text-center font-semibold text-emerald-600">{{ $ts['completed'] }}</td>
+                                    <td class="py-3.5 px-5 text-right font-semibold text-slate-900">
+                                        Rp {{ number_format($ts['total_revenue'], 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right font-semibold text-primary-700">
+                                        @if (($ts['commission_type'] ?? '') === 'salary')
+                                            <span class="text-slate-500 font-normal">Karyawan (Gaji)</span>
+                                        @else
+                                            Rp {{ number_format($ts['commission_earned'], 0, ',', '.') }}
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </x-card>
     @endif
 
     <!-- Tab 3: VALUASI INVENTARIS -->
     @if ($activeTab === 'inventory')
         <div class="space-y-6">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Nilai Aset Stok (Modal)</span>
-                    <span class="text-xl sm:text-2xl font-bold text-primary-700 mt-1 block">
-                        Rp{{ number_format($inventoryStats['total_valuation'], 0, ',', '.') }}
-                    </span>
-                    <span class="text-3xs text-slate-400">Valuasi harga beli barang</span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Macam Item</span>
-                    <span class="text-2xl font-bold text-slate-800 mt-1 block">{{ $inventoryStats['total_items'] }} SKU</span>
-                    <span class="text-3xs text-slate-400">Varian produk terdaftar</span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Kuantitas Fisik</span>
-                    <span class="text-2xl font-bold text-slate-800 mt-1 block">{{ $inventoryStats['total_units'] }} Unit</span>
-                    <span class="text-3xs text-slate-400">Seluruh unit di gudang</span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-rose-500 uppercase tracking-wider block">Peringatan Stok Menipis</span>
-                    <span class="text-2xl font-bold text-rose-600 mt-1 block">{{ $inventoryStats['low_stock_count'] }} Item</span>
-                    <span class="text-3xs text-slate-400">Di bawah batas minimum</span>
-                </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 tabular-nums">
+                <x-stat-card
+                    label="Nilai Aset Stok (Modal)"
+                    :value="'Rp ' . number_format($inventoryStats['total_valuation'], 0, ',', '.')"
+                    description="Valuasi harga beli barang"
+                />
+                <x-stat-card
+                    label="Total Macam Item"
+                    :value="number_format($inventoryStats['total_items']) . ' SKU'"
+                    description="Varian produk terdaftar"
+                />
+                <x-stat-card
+                    label="Total Kuantitas Fisik"
+                    :value="number_format($inventoryStats['total_units']) . ' Unit'"
+                    description="Seluruh unit di gudang"
+                />
+                <x-stat-card
+                    label="Stok Menipis"
+                    :value="number_format($inventoryStats['low_stock_count']) . ' Item'"
+                    description="Di bawah batas minimum"
+                />
             </div>
 
-            <!-- Top Used Parts -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
-                <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">
-                    Suku Cadang Paling Cepat Berputar (Fast Moving)
-                </h2>
-
-                <div class="space-y-3">
-                    @forelse ($inventoryStats['top_parts'] as $tp)
-                        <div class="flex items-center justify-between text-xs p-3 rounded-xl bg-slate-50 border border-slate-100">
-                            <div>
-                                <span class="font-bold text-slate-900 block">{{ $tp->product?->name ?? 'Item Sparepart' }}</span>
-                                <span class="text-2xs text-slate-500">{{ $tp->total_qty }} unit terpakai dalam servis</span>
+            <x-card title="Suku Cadang Paling Cepat Berputar (Fast Moving)">
+                @if ($inventoryStats['top_parts']->isEmpty())
+                    <x-empty-state
+                        icon="cpu"
+                        title="Belum ada pemakaian sparepart"
+                        description="Belum ada sparepart yang terpasang pada order servis."
+                    />
+                @else
+                    <div class="space-y-2.5">
+                        @foreach ($inventoryStats['top_parts'] as $tp)
+                            <div class="flex items-center justify-between text-xs p-3.5 rounded-lg bg-slate-50 border border-slate-100 tabular-nums">
+                                <div>
+                                    <span class="font-semibold text-slate-900 text-sm block">{{ $tp->product?->name ?? 'Item Sparepart' }}</span>
+                                    <span class="text-xs text-slate-500">{{ $tp->total_qty }} unit terpakai dalam servis</span>
+                                </div>
+                                <span class="font-semibold text-slate-900 text-sm">Rp {{ number_format($tp->total_revenue, 0, ',', '.') }}</span>
                             </div>
-                            <span class="font-bold text-slate-800">Rp{{ number_format($tp->total_revenue, 0, ',', '.') }}</span>
-                        </div>
-                    @empty
-                        <p class="text-xs text-slate-400 italic py-2">Belum ada sparepart yang terpasang pada order.</p>
-                    @endforelse
-                </div>
-            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-card>
         </div>
     @endif
 
-    <!-- Tab 4: KEUANGAN & LABA RUGI -->
-    @if ($activeTab === 'financial')
+    <!-- Tab 4: KEUANGAN & ARUS KAS -->
+    @if ($activeTab === 'financial' && $financialSummary)
         <div class="space-y-6">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Pemasukan Kas</span>
-                    <span class="text-xl font-bold text-emerald-600 mt-1 block">
-                        Rp{{ number_format($financialSummary['total_income'], 0, ',', '.') }}
-                    </span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Pengeluaran Toko</span>
-                    <span class="text-xl font-bold text-rose-600 mt-1 block">
-                        Rp{{ number_format($financialSummary['total_expense'], 0, ',', '.') }}
-                    </span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Saldo Kas Bersih</span>
-                    <span class="text-xl font-bold {{ $financialSummary['net_profit'] >= 0 ? 'text-primary-700' : 'text-rose-700' }} mt-1 block">
-                        Rp{{ number_format($financialSummary['net_profit'], 0, ',', '.') }}
-                    </span>
-                </div>
-
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Piutang Pelanggan</span>
-                    <span class="text-xl font-bold text-amber-600 mt-1 block">
-                        Rp{{ number_format($financialSummary['total_receivables'], 0, ',', '.') }}
-                    </span>
-                </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 tabular-nums">
+                <x-stat-card
+                    label="Pemasukan Kas"
+                    :value="'Rp ' . number_format($financialSummary['total_income'], 0, ',', '.')"
+                    valueClass="text-emerald-600"
+                    description="Total penerimaan uang"
+                />
+                <x-stat-card
+                    label="Pengeluaran Toko"
+                    :value="'Rp ' . number_format($financialSummary['total_expense'], 0, ',', '.')"
+                    valueClass="text-rose-600"
+                    description="Biaya & operasional"
+                />
+                <x-stat-card
+                    label="Saldo Kas Bersih"
+                    :value="'Rp ' . number_format($financialSummary['net_profit'], 0, ',', '.')"
+                    description="Selisih arus kas"
+                />
+                <x-stat-card
+                    label="Piutang Pelanggan"
+                    :value="'Rp ' . number_format($financialSummary['total_receivables'], 0, ',', '.')"
+                    description="Tagihan servis belum lunas"
+                />
             </div>
+
+            <!-- Grafik Arus Kas Harian -->
+            @if ($cashFlowTrend)
+                @php
+                    $formatCompactCash = static function (float $val): string {
+                        if ($val >= 1_000_000) {
+                            return 'Rp ' . rtrim(rtrim(number_format($val / 1_000_000, 1, ',', '.'), '0'), ',') . ' jt';
+                        }
+                        if ($val >= 1_000) {
+                            return 'Rp ' . number_format($val / 1_000, 0, ',', '.') . ' rb';
+                        }
+                        return 'Rp ' . number_format($val, 0, ',', '.');
+                    };
+                @endphp
+                <div
+                    x-data="{ active: null }"
+                    class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4 tabular-nums"
+                >
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Grafik Arus Kas Harian</h2>
+                            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>
+                                    Masuk: <span class="font-semibold text-emerald-600">Rp {{ number_format($cashFlowTrend['total_income'], 0, ',', '.') }}</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>
+                                    Keluar: <span class="font-semibold text-rose-600">Rp {{ number_format($cashFlowTrend['total_expense'], 0, ',', '.') }}</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="min-h-6 flex items-center">
+                            <template x-if="active">
+                                <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200/80">
+                                    <span x-text="active.full_date" class="font-semibold text-slate-900"></span>
+                                    <span>·</span>
+                                    <span class="text-emerald-600 font-semibold" x-text="'+Rp ' + Number(active.income).toLocaleString('id-ID')"></span>
+                                    <span>/</span>
+                                    <span class="text-rose-600 font-semibold" x-text="'-Rp ' + Number(active.expense).toLocaleString('id-ID')"></span>
+                                </div>
+                            </template>
+                            <template x-if="!active">
+                                <span class="text-[11px] text-slate-400">Arahkan kursor / tap batang untuk detail</span>
+                            </template>
+                        </div>
+                    </div>
+
+                    @if ($cashFlowTrend['max'] <= 0)
+                        <div class="h-44 rounded-lg bg-slate-50/80 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center px-4">
+                            <i data-lucide="bar-chart-3" class="w-7 h-7 text-slate-300 mb-2"></i>
+                            <p class="text-xs font-medium text-slate-500">Belum ada data arus kas pada periode ini.</p>
+                        </div>
+                    @else
+                        <div class="flex items-stretch gap-3">
+                            <div class="hidden sm:flex flex-col justify-between text-[10px] text-slate-400 font-medium text-right w-16 pb-6 shrink-0">
+                                <span>{{ $formatCompactCash($cashFlowTrend['max']) }}</span>
+                                <span>{{ $formatCompactCash($cashFlowTrend['max'] / 2) }}</span>
+                                <span>Rp 0</span>
+                            </div>
+
+                            <div class="flex-1 overflow-x-auto no-scrollbar">
+                                <div class="relative min-w-full" style="min-width: {{ max(count($cashFlowTrend['points']) * 34, 340) }}px;">
+                                    <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                                        <div class="border-t border-dashed border-slate-100"></div>
+                                        <div class="border-t border-dashed border-slate-100"></div>
+                                        <div class="border-t border-slate-200/80"></div>
+                                    </div>
+
+                                    <div class="relative z-10 flex items-end justify-between gap-2 h-44 pt-2">
+                                        @foreach ($cashFlowTrend['points'] as $pt)
+                                            <div
+                                                wire:key="report-cash-bar-{{ $pt['date'] }}"
+                                                @mouseenter="active = @js($pt)"
+                                                @mouseleave="active = null"
+                                                @click="active = @js($pt)"
+                                                class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
+                                            >
+                                                <div class="w-full max-w-10 flex-1 flex items-end justify-center gap-0.5">
+                                                    <div
+                                                        class="w-1/2 rounded-t-xs transition-all duration-200 {{ $pt['income'] > 0 ? 'bg-emerald-500 group-hover:bg-emerald-600' : 'bg-slate-200/60' }}"
+                                                        style="height: {{ $pt['income'] > 0 ? max($pt['income_percent'], 4) : 2 }}%;"
+                                                    ></div>
+                                                    <div
+                                                        class="w-1/2 rounded-t-xs transition-all duration-200 {{ $pt['expense'] > 0 ? 'bg-rose-500 group-hover:bg-rose-600' : 'bg-slate-200/60' }}"
+                                                        style="height: {{ $pt['expense'] > 0 ? max($pt['expense_percent'], 4) : 2 }}%;"
+                                                    ></div>
+                                                </div>
+                                                <span class="mt-1.5 text-[10px] text-slate-400 group-hover:text-slate-700 font-medium whitespace-nowrap">
+                                                    {{ $pt['label'] }}
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
+
+            <!-- Breakdown Pengeluaran per Kategori -->
+            <x-card title="Breakdown Pengeluaran per Kategori">
+                @if (empty($expenseBreakdown))
+                    <x-empty-state
+                        icon="wallet"
+                        title="Belum ada pengeluaran"
+                        description="Belum ada transaksi kas keluar pada periode ini."
+                    />
+                @else
+                    <div class="space-y-3.5 tabular-nums">
+                        @foreach ($expenseBreakdown as $item)
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="font-semibold text-slate-800 truncate">{{ $item['label'] }}</span>
+                                        <span class="text-[11px] text-slate-400 shrink-0">{{ $item['count'] }} transaksi</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <span class="font-semibold text-rose-600">Rp {{ number_format($item['total'], 0, ',', '.') }}</span>
+                                        <span class="text-[11px] font-medium text-slate-500 w-10 text-right">{{ $item['percent'] }}%</span>
+                                    </div>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                    <div
+                                        class="h-full rounded-full bg-rose-500 transition-all duration-300"
+                                        style="width: {{ max($item['percent'], 2) }}%;"
+                                    ></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-card>
         </div>
     @endif
 </div>
-

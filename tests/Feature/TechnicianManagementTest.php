@@ -224,3 +224,66 @@ test('owner can add a salaried employee technician without commission', function
     expect((float) $tech->commission_rate)->toBe(0.0);
     expect($tech->calculateCommission(250000))->toBe(0.0);
 });
+
+test('owner can filter technicians by active and inactive status', function () {
+    $owner = User::factory()->create();
+    $store = Store::factory()->create([
+        'owner_id' => $owner->id,
+        'plan' => 'business',
+    ]);
+
+    StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $owner->id,
+        'role' => 'owner',
+        'status' => 'active',
+    ]);
+
+    $activeUser = User::factory()->create(['name' => 'Teknisi Aktif']);
+    $activeMembership = StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $activeUser->id,
+        'role' => 'technician',
+        'status' => 'active',
+    ]);
+    TechnicianProfile::create([
+        'store_id' => $store->id,
+        'user_id' => $activeUser->id,
+        'membership_id' => $activeMembership->id,
+        'specialization' => 'All-Round',
+        'commission_type' => 'salary',
+        'commission_rate' => 0,
+    ]);
+
+    $inactiveUser = User::factory()->create(['name' => 'Teknisi Nonaktif']);
+    $inactiveMembership = StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $inactiveUser->id,
+        'role' => 'technician',
+        'status' => 'inactive',
+    ]);
+    TechnicianProfile::create([
+        'store_id' => $store->id,
+        'user_id' => $inactiveUser->id,
+        'membership_id' => $inactiveMembership->id,
+        'specialization' => 'All-Round',
+        'commission_type' => 'salary',
+        'commission_rate' => 0,
+    ]);
+
+    app(TenantContext::class)->setStore($store);
+
+    Livewire::actingAs($owner)
+        ->test(TechnicianIndex::class)
+        ->assertSee('Teknisi Aktif')
+        ->assertSee('Teknisi Nonaktif')
+        ->set('statusFilter', 'active')
+        ->assertSee('Teknisi Aktif')
+        ->assertDontSee('Teknisi Nonaktif')
+        ->set('statusFilter', 'inactive')
+        ->assertSee('Teknisi Nonaktif')
+        ->assertDontSee('Teknisi Aktif')
+        ->set('statusFilter', 'all')
+        ->assertSee('Teknisi Aktif')
+        ->assertSee('Teknisi Nonaktif');
+});

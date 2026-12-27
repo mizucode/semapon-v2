@@ -7,11 +7,9 @@ use App\Models\Product;
 use App\Models\ServiceOrder;
 use App\Models\Store;
 use App\Models\StoreMembership;
-use App\Models\Supplier;
 use App\Models\User;
 use App\Services\FinanceService;
 use App\Services\InventoryService;
-use App\Services\PurchaseService;
 use App\Services\TenantContext;
 use App\Services\TrackingTokenService;
 use Database\Seeders\RolePermissionSeeder;
@@ -350,54 +348,4 @@ test('tenant isolation: cash transactions and payments are strictly isolated', f
 
     // Payment A cannot be seen in Store B
     expect(Payment::where('id', $payment->id)->first())->toBeNull();
-});
-
-test('transaction integrity: purchase cancellation cleanly reverses inventory stock', function () {
-    $this->actingAs($this->ownerA);
-    session(['current_store_id' => $this->storeA->id]);
-    app(TenantContext::class)->setStore($this->storeA, $this->membershipA);
-
-    $purchaseService = app(PurchaseService::class);
-
-    $supplier = Supplier::create([
-        'store_id' => $this->storeA->id,
-        'name' => 'Supplier LCD Grosir',
-        'phone' => '08199999999',
-    ]);
-
-    $product = Product::create([
-        'store_id' => $this->storeA->id,
-        'name' => 'LCD Redmi 10',
-        'sku' => 'LCD-RED-10',
-        'stock' => 0,
-        'min_stock' => 2,
-        'buy_price' => 150000,
-        'sell_price' => 250000,
-        'type' => 'sparepart',
-        'is_active' => true,
-    ]);
-
-    $purchase = $purchaseService->createPurchase(
-        supplier: $supplier,
-        items: [
-            [
-                'product_id' => $product->id,
-                'quantity' => 10,
-                'unit_cost' => 150000,
-            ],
-        ],
-        downPayment: 0,
-        userId: $this->ownerA->id,
-        notes: 'PO Test Batal'
-    );
-
-    // Receive goods -> stock becomes 10
-    $purchaseService->receivePurchase($purchase, $this->ownerA->id);
-    $product->refresh();
-    expect($product->stock)->toBe(10);
-
-    // Cancel purchase -> stock rolls back to 0
-    $purchaseService->cancelPurchase($purchase, $this->ownerA->id);
-    $product->refresh();
-    expect($product->stock)->toBe(0);
 });

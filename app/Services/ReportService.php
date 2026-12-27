@@ -10,6 +10,7 @@ use App\Models\ServiceOrderItem;
 use App\Models\ServiceOrderPart;
 use App\Models\Store;
 use App\Models\TechnicianProfile;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ReportService
@@ -22,10 +23,10 @@ class ReportService
         $query = ServiceOrder::where('store_id', $store->id);
 
         if ($startDate) {
-            $query->whereDate('created_at', '>=', $startDate);
+            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
         }
         if ($endDate) {
-            $query->whereDate('created_at', '<=', $endDate);
+            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
         }
 
         $totalOrders = (clone $query)->count();
@@ -61,21 +62,37 @@ class ReportService
             ->with('user')
             ->get();
 
+        if ($technicians->isEmpty()) {
+            return [];
+        }
+
+        $orderQuery = ServiceOrder::where('store_id', $store->id)
+            ->whereIn('technician_id', $technicians->pluck('user_id')->filter());
+
+        if ($startDate) {
+            $orderQuery->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        }
+        if ($endDate) {
+            $orderQuery->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        }
+
+        $aggregated = $orderQuery
+            ->selectRaw("
+                technician_id,
+                COUNT(*) as total_assigned,
+                SUM(CASE WHEN status IN ('completed', 'picked_up') THEN 1 ELSE 0 END) as completed_count,
+                COALESCE(SUM(CASE WHEN status IN ('completed', 'picked_up') THEN total_cost ELSE 0 END), 0) as total_revenue
+            ")
+            ->groupBy('technician_id')
+            ->get()
+            ->keyBy('technician_id');
+
         $stats = [];
         foreach ($technicians as $tech) {
-            $orderQuery = ServiceOrder::where('store_id', $store->id)
-                ->where('technician_id', $tech->user_id);
-
-            if ($startDate) {
-                $orderQuery->whereDate('created_at', '>=', $startDate);
-            }
-            if ($endDate) {
-                $orderQuery->whereDate('created_at', '<=', $endDate);
-            }
-
-            $totalAssigned = (clone $orderQuery)->count();
-            $completed = (clone $orderQuery)->whereIn('status', ['completed', 'picked_up'])->count();
-            $totalLabor = (float) (clone $orderQuery)->whereIn('status', ['completed', 'picked_up'])->sum('total_cost');
+            $row = $aggregated->get($tech->user_id);
+            $totalAssigned = (int) ($row->total_assigned ?? 0);
+            $completed = (int) ($row->completed_count ?? 0);
+            $totalLabor = (float) ($row->total_revenue ?? 0);
 
             // Commission calculation based on tech compensation scheme
             $commission = match ($tech->commission_type) {
@@ -107,16 +124,19 @@ class ReportService
      */
     public function getInventoryStats(Store $store): array
     {
-        $products = Product::where('store_id', $store->id)->get();
+        $summary = Product::where('store_id', $store->id)
+            ->selectRaw('
+                COUNT(*) as total_items,
+                COALESCE(SUM(stock), 0) as total_units,
+                COALESCE(SUM(stock * buy_price), 0) as total_valuation,
+                SUM(CASE WHEN stock <= min_stock THEN 1 ELSE 0 END) as low_stock_count
+            ')
+            ->first();
 
-        $totalItems = $products->count();
-        $totalUnits = $products->sum('stock');
-        $totalValuation = $products->sum(function (Product $p) {
-            return $p->stock * (float) $p->buy_price;
-        });
-        $lowStockCount = $products->filter(function (Product $p) {
-            return $p->isLowStock();
-        })->count();
+        $totalItems = (int) ($summary->total_items ?? 0);
+        $totalUnits = (int) ($summary->total_units ?? 0);
+        $totalValuation = (float) ($summary->total_valuation ?? 0);
+        $lowStockCount = (int) ($summary->low_stock_count ?? 0);
 
         // Top used spareparts in repair orders
         $topParts = ServiceOrderPart::where('store_id', $store->id)
@@ -146,10 +166,10 @@ class ReportService
             ->latest();
 
         if ($startDate) {
-            $query->whereDate('created_at', '>=', $startDate);
+            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
         }
         if ($endDate) {
-            $query->whereDate('created_at', '<=', $endDate);
+            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
         }
 
         $orders = $query->get();
@@ -205,10 +225,10 @@ class ReportService
             ->latest();
 
         if ($startDate) {
-            $txQuery->whereDate('created_at', '>=', $startDate);
+            $txQuery->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
         }
         if ($endDate) {
-            $txQuery->whereDate('created_at', '<=', $endDate);
+            $txQuery->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
         }
         $transactions = $txQuery->get();
 
@@ -502,5 +522,233 @@ class ReportService
         $xlsx->addSheet('Valuasi Inventaris', $invRows);
 
         return $xlsx->build();
+    }
+
+    /**
+     * Get daily service orders count and completed revenue trend.
+     *
+     * @return array{points: list<array{date: string, label: string, full_date: string, orders: int, revenue: float, percent: float}>, max_revenue: float, max_orders: int, total_revenue: float, total_orders: int}
+     */
+    public function getDailyServiceTrend(Store $store, ?string $startDate = null, ?string $endDate = null): array
+    {
+        $query = ServiceOrder::where('store_id', $store->id);
+
+        if ($startDate) {
+            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        }
+        if ($endDate) {
+            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        }
+
+        $dailyRows = $query
+            ->selectRaw("
+                DATE(created_at) as tx_date,
+                COUNT(*) as orders_count,
+                COALESCE(SUM(CASE WHEN status IN ('completed', 'picked_up') THEN total_cost ELSE 0 END), 0) as total_revenue
+            ")
+            ->groupBy('tx_date')
+            ->orderBy('tx_date')
+            ->get()
+            ->keyBy('tx_date');
+
+        $start = $startDate ? Carbon::parse($startDate)->startOfDay() : now()->startOfMonth();
+        $end = $endDate ? Carbon::parse($endDate)->startOfDay() : now()->startOfDay();
+        if ($start->gt($end)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $points = [];
+        $daySpan = $start->diffInDays($end) + 1;
+
+        if ($daySpan <= 45) {
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $key = $cursor->toDateString();
+                $row = $dailyRows->get($key);
+                $points[] = [
+                    'date' => $key,
+                    'label' => $cursor->format('d/m'),
+                    'full_date' => $cursor->translatedFormat('d M Y'),
+                    'orders' => (int) ($row->orders_count ?? 0),
+                    'revenue' => (float) ($row->total_revenue ?? 0),
+                    'percent' => 0.0,
+                ];
+                $cursor->addDay();
+            }
+        } else {
+            foreach ($dailyRows as $dateKey => $row) {
+                $date = Carbon::parse($dateKey);
+                $points[] = [
+                    'date' => $dateKey,
+                    'label' => $date->format('d/m'),
+                    'full_date' => $date->translatedFormat('d M Y'),
+                    'orders' => (int) $row->orders_count,
+                    'revenue' => (float) $row->total_revenue,
+                    'percent' => 0.0,
+                ];
+            }
+        }
+
+        $totalRevenue = array_sum(array_column($points, 'revenue'));
+        $totalOrders = array_sum(array_column($points, 'orders'));
+        $maxRevenue = ! empty($points) ? (float) max(array_column($points, 'revenue')) : 0.0;
+        $maxOrders = ! empty($points) ? (int) max(array_column($points, 'orders')) : 0;
+
+        foreach ($points as &$point) {
+            if ($maxRevenue > 0) {
+                $point['percent'] = round(($point['revenue'] / $maxRevenue) * 100, 1);
+            } elseif ($maxOrders > 0) {
+                $point['percent'] = round(($point['orders'] / $maxOrders) * 100, 1);
+            }
+        }
+        unset($point);
+
+        return [
+            'points' => $points,
+            'max_revenue' => $maxRevenue,
+            'max_orders' => $maxOrders,
+            'total_revenue' => (float) $totalRevenue,
+            'total_orders' => (int) $totalOrders,
+        ];
+    }
+
+    /**
+     * Get daily cash flow (income vs expense) trend for the financial report tab.
+     *
+     * @return array{points: list<array{date: string, label: string, full_date: string, income: float, expense: float, income_percent: float, expense_percent: float, count: int}>, max: float, total_income: float, total_expense: float}
+     */
+    public function getDailyCashFlowTrend(Store $store, ?string $startDate = null, ?string $endDate = null): array
+    {
+        $query = CashTransaction::where('store_id', $store->id);
+
+        if ($startDate) {
+            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        }
+        if ($endDate) {
+            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        }
+
+        $dailyRows = $query
+            ->selectRaw("
+                DATE(created_at) as tx_date,
+                COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) as income_amount,
+                COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) as expense_amount,
+                COUNT(*) as tx_count
+            ")
+            ->groupBy('tx_date')
+            ->orderBy('tx_date')
+            ->get()
+            ->keyBy('tx_date');
+
+        $start = $startDate ? Carbon::parse($startDate)->startOfDay() : now()->startOfMonth();
+        $end = $endDate ? Carbon::parse($endDate)->startOfDay() : now()->startOfDay();
+        if ($start->gt($end)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $points = [];
+        $daySpan = $start->diffInDays($end) + 1;
+
+        if ($daySpan <= 45) {
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $key = $cursor->toDateString();
+                $row = $dailyRows->get($key);
+                $points[] = [
+                    'date' => $key,
+                    'label' => $cursor->format('d/m'),
+                    'full_date' => $cursor->translatedFormat('d M Y'),
+                    'income' => (float) ($row->income_amount ?? 0),
+                    'expense' => (float) ($row->expense_amount ?? 0),
+                    'income_percent' => 0.0,
+                    'expense_percent' => 0.0,
+                    'count' => (int) ($row->tx_count ?? 0),
+                ];
+                $cursor->addDay();
+            }
+        } else {
+            foreach ($dailyRows as $dateKey => $row) {
+                $date = Carbon::parse($dateKey);
+                $points[] = [
+                    'date' => $dateKey,
+                    'label' => $date->format('d/m'),
+                    'full_date' => $date->translatedFormat('d M Y'),
+                    'income' => (float) $row->income_amount,
+                    'expense' => (float) $row->expense_amount,
+                    'income_percent' => 0.0,
+                    'expense_percent' => 0.0,
+                    'count' => (int) $row->tx_count,
+                ];
+            }
+        }
+
+        $totalIncome = array_sum(array_column($points, 'income'));
+        $totalExpense = array_sum(array_column($points, 'expense'));
+        $max = 0.0;
+        foreach ($points as $p) {
+            $max = max($max, $p['income'], $p['expense']);
+        }
+
+        foreach ($points as &$point) {
+            $point['income_percent'] = $max > 0 ? round(($point['income'] / $max) * 100, 1) : 0.0;
+            $point['expense_percent'] = $max > 0 ? round(($point['expense'] / $max) * 100, 1) : 0.0;
+        }
+        unset($point);
+
+        return [
+            'points' => $points,
+            'max' => (float) $max,
+            'total_income' => (float) $totalIncome,
+            'total_expense' => (float) $totalExpense,
+        ];
+    }
+
+    /**
+     * Get expense breakdown grouped by cash transaction category.
+     *
+     * @return list<array{category: string, label: string, total: float, count: int, percent: float}>
+     */
+    public function getExpenseCategoryBreakdown(Store $store, ?string $startDate = null, ?string $endDate = null): array
+    {
+        $query = CashTransaction::where('store_id', $store->id)
+            ->where('type', 'out');
+
+        if ($startDate) {
+            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        }
+        if ($endDate) {
+            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        }
+
+        $rows = $query
+            ->selectRaw('COALESCE(category, "lainnya") as cat_key, SUM(amount) as total_amount, COUNT(*) as tx_count')
+            ->groupBy('cat_key')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        $grandTotal = (float) $rows->sum('total_amount');
+
+        $labels = [
+            'expense' => 'Biaya Operasional',
+            'supplier_payment' => 'Pembayaran Supplier / Kulakan',
+            'purchase' => 'Pembelian Barang',
+            'refund' => 'Refund Pelanggan',
+            'commission' => 'Pembayaran Komisi',
+            'salary' => 'Gaji Karyawan',
+            'lainnya' => 'Lainnya',
+        ];
+
+        return $rows->map(function ($row) use ($grandTotal, $labels) {
+            $key = (string) $row->cat_key;
+            $total = (float) $row->total_amount;
+
+            return [
+                'category' => $key,
+                'label' => $labels[$key] ?? ucwords(str_replace('_', ' ', $key)),
+                'total' => $total,
+                'count' => (int) $row->tx_count,
+                'percent' => $grandTotal > 0 ? round(($total / $grandTotal) * 100, 1) : 0.0,
+            ];
+        })->values()->all();
     }
 }

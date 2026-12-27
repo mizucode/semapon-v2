@@ -20,8 +20,6 @@ use App\Livewire\Order\OrderDetail;
 use App\Livewire\Order\OrderIndex;
 use App\Livewire\Order\PrintReceipt;
 use App\Livewire\Profile\UserProfile;
-use App\Livewire\Purchase\CreatePurchase;
-use App\Livewire\Purchase\PurchaseIndex;
 use App\Livewire\Report\ReportDashboard;
 use App\Livewire\Service\ServiceCatalog;
 use App\Livewire\Service\ServiceCategoryIndex;
@@ -30,7 +28,6 @@ use App\Livewire\Store\StoreSettings;
 use App\Livewire\Subscription\SubscriptionManager;
 use App\Livewire\SuperAdmin\DeviceCatalogManager;
 use App\Livewire\SuperAdmin\SuperAdminDashboard;
-use App\Livewire\Supplier\SupplierIndex;
 use App\Livewire\Technician\TechnicianIndex;
 use App\Livewire\Tracking\PublicTracking;
 use Illuminate\Http\Request;
@@ -106,16 +103,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/inventory/categories', ProductCategoryIndex::class)->middleware('role:owner,admin')->name('inventory.categories');
         Route::get('/inventory/types', ProductTypeIndex::class)->middleware('role:owner,admin')->name('inventory.types');
 
-        // Supplier & Purchase (Owner & Admin only)
-        Route::get('/suppliers', SupplierIndex::class)->middleware('role:owner,admin')->name('suppliers.index');
-        Route::get('/purchases', PurchaseIndex::class)->middleware('role:owner,admin')->name('purchases.index');
-        Route::get('/purchases/create', CreatePurchase::class)->middleware('role:owner,admin')->name('purchases.create');
-
         // Finances & Cash Ledger (Owner only)
         Route::get('/finances', FinanceIndex::class)->middleware('role:owner')->name('finances.index');
+        Route::get('/finances/income', FinanceIndex::class)->middleware('role:owner')->name('finances.income');
+        Route::get('/finances/expenses', FinanceIndex::class)->middleware('role:owner')->name('finances.expenses');
 
         // Reports & Analytics (Owner only)
         Route::get('/reports', ReportDashboard::class)->middleware('role:owner')->name('reports.index');
+        Route::get('/reports/technicians', ReportDashboard::class)->middleware('role:owner')->name('reports.technicians');
+        Route::get('/reports/inventory', ReportDashboard::class)->middleware('role:owner')->name('reports.inventory');
+        Route::get('/reports/cash-flow', ReportDashboard::class)->middleware('role:owner')->name('reports.financial');
 
         // Reminders & Notifications (Owner & Admin only)
         Route::get('/notifications', NotificationList::class)->middleware('role:owner,admin')->name('notifications.index');

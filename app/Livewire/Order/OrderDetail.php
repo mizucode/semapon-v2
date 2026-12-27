@@ -756,6 +756,16 @@ class OrderDetail extends Component
 
     public function render()
     {
+        $this->order->loadMissing([
+            'customer',
+            'device',
+            'technician',
+            'items.service',
+            'items.orderPart.product',
+            'histories.user',
+            'payments.user',
+        ]);
+
         $isTechnician = app(TenantContext::class)->isTechnician();
 
         $availableServices = $this->showAddItemModal && $this->add_item_tab === 'service'

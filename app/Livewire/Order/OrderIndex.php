@@ -68,14 +68,20 @@ class OrderIndex extends Component
             ->paginate(12);
 
         $now = now();
-        $thisMonthCount = $baseScope()->whereMonth('created_at', $now->month)->whereYear('created_at', $now->year)->count();
-        $lastMonthCount = $baseScope()->whereMonth('created_at', $now->copy()->subMonth()->month)->whereYear('created_at', $now->copy()->subMonth()->year)->count();
+        $thisMonthCount = $baseScope()->whereBetween('created_at', [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()])->count();
+        $lastMonth = $now->copy()->subMonthNoOverflow();
+        $lastMonthCount = $baseScope()->whereBetween('created_at', [$lastMonth->copy()->startOfMonth(), $lastMonth->copy()->endOfMonth()])->count();
         $monthGrowth = $lastMonthCount > 0
             ? round((($thisMonthCount - $lastMonthCount) / $lastMonthCount) * 100, 1)
             : ($thisMonthCount > 0 ? 100 : 0);
 
-        $completedToday = $baseScope()->where('status', 'completed')->whereDate('completed_at', today())->count();
-        $completedYesterday = $baseScope()->where('status', 'completed')->whereDate('completed_at', today()->subDay())->count();
+        $todayStart = today()->startOfDay();
+        $todayEnd = today()->endOfDay();
+        $yesterdayStart = today()->subDay()->startOfDay();
+        $yesterdayEnd = today()->subDay()->endOfDay();
+
+        $completedToday = $baseScope()->where('status', 'completed')->whereBetween('completed_at', [$todayStart, $todayEnd])->count();
+        $completedYesterday = $baseScope()->where('status', 'completed')->whereBetween('completed_at', [$yesterdayStart, $yesterdayEnd])->count();
         $completedGrowth = $completedYesterday > 0
             ? round((($completedToday - $completedYesterday) / $completedYesterday) * 100, 1)
             : ($completedToday > 0 ? 100 : 0);

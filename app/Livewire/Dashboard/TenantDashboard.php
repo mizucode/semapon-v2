@@ -29,24 +29,25 @@ class TenantDashboard extends Component
 
         $orderQuery = fn () => ServiceOrder::when($isTechnician, fn ($query) => $query->where('technician_id', $userId));
 
+        $todayStart = $today->copy()->startOfDay();
+        $todayEnd = $today->copy()->endOfDay();
+        $monthStart = $today->copy()->startOfMonth();
+        $monthEnd = $today->copy()->endOfMonth();
+
         $completedTodayScope = fn ($query) => $query->where('status', 'completed')
-            ->where(function ($q) use ($today) {
-                $q->whereDate('completed_at', $today)
-                    ->orWhere(function ($sub) use ($today) {
-                        $sub->whereNull('completed_at')->whereDate('updated_at', $today);
+            ->where(function ($q) use ($todayStart, $todayEnd) {
+                $q->whereBetween('completed_at', [$todayStart, $todayEnd])
+                    ->orWhere(function ($sub) use ($todayStart, $todayEnd) {
+                        $sub->whereNull('completed_at')->whereBetween('updated_at', [$todayStart, $todayEnd]);
                     });
             });
 
         $completedMonthScope = fn ($query) => $query->where('status', 'completed')
-            ->where(function ($q) use ($today) {
-                $q->where(function ($sub) use ($today) {
-                    $sub->whereMonth('completed_at', $today->month)
-                        ->whereYear('completed_at', $today->year);
-                })->orWhere(function ($sub) use ($today) {
-                    $sub->whereNull('completed_at')
-                        ->whereMonth('updated_at', $today->month)
-                        ->whereYear('updated_at', $today->year);
-                });
+            ->where(function ($q) use ($monthStart, $monthEnd) {
+                $q->whereBetween('completed_at', [$monthStart, $monthEnd])
+                    ->orWhere(function ($sub) use ($monthStart, $monthEnd) {
+                        $sub->whereNull('completed_at')->whereBetween('updated_at', [$monthStart, $monthEnd]);
+                    });
             });
 
         $activeOrdersCount = $orderQuery()->whereIn('status', [

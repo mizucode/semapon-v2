@@ -20,6 +20,8 @@ class TechnicianIndex extends Component
 
     public bool $showResetPasswordModal = false;
 
+    public string $statusFilter = 'all'; // all, active, inactive
+
     public ?string $editingTechnicianId = null;
 
     // Form fields
@@ -288,12 +290,27 @@ class TechnicianIndex extends Component
     public function render(TenantContext $tenantContext)
     {
         $store = $tenantContext->getStore();
-        $technicians = TechnicianProfile::with('user', 'membership')->latest()->get();
+        $allTechnicians = TechnicianProfile::with('user', 'membership')->latest()->get();
+
+        $activeFilterCount = $allTechnicians->filter(fn (TechnicianProfile $tech) => $tech->isActive())->count();
+        $inactiveFilterCount = $allTechnicians->count() - $activeFilterCount;
+
+        $technicians = match ($this->statusFilter) {
+            'active' => $allTechnicians->filter(fn (TechnicianProfile $tech) => $tech->isActive())->values(),
+            'inactive' => $allTechnicians->filter(fn (TechnicianProfile $tech) => ! $tech->isActive())->values(),
+            default => $allTechnicians,
+        };
+
         $activeCount = $store ? $store->activeTechniciansCount() : 0;
         $limit = $store ? $store->getTechnicianLimit() : 1;
 
         return view('livewire.technician.technician-index', [
             'technicians' => $technicians,
+            'allCount' => $allTechnicians->count(),
+            'activeFilterCount' => $activeFilterCount,
+            'inactiveFilterCount' => $inactiveFilterCount,
+            'totalJobsCompleted' => $allTechnicians->sum('total_jobs_completed'),
+            'totalCommissionEarned' => $allTechnicians->sum('total_commission_earned'),
             'activeCount' => $activeCount,
             'limit' => $limit,
             'canAdd' => $store ? $store->canAddTechnician() : false,

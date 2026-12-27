@@ -191,7 +191,7 @@
                             </div>
                             <h3 class="text-base font-bold text-slate-900">Buku Kas & Keuangan Lengkap</h3>
                             <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-                                Pencatatan DP, pelunasan kasir, pengeluaran operasional toko, pencatatan hutang supplier, serta rekonsiliasi saldo kas real-time.
+                                Pencatatan DP, pelunasan kasir, pengeluaran operasional toko, serta rekonsiliasi saldo kas real-time.
                             </p>
                         </div>
 

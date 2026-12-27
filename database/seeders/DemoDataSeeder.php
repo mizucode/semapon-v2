@@ -12,7 +12,6 @@ use App\Models\ServiceOrder;
 use App\Models\ServiceTrackingToken;
 use App\Models\Store;
 use App\Models\StoreMembership;
-use App\Models\Supplier;
 use App\Models\TechnicianProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -239,17 +238,7 @@ class DemoDataSeeder extends Seeder
             ]
         );
 
-        // 6. Supplier
-        Supplier::firstOrCreate(
-            ['store_id' => $store->id, 'name' => 'CV Sentral Sparepart Jakarta'],
-            [
-                'contact_person' => 'Koh David',
-                'phone' => '081912345678',
-                'address' => 'Roxy Mas Lantai 2 No. 88, Jakarta Pusat',
-            ]
-        );
-
-        // 7. Customers & Devices
+        // 6. Customers & Devices
         $customer1 = Customer::firstOrCreate(
             ['store_id' => $store->id, 'phone' => '081234567891'],
             ['name' => 'Ahmad Dahlan', 'address' => 'Malang']

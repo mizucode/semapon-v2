@@ -146,10 +146,13 @@ test('technician is forbidden from accessing admin and owner routes', function (
 
     $forbiddenRoutes = [
         '/customers',
-        '/suppliers',
-        '/purchases',
         '/finances',
+        '/finances/income',
+        '/finances/expenses',
         '/reports',
+        '/reports/technicians',
+        '/reports/inventory',
+        '/reports/cash-flow',
         '/technicians',
         '/settings/store',
         '/subscriptions',

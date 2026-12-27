@@ -113,11 +113,43 @@ $sectionLabelClass = 'pt-4 pb-1 px-3 text-[11px] font-semibold uppercase trackin
         </a>
 
         @if($role === 'owner')
-            <div class="{{ $sectionLabelClass }}">Keuangan & Rekap</div>
+            <div class="{{ $sectionLabelClass }}">Keuangan</div>
 
-            <a href="{{ Route::has('finances.index') ? route('finances.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/finances*', '/reports*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/finances*', '/reports*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="wallet" class="w-[18px] h-[18px]"></i></span>
-                <span class="truncate">Keuangan & Laporan</span>
+            <a href="{{ Route::has('finances.index') ? route('finances.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/finances']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/finances']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="wallet" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Ringkasan Kas</span>
+            </a>
+
+            <a href="{{ Route::has('finances.income') ? route('finances.income') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/finances/income']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/finances/income']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="arrow-down-left" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Pemasukan</span>
+            </a>
+
+            <a href="{{ Route::has('finances.expenses') ? route('finances.expenses') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/finances/expenses']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/finances/expenses']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="arrow-up-right" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Pengeluaran</span>
+            </a>
+
+            <div class="{{ $sectionLabelClass }}">Laporan</div>
+
+            <a href="{{ Route::has('reports.index') ? route('reports.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/reports']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/reports']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="clipboard-check" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Ringkasan Servis</span>
+            </a>
+
+            <a href="{{ Route::has('reports.technicians') ? route('reports.technicians') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/reports/technicians']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/reports/technicians']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="award" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Kinerja Teknisi</span>
+            </a>
+
+            <a href="{{ Route::has('reports.inventory') ? route('reports.inventory') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/reports/inventory']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/reports/inventory']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="package" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Valuasi Inventaris</span>
+            </a>
+
+            <a href="{{ Route::has('reports.financial') ? route('reports.financial') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/reports/cash-flow']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/reports/cash-flow']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="bar-chart-3" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Arus Kas</span>
             </a>
 
             <div class="{{ $sectionLabelClass }}">Pengaturan</div>

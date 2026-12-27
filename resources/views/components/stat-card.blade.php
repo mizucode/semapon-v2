@@ -2,6 +2,7 @@
     'title' => null,
     'label' => null,
     'value' => null,
+    'valueClass' => 'text-slate-900',
     'icon' => null,
     'badge' => null,
     'description' => null,
@@ -27,7 +28,7 @@ $displayTitle = $title ?? $label;
     @endif
 
     <div class="{{ $displayTitle ? 'mt-3 sm:mt-4' : '' }} flex items-baseline justify-between gap-2">
-        <span class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        <span class="text-2xl sm:text-3xl font-bold tracking-tight {{ $valueClass }}">
             {{ $value ?? $slot }}
         </span>
 

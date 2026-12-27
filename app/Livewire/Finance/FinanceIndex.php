@@ -7,6 +7,7 @@ use App\Models\ExpenseCategory;
 use App\Services\FinanceService;
 use App\Services\ReportService;
 use App\Services\TenantContext;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -19,7 +20,7 @@ class FinanceIndex extends Component
 {
     use WithPagination;
 
-    public string $activeTab = 'ledger'; // 'ledger', 'overview', 'technicians', 'inventory'
+    public string $mode = 'summary'; // 'summary', 'income', 'expenses'
 
     public string $typeFilter = '';
 
@@ -51,6 +52,14 @@ class FinanceIndex extends Component
     {
         $this->startDate = now()->startOfMonth()->toDateString();
         $this->endDate = now()->toDateString();
+
+        if (request()->routeIs('finances.income')) {
+            $this->mode = 'income';
+            $this->typeFilter = 'in';
+        } elseif (request()->routeIs('finances.expenses')) {
+            $this->mode = 'expenses';
+            $this->typeFilter = 'out';
+        }
     }
 
     public function updatingTypeFilter(): void
@@ -153,54 +162,228 @@ class FinanceIndex extends Component
         ]);
     }
 
-    public function render(TenantContext $tenantContext, FinanceService $financeService, ReportService $reportService)
+    public function render(TenantContext $tenantContext, FinanceService $financeService)
     {
         $store = $tenantContext->getStore();
-        $summary = $financeService->getFinancialSummary(
-            $store,
-            $this->startDate ?: null,
-            $this->endDate ?: null
-        );
+        $summary = $this->mode === 'summary'
+            ? $financeService->getFinancialSummary(
+                $store,
+                $this->startDate ?: null,
+                $this->endDate ?: null
+            )
+            : null;
 
         $query = CashTransaction::with('user');
 
-        if (! empty($this->typeFilter)) {
-            $query->where('type', $this->typeFilter);
+        $effectiveType = match ($this->mode) {
+            'income' => 'in',
+            'expenses' => 'out',
+            default => $this->typeFilter,
+        };
+
+        if (! empty($effectiveType)) {
+            $query->where('type', $effectiveType);
         }
 
         if (! empty($this->startDate)) {
-            $query->whereDate('created_at', '>=', $this->startDate);
+            $query->where('created_at', '>=', Carbon::parse($this->startDate)->startOfDay());
         }
 
         if (! empty($this->endDate)) {
-            $query->whereDate('created_at', '<=', $this->endDate);
+            $query->where('created_at', '<=', Carbon::parse($this->endDate)->endOfDay());
         }
 
-        $transactions = $query->latest()->paginate(20);
+        $transactions = (clone $query)->latest()->paginate(20);
         $expenseCategories = ExpenseCategory::orderBy('name')->get();
 
-        $serviceStats = $this->activeTab === 'overview'
-            ? $reportService->getServiceStats($store, $this->startDate ?: null, $this->endDate ?: null)
-            : null;
-        $techStats = $this->activeTab === 'technicians'
-            ? $reportService->getTechnicianStats($store, $this->startDate ?: null, $this->endDate ?: null)
-            : [];
-        $inventoryStats = $this->activeTab === 'inventory'
-            ? $reportService->getInventoryStats($store)
-            : null;
+        $chart = null;
+        $summaryChart = null;
+        if ($this->mode === 'summary') {
+            $summaryChartQuery = CashTransaction::query();
+            if (! empty($this->startDate)) {
+                $summaryChartQuery->where('created_at', '>=', Carbon::parse($this->startDate)->startOfDay());
+            }
+            if (! empty($this->endDate)) {
+                $summaryChartQuery->where('created_at', '<=', Carbon::parse($this->endDate)->endOfDay());
+            }
+            $summaryChart = $this->buildSummaryChartData($summaryChartQuery);
+        } elseif ($this->mode === 'income' || $this->mode === 'expenses') {
+            $chart = $this->buildDailyChartData(clone $query);
+        }
+
+        $pageTitle = match ($this->mode) {
+            'income' => 'Pemasukan Kas',
+            'expenses' => 'Pengeluaran Kas',
+            default => 'Ringkasan Kas',
+        };
 
         return view('livewire.finance.finance-index', [
+            'pageTitle' => $pageTitle,
             'summary' => $summary,
             'transactions' => $transactions,
             'expenseCategories' => $expenseCategories,
-            'serviceStats' => $serviceStats,
-            'techStats' => $techStats,
-            'inventoryStats' => $inventoryStats,
+            'chart' => $chart,
+            'summaryChart' => $summaryChart,
         ])->layoutData([
-            'title' => 'Keuangan & Laporan',
+            'title' => $pageTitle,
             'breadcrumbs' => [
-                ['label' => 'Keuangan & Laporan'],
+                ['label' => 'Keuangan'],
+                ['label' => $pageTitle],
             ],
         ]);
+    }
+
+    /**
+     * Build daily dual-series (income vs expense) chart data for Ringkasan Kas.
+     *
+     * @return array{points: list<array{date: string, label: string, full_date: string, income: float, expense: float, income_percent: float, expense_percent: float, count: int}>, max: float, total_income: float, total_expense: float}
+     */
+    protected function buildSummaryChartData($baseQuery): array
+    {
+        $dailyRows = $baseQuery
+            ->selectRaw("
+                DATE(created_at) as tx_date,
+                COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) as income_amount,
+                COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) as expense_amount,
+                COUNT(*) as tx_count
+            ")
+            ->groupBy('tx_date')
+            ->orderBy('tx_date')
+            ->get()
+            ->keyBy('tx_date');
+
+        $start = ! empty($this->startDate) ? Carbon::parse($this->startDate)->startOfDay() : now()->startOfMonth();
+        $end = ! empty($this->endDate) ? Carbon::parse($this->endDate)->startOfDay() : now()->startOfDay();
+
+        if ($start->gt($end)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $points = [];
+        $daySpan = $start->diffInDays($end) + 1;
+
+        if ($daySpan <= 45) {
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $key = $cursor->toDateString();
+                $row = $dailyRows->get($key);
+                $points[] = [
+                    'date' => $key,
+                    'label' => $cursor->format('d/m'),
+                    'full_date' => $cursor->translatedFormat('d M Y'),
+                    'income' => (float) ($row->income_amount ?? 0),
+                    'expense' => (float) ($row->expense_amount ?? 0),
+                    'income_percent' => 0.0,
+                    'expense_percent' => 0.0,
+                    'count' => (int) ($row->tx_count ?? 0),
+                ];
+                $cursor->addDay();
+            }
+        } else {
+            foreach ($dailyRows as $dateKey => $row) {
+                $date = Carbon::parse($dateKey);
+                $points[] = [
+                    'date' => $dateKey,
+                    'label' => $date->format('d/m'),
+                    'full_date' => $date->translatedFormat('d M Y'),
+                    'income' => (float) $row->income_amount,
+                    'expense' => (float) $row->expense_amount,
+                    'income_percent' => 0.0,
+                    'expense_percent' => 0.0,
+                    'count' => (int) $row->tx_count,
+                ];
+            }
+        }
+
+        $totalIncome = array_sum(array_column($points, 'income'));
+        $totalExpense = array_sum(array_column($points, 'expense'));
+        $max = 0.0;
+        foreach ($points as $p) {
+            $max = max($max, $p['income'], $p['expense']);
+        }
+
+        foreach ($points as &$point) {
+            $point['income_percent'] = $max > 0 ? round(($point['income'] / $max) * 100, 1) : 0.0;
+            $point['expense_percent'] = $max > 0 ? round(($point['expense'] / $max) * 100, 1) : 0.0;
+        }
+        unset($point);
+
+        return [
+            'points' => $points,
+            'max' => (float) $max,
+            'total_income' => (float) $totalIncome,
+            'total_expense' => (float) $totalExpense,
+        ];
+    }
+
+    /**
+     * Build daily trend chart data for income/expense pages.
+     *
+     * @return array{points: list<array{date: string, label: string, full_date: string, amount: float, count: int, percent: float}>, max: float, total: float, average: float}
+     */
+    protected function buildDailyChartData($baseQuery): array
+    {
+        $dailyRows = $baseQuery
+            ->selectRaw('DATE(created_at) as tx_date, SUM(amount) as total_amount, COUNT(*) as tx_count')
+            ->groupBy('tx_date')
+            ->orderBy('tx_date')
+            ->get()
+            ->keyBy('tx_date');
+
+        $start = ! empty($this->startDate) ? Carbon::parse($this->startDate)->startOfDay() : now()->startOfMonth();
+        $end = ! empty($this->endDate) ? Carbon::parse($this->endDate)->startOfDay() : now()->startOfDay();
+
+        if ($start->gt($end)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $points = [];
+        $daySpan = $start->diffInDays($end) + 1;
+
+        if ($daySpan <= 45) {
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $key = $cursor->toDateString();
+                $row = $dailyRows->get($key);
+                $points[] = [
+                    'date' => $key,
+                    'label' => $cursor->format('d/m'),
+                    'full_date' => $cursor->translatedFormat('d M Y'),
+                    'amount' => (float) ($row->total_amount ?? 0),
+                    'count' => (int) ($row->tx_count ?? 0),
+                    'percent' => 0.0,
+                ];
+                $cursor->addDay();
+            }
+        } else {
+            foreach ($dailyRows as $dateKey => $row) {
+                $date = Carbon::parse($dateKey);
+                $points[] = [
+                    'date' => $dateKey,
+                    'label' => $date->format('d/m'),
+                    'full_date' => $date->translatedFormat('d M Y'),
+                    'amount' => (float) $row->total_amount,
+                    'count' => (int) $row->tx_count,
+                    'percent' => 0.0,
+                ];
+            }
+        }
+
+        $total = array_sum(array_column($points, 'amount'));
+        $max = ! empty($points) ? max(array_column($points, 'amount')) : 0.0;
+
+        foreach ($points as &$point) {
+            $point['percent'] = $max > 0 ? round(($point['amount'] / $max) * 100, 1) : 0.0;
+        }
+        unset($point);
+
+        $average = count($points) > 0 ? ($total / count($points)) : 0.0;
+
+        return [
+            'points' => $points,
+            'max' => (float) $max,
+            'total' => (float) $total,
+            'average' => (float) $average,
+        ];
     }
 }
