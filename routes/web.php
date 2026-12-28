@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ResolveTenant;
+use App\Livewire\ActivityLog\ActivityLogIndex;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
@@ -122,5 +123,8 @@ Route::middleware('auth')->group(function () {
 
         // Technician Management (Owner only)
         Route::get('/technicians', TechnicianIndex::class)->middleware('role:owner')->name('technicians.index');
+
+        // Activity Logs (Owner only)
+        Route::get('/activity-logs', ActivityLogIndex::class)->middleware('role:owner')->name('activity-logs.index');
     });
 });

@@ -229,5 +229,35 @@ class ServiceOrder extends Model
             'to_status' => $newStatus,
             'notes' => $notes,
         ]);
+
+        if ($oldStatus !== $newStatus) {
+            $statusLabels = [
+                'received' => 'Menunggu Diagnosa',
+                'diagnosing' => 'Sedang Diagnosa',
+                'waiting_approval' => 'Tunggu Konfirmasi',
+                'in_progress' => 'Dalam Pengerjaan',
+                'waiting_parts' => 'Menunggu Sparepart',
+                'testing' => 'Pengujian (QC)',
+                'ready_for_pickup' => 'Siap Diambil',
+                'completed' => 'Selesai',
+                'picked_up' => 'Sudah Diambil',
+                'unrepairable' => 'Tidak Bisa Diperbaiki',
+                'cancelled' => 'Dibatalkan',
+                'pending' => 'Menunggu',
+            ];
+
+            $fromLabel = $statusLabels[$oldStatus] ?? ucwords(str_replace('_', ' ', (string) $oldStatus));
+            $toLabel = $statusLabels[$newStatus] ?? ucwords(str_replace('_', ' ', $newStatus));
+
+            Reminder::create([
+                'store_id' => $this->store_id,
+                'user_id' => $this->technician_id,
+                'type' => 'status_changed',
+                'title' => "Status Berubah: #{$this->order_number}",
+                'message' => "Status berubah dari {$fromLabel} ke {$toLabel}".($notes ? " — {$notes}" : '.'),
+                'reference_type' => 'service_order',
+                'reference_id' => $this->id,
+            ]);
+        }
     }
 }

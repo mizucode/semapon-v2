@@ -19,6 +19,7 @@ $sizeClasses = [
 
 $variantClasses = [
     'primary' => 'bg-primary-600 hover:bg-primary-700 text-white shadow-xs focus:ring-2 focus:ring-primary-500/30',
+    'success' => 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs focus:ring-2 focus:ring-emerald-500/30',
     'secondary' => 'bg-slate-100 hover:bg-slate-200 text-slate-700 focus:ring-2 focus:ring-slate-300',
     'danger' => 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs focus:ring-2 focus:ring-rose-500/30',
     'outline' => 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 shadow-2xs focus:ring-2 focus:ring-slate-200',

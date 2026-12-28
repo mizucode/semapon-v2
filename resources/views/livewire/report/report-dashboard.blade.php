@@ -1,50 +1,86 @@
 <div class="space-y-6 mb-8">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{{ $pageTitle }}</h1>
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-            <x-button
-                type="button"
-                variant="primary"
-                icon="download"
-                wire:click="exportExcel"
-                loading="exportExcel"
-            >
-                Export Excel
-            </x-button>
-            <x-button
-                type="button"
-                variant="outline"
-                icon="file-spreadsheet"
-                wire:click="exportOrders"
-                loading="exportOrders"
-            >
-                Export CSV Servis
-            </x-button>
-        </div>
+    <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{{ $pageTitle }}</h1>
     </div>
 
-    <!-- Date Range Bar -->
-    @if ($activeTab !== 'inventory')
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <div class="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
-                <span class="text-xs font-medium text-slate-500 shrink-0">Periode:</span>
-                <input
-                    type="date"
-                    wire:model.live="startDate"
-                    class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+    <!-- Action & Date Range Bar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <x-button
+                    type="button"
+                    variant="success"
+                    icon="download"
+                    wire:click="exportExcel"
+                    loading="exportExcel"
                 >
-                <span class="text-xs text-slate-400 shrink-0">s/d</span>
-                <input
-                    type="date"
-                    wire:model.live="endDate"
-                    class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                    Export Excel
+                </x-button>
+                <x-button
+                    type="button"
+                    variant="primary"
+                    icon="file-spreadsheet"
+                    wire:click="exportOrders"
+                    loading="exportOrders"
                 >
+                    Export CSV
+                </x-button>
             </div>
+
+            @if ($activeTab !== 'inventory')
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <span wire:loading wire:target="startDate,endDate,technicianStatus,orderStatus" class="text-primary-600 shrink-0">
+                        <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    </span>
+                    @if ($activeTab === 'overview')
+                        <select
+                            wire:model.live="orderStatus"
+                            aria-label="Filter status servis"
+                            class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                        >
+                            <option value="">Semua Status</option>
+                            <option value="received">Menunggu Diagnosa</option>
+                            <option value="diagnosing">Sedang Diagnosa</option>
+                            <option value="waiting_approval">Tunggu Konfirmasi</option>
+                            <option value="in_progress">Dalam Pengerjaan</option>
+                            <option value="waiting_parts">Menunggu Sparepart</option>
+                            <option value="testing">Pengujian (QC)</option>
+                            <option value="ready_for_pickup">Siap Diambil</option>
+                            <option value="completed">Selesai</option>
+                            <option value="picked_up">Sudah Diambil</option>
+                            <option value="unrepairable">Tidak Bisa Diperbaiki</option>
+                            <option value="cancelled">Dibatalkan</option>
+                            <option value="pending">Menunggu</option>
+                        </select>
+                    @endif
+                    @if ($activeTab === 'technicians')
+                        <select
+                            wire:model.live="technicianStatus"
+                            aria-label="Filter status karyawan"
+                            class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                        >
+                            <option value="all">Semua Karyawan</option>
+                            <option value="active">Karyawan Aktif</option>
+                            <option value="inactive">Tidak Aktif</option>
+                        </select>
+                    @endif
+                    <span class="text-xs font-medium text-slate-500 shrink-0">Periode:</span>
+                    <input
+                        type="date"
+                        wire:model.live="startDate"
+                        class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                    >
+                    <span class="text-xs text-slate-400 shrink-0">s/d</span>
+                    <input
+                        type="date"
+                        wire:model.live="endDate"
+                        class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                    >
+                </div>
+            @endif
         </div>
-    @endif
+    </div>
 
     <!-- Tab 1: OVERVIEW SERVIS -->
     @if ($activeTab === 'overview' && $serviceStats)
@@ -215,6 +251,7 @@
                         <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
                             <tr>
                                 <th class="py-3 px-5">Nama Teknisi</th>
+                                <th class="py-3 px-5">Status</th>
                                 <th class="py-3 px-5">Spesialisasi</th>
                                 <th class="py-3 px-5 text-center">Ditugaskan</th>
                                 <th class="py-3 px-5 text-center">Selesai</th>
@@ -226,6 +263,13 @@
                             @foreach ($techStats as $ts)
                                 <tr class="hover:bg-slate-50/70 transition-colors">
                                     <td class="py-3.5 px-5 font-semibold text-slate-900">{{ $ts['name'] }}</td>
+                                    <td class="py-3.5 px-5">
+                                        @if ($ts['is_active'] ?? true)
+                                            <x-badge variant="success">Aktif</x-badge>
+                                        @else
+                                            <x-badge variant="secondary">Tidak Aktif</x-badge>
+                                        @endif
+                                    </td>
                                     <td class="py-3.5 px-5 capitalize font-normal text-slate-600">{{ $ts['specialization'] }}</td>
                                     <td class="py-3.5 px-5 text-center font-normal text-slate-600">{{ $ts['total_assigned'] }}</td>
                                     <td class="py-3.5 px-5 text-center font-semibold text-emerald-600">{{ $ts['completed'] }}</td>

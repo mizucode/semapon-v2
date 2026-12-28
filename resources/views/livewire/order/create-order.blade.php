@@ -43,9 +43,9 @@
             <div x-show="mode === 'existing'" x-cloak>
                 @if($customer_id)
                     <!-- Selected Customer Summary Card -->
-                    <div class="p-4 bg-slate-50/70 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="p-4 bg-slate-50/70 rounded-lg border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center font-bold text-sm shrink-0 border border-primary-100">
+                            <div class="w-10 h-10 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center font-bold text-sm shrink-0 border border-primary-100">
                                 <i data-lucide="user-check" class="w-5 h-5"></i>
                             </div>
                             <div>
@@ -66,7 +66,7 @@
                             type="button"
                             @click="mode = 'new'"
                             wire:click="switchToNewCustomer"
-                            class="inline-flex items-center px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors shadow-2xs self-end sm:self-center cursor-pointer"
+                            class="inline-flex items-center px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors shadow-2xs self-end sm:self-center cursor-pointer"
                         >
                             Ganti Pelanggan
                         </button>
@@ -82,13 +82,13 @@
                                 wire:model.live.debounce.300ms="customer_search"
                                 type="text"
                                 placeholder="Ketik nomor WhatsApp / HP (contoh: 0812...) atau nama pelanggan..."
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                         </div>
 
                         <!-- Live Search Results -->
                         @if($matchingCustomers->isNotEmpty())
-                            <div class="bg-white rounded-2xl border border-slate-200 shadow-lg divide-y divide-slate-100 overflow-hidden">
+                            <div class="bg-white rounded-lg border border-slate-200 shadow-lg divide-y divide-slate-100 overflow-hidden">
                                 @foreach($matchingCustomers as $match)
                                     <button
                                         type="button"
@@ -106,7 +106,7 @@
                                 @endforeach
                             </div>
                         @elseif(strlen(trim($customer_search)) >= 2)
-                            <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 flex items-center justify-between">
+                            <div class="p-3 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-800 flex items-center justify-between">
                                 <span>Nomor / nama <strong>"{{ $customer_search }}"</strong> tidak ditemukan.</span>
                                 <button
                                     type="button"
@@ -125,7 +125,7 @@
             <!-- Mode 2: Form Input Pelanggan Baru -->
             <div x-show="mode === 'new'" x-cloak class="space-y-4">
                 @if($duplicateCustomer)
-                    <div class="p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between text-xs text-blue-900">
+                    <div class="p-3.5 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between text-xs text-blue-900">
                         <div>
                             <span class="font-semibold">No. HP {{ $customer_phone }}</span> sudah terdaftar atas nama <strong>{{ $duplicateCustomer->name }}</strong>.
                         </div>
@@ -150,7 +150,7 @@
                             id="c_name"
                             :required="mode === 'new'"
                             placeholder="Contoh: Bpk. Anton"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                         @error('customer_name') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
@@ -211,7 +211,7 @@
                                     }
                                     $wire.customer_phone = val;
                                 "
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             >
                             @error('customer_phone') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
@@ -227,7 +227,7 @@
                                 rows="2"
                                 :required="mode === 'new'"
                                 placeholder="Contoh: Jl. Diponegoro No. 15, RT 03/RW 02..."
-                                class="block w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                                class="block w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             ></textarea>
                             @error('customer_address') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
@@ -241,10 +241,13 @@
                 class="space-y-5 sm:space-y-6"
                 x-data="{
                     open: false,
+                    activeIndex: -1,
                     search: $wire.entangle('device_catalog_search'),
                     selectedCatalogId: $wire.entangle('selected_catalog_id'),
                     suggestedColors: $wire.entangle('suggested_colors'),
                     suggestedVariants: $wire.entangle('suggested_variants'),
+                    deviceColor: $wire.entangle('device_color'),
+                    deviceVariant: $wire.entangle('device_variant'),
                     catalogs: {{ \Illuminate\Support\Js::from($allCatalogDevices) }},
                     get results() {
                         if (!this.search || this.search.trim().length < 2) return [];
@@ -258,6 +261,7 @@
                     },
                     select(item) {
                         this.open = false;
+                        this.activeIndex = -1;
                         this.search = item.brand + ' ' + item.model_name;
                         this.selectedCatalogId = item.id;
                         this.suggestedColors = item.default_colors || [];
@@ -300,6 +304,7 @@
                     },
                     clear() {
                         this.open = false;
+                        this.activeIndex = -1;
                         this.search = '';
                         this.selectedCatalogId = null;
                         this.suggestedColors = [];
@@ -311,29 +316,44 @@
                 <!-- Search & Autocomplete dari Katalog Smartphone -->
                 <div
                     class="relative"
-                    @click.outside="open = false"
+                    @click.outside="open = false; activeIndex = -1"
                 >
                     <label class="block text-sm font-semibold text-slate-800 mb-2">
                         Pencarian Cepat Katalog HP
                     </label>
 
                     <div class="relative">
-                        <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                         <input
                             x-model="search"
                             @focus="open = true"
-                            @input="open = true"
-                            @keydown.escape="open = false"
+                            @input="open = true; activeIndex = -1"
+                            @keydown.arrow-down.prevent="if (results.length) { open = true; activeIndex = (activeIndex + 1) % results.length }"
+                            @keydown.arrow-up.prevent="if (results.length) { open = true; activeIndex = activeIndex <= 0 ? results.length - 1 : activeIndex - 1 }"
+                            @keydown.enter.prevent="if (open && activeIndex >= 0 && results[activeIndex]) { select(results[activeIndex]) }"
+                            @keydown.escape="open = false; activeIndex = -1"
                             type="text"
                             placeholder="Ketik model atau merek... contoh: iPhone 13, Redmi Note 12, Galaxy A54"
-                            class="block w-full pl-11 pr-28 py-3 text-sm rounded-xl border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full pl-10 pr-36 py-3 text-sm rounded-lg border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        <div
-                            x-show="selectedCatalogId"
-                            x-cloak
-                            class="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full text-xs font-semibold"
-                        >
-                            <i data-lucide="check" class="w-3.5 h-3.5"></i> Terhubung
+                        <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                            <span
+                                x-show="selectedCatalogId"
+                                x-cloak
+                                class="inline-flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full text-xs font-semibold"
+                            >
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Terhubung
+                            </span>
+                            <button
+                                type="button"
+                                x-show="search && search.length > 0"
+                                x-cloak
+                                @click="clear()"
+                                title="Hapus pencarian"
+                                class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                            >
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                            </button>
                         </div>
                     </div>
 
@@ -341,32 +361,40 @@
                     <div
                         x-show="open && search && search.trim().length >= 2"
                         x-cloak
-                        class="absolute z-30 mt-1.5 w-full bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden divide-y divide-slate-100 max-h-64 overflow-y-auto"
+                        class="absolute z-30 mt-1.5 w-full bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden"
                     >
-                        <template x-for="item in results" :key="item.id">
-                            <button
-                                type="button"
-                                @click="select(item)"
-                                class="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition flex items-center justify-between group cursor-pointer"
-                            >
-                                <div>
-                                    <div class="text-sm font-semibold text-slate-800 group-hover:text-primary-600 flex items-center gap-2">
-                                        <span class="text-2xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded" x-text="item.brand"></span>
-                                        <span x-text="item.model_name"></span>
-                                        <span x-show="item.is_verified" class="inline-flex items-center text-blue-500">
-                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>
-                                        </span>
+                        <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                            <template x-for="(item, idx) in results" :key="item.id">
+                                <button
+                                    type="button"
+                                    @click="select(item)"
+                                    @mouseenter="activeIndex = idx"
+                                    class="w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 group cursor-pointer"
+                                    :class="activeIndex === idx ? 'bg-primary-50/70' : 'hover:bg-slate-50'"
+                                >
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-semibold text-slate-800 group-hover:text-primary-600 flex items-center gap-2">
+                                            <span class="text-2xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded shrink-0" x-text="item.brand"></span>
+                                            <span class="truncate" x-text="item.model_name"></span>
+                                        </div>
                                     </div>
-                                    <div class="text-2xs text-slate-400 mt-0.5" x-text="item.specs_summary || (item.chipset ? 'Chipset: ' + item.chipset : 'Referensi Default')"></div>
-                                </div>
-                                <span class="text-xs text-primary-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                                    Pilih <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                                </span>
-                            </button>
-                        </template>
+                                    <span
+                                        class="text-xs text-primary-600 font-medium transition-opacity flex items-center gap-1 shrink-0"
+                                        :class="activeIndex === idx ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
+                                    >
+                                        Pilih <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                    </span>
+                                </button>
+                            </template>
 
-                        <div x-show="results.length === 0" class="px-4 py-3 text-xs text-slate-500 text-center">
-                            Tidak ada di katalog referensi. Silakan isi form di bawah secara manual.
+                            <div x-show="results.length === 0" class="px-4 py-3 text-xs text-slate-500 text-center">
+                                Tidak ada di katalog referensi. Silakan isi form di bawah secara manual.
+                            </div>
+                        </div>
+
+                        <div x-show="results.length > 0" class="px-4 py-1.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-3xs text-slate-400">
+                            <span x-text="'Menampilkan ' + results.length + ' hasil'"></span>
+                            <span class="hidden sm:inline">Gunakan ↑ ↓ dan Enter untuk memilih</span>
                         </div>
                     </div>
 
@@ -388,7 +416,7 @@
                             id="d_brand"
                             required
                             placeholder="Apple, Samsung, Xiaomi, dll."
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                         @error('device_brand') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
@@ -400,7 +428,7 @@
                             id="d_model"
                             required
                             placeholder="iPhone 13, Galaxy A54, dll."
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                         @error('device_model') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
@@ -413,7 +441,7 @@
                             type="text"
                             id="d_imei"
                             placeholder="15 Digit IMEI unit..."
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                         @error('device_imei') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
@@ -426,7 +454,7 @@
                             type="text"
                             id="passcode"
                             placeholder="Contoh: PIN 1234 atau Pola Gambar L"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                     </div>
 
@@ -437,7 +465,7 @@
                             type="text"
                             id="d_color"
                             placeholder="Hitam, Biru, dll."
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                         <div x-show="suggestedColors && suggestedColors.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="text-3xs text-slate-400 font-medium">Saran:</span>
@@ -445,7 +473,8 @@
                                 <button
                                     type="button"
                                     @click="pickColor(c)"
-                                    class="text-2xs px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700 transition cursor-pointer"
+                                    class="text-2xs px-2 py-0.5 rounded-md border transition cursor-pointer"
+                                    :class="deviceColor === c ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
                                     x-text="c"
                                 ></button>
                             </template>
@@ -458,7 +487,7 @@
                             type="text"
                             id="d_variant"
                             placeholder="Contoh: 12/512, 8/256, dll."
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                         <div x-show="suggestedVariants && suggestedVariants.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="text-3xs text-slate-400 font-medium">Saran:</span>
@@ -466,7 +495,8 @@
                                 <button
                                     type="button"
                                     @click="pickVariant(v)"
-                                    class="text-2xs px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700 transition cursor-pointer"
+                                    class="text-2xs px-2 py-0.5 rounded-md border transition cursor-pointer"
+                                    :class="deviceVariant === v ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
                                     x-text="v"
                                 ></button>
                             </template>
@@ -476,14 +506,14 @@
                     <!-- Spesifikasi Lainnya (Textarea) -->
                     <div class="sm:col-span-2">
                         <label for="device_specs" class="block text-sm font-semibold text-slate-800 mb-2">
-                            Spesifikasi Lainnya (Opsional)
+                            Spesifikasi Lainnya
                         </label>
                         <textarea
                             wire:model="device_specs"
                             id="device_specs"
                             rows="2"
                             placeholder="RAM, Storage, Chipset, atau detail spesifikasi perangkat lainnya..."
-                            class="block w-full rounded-xl border border-slate-200 p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            class="block w-full rounded-lg border border-slate-200 p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                         ></textarea>
                         @error('device_specs') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
@@ -502,7 +532,7 @@
                         rows="3"
                         required
                         placeholder="Contoh: Layar sentuh blank hitam setelah jatuh, dicas hanya getar..."
-                        class="block w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                        class="block w-full rounded-lg border border-slate-200 p-4 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                     ></textarea>
                     @error('complaints') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
@@ -514,14 +544,14 @@
                         type="text"
                         id="accessories"
                         placeholder="Unit HP Saja, Batangan + Dus, Charger Ori, Case, SIM Card..."
-                        class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                        class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                     >
                 </div>
             </div>
         </x-card>
 
         <!-- Checklist Kondisi Fisik Saat Masuk -->
-        <x-card title="Checklist Kondisi Fisik Awal" subtitle="Catatan kondisi sebelum unit dikerjakan untuk perlindungan konter dan transparansi">
+        <x-card title="Checklist Kondisi Fisik Awal">
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5 sm:gap-y-6">
                 <div>
                     <label class="block text-sm font-semibold text-slate-800 mb-2">Kaca Layar</label>
@@ -707,8 +737,7 @@
 
                 <div class="flex items-center justify-between mb-3">
                     <div>
-                        <label class="block text-sm font-semibold text-slate-800">Foto Kondisi Fisik Unit (Opsional)</label>
-                        <p class="text-xs text-slate-400 mt-0.5">Dokumentasi fisik perangkat saat diterima.</p>
+                        <label class="block text-sm font-semibold text-slate-800">Foto Kondisi Fisik Unit</label>
                     </div>
 
                     @if(count($device_photos) > 0)
@@ -732,7 +761,7 @@
                                 $previewUrl = null;
                             }
                         @endphp
-                        <div wire:key="device-photo-{{ $index }}-{{ is_object($photo) && method_exists($photo, 'getFilename') ? $photo->getFilename() : $index }}" class="relative group/thumb rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[110px] flex items-center justify-center">
+                        <div wire:key="device-photo-{{ $index }}-{{ is_object($photo) && method_exists($photo, 'getFilename') ? $photo->getFilename() : $index }}" class="relative group/thumb rounded-lg overflow-hidden border border-slate-200 bg-slate-100 min-h-[110px] flex items-center justify-center">
                             @if($previewUrl)
                                 <img src="{{ $previewUrl }}" alt="Kondisi HP" class="w-full h-[110px] object-cover">
                             @else
@@ -760,9 +789,9 @@
                     <button
                         type="button"
                         @click="$refs.cameraInput.click()"
-                        class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-200 hover:border-primary-500 hover:bg-primary-50/40 transition-all cursor-pointer group bg-slate-50/50 min-h-[110px]"
+                        class="flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-slate-200 hover:border-primary-500 hover:bg-primary-50/40 transition-all cursor-pointer group bg-slate-50/50 min-h-[110px]"
                     >
-                        <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
+                        <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
                             <i data-lucide="camera" class="w-5 h-5 text-slate-500 group-hover:text-primary-600 transition-colors"></i>
                         </div>
                         <span class="mt-2 text-xs font-medium text-slate-700 group-hover:text-primary-700">Foto</span>
@@ -772,9 +801,9 @@
                     <button
                         type="button"
                         @click="$refs.galleryInput.click()"
-                        class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-200 hover:border-primary-500 hover:bg-primary-50/40 transition-all cursor-pointer group bg-slate-50/50 min-h-[110px]"
+                        class="flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-slate-200 hover:border-primary-500 hover:bg-primary-50/40 transition-all cursor-pointer group bg-slate-50/50 min-h-[110px]"
                     >
-                        <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
+                        <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
                             <i data-lucide="upload" class="w-5 h-5 text-slate-500 group-hover:text-primary-600 transition-colors"></i>
                         </div>
                         <span class="mt-2 text-xs font-medium text-slate-700 group-hover:text-primary-700">Galeri</span>
@@ -822,7 +851,7 @@
                             label="Tentukan Nanti"
                         />
                     </div>
-                    <div x-show="undeterminedCost" x-cloak class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex items-center justify-between transition-all">
+                    <div x-show="undeterminedCost" x-cloak class="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex items-center justify-between transition-all">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
                                 <i data-lucide="help-circle" class="w-4 h-4"></i>
@@ -843,7 +872,7 @@
                             oninput="window.formatRupiahInput(this)"
                             onpaste="setTimeout(() => window.formatRupiahInput(this), 0)"
                             onkeydown="if(!/[0-9]/.test(event.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End','Enter','.'].includes(event.key) && !event.ctrlKey && !event.metaKey){ event.preventDefault(); }"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                     </div>
                 </div>
@@ -856,7 +885,7 @@
                             label="Tentukan Nanti"
                         />
                     </div>
-                    <div x-show="undeterminedCompletion" x-cloak class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex items-center justify-between transition-all">
+                    <div x-show="undeterminedCompletion" x-cloak class="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex items-center justify-between transition-all">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
                                 <i data-lucide="clock" class="w-4 h-4"></i>
@@ -872,7 +901,7 @@
                             wire:model="estimated_completion_at"
                             type="datetime-local"
                             id="estimated_completion_at"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
                     </div>
                 </div>
@@ -889,7 +918,7 @@
                         oninput="window.formatRupiahInput(this)"
                         onpaste="setTimeout(() => window.formatRupiahInput(this), 0)"
                         onkeydown="if(!/[0-9]/.test(event.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End','Enter','.'].includes(event.key) && !event.ctrlKey && !event.metaKey){ event.preventDefault(); }"
-                        class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                        class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                     >
                     <span class="block mt-1.5 text-2xs text-slate-400">Isi 0 jika tidak ada pembayaran di awal</span>
                 </div>

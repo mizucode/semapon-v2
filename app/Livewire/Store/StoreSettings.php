@@ -4,7 +4,11 @@ namespace App\Livewire\Store;
 
 use App\Services\TenantContext;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -12,6 +16,11 @@ use Livewire\WithFileUploads;
 class StoreSettings extends Component
 {
     use WithFileUploads;
+
+    public const DEFAULT_WHATSAPP_TEMPLATE = "Halo *{nama_pelanggan}*, berikut update perbaikan perangkat Anda *{perangkat}* dengan nomor order *{no_order}*.\nStatus saat ini: *{status}*.\n\nPantau progres perbaikan secara live di:\n{link_tracking}\n\nTerima kasih telah mempercayakan servis kepada *{nama_toko}*.";
+
+    #[Url(as: 'section')]
+    public string $activeSection = 'profile';
 
     public string $name = '';
 
@@ -25,6 +34,7 @@ class StoreSettings extends Component
 
     public string $receipt_footer = '';
 
+    #[Locked]
     public string $store_code = '';
 
     public int $default_warranty_days = 30;
@@ -32,6 +42,12 @@ class StoreSettings extends Component
     public string $warranty_terms = '';
 
     public int $thermal_paper_width = 58;
+
+    public string $receipt_theme_color = '#0f172a';
+
+    public string $whatsapp_template = '';
+
+    public bool $showLogoModal = false;
 
     public $logo;
 
@@ -54,28 +70,151 @@ class StoreSettings extends Component
             $this->default_warranty_days = (int) $store->getSetting('default_warranty_days', 30);
             $this->warranty_terms = (string) $store->getSetting('warranty_terms', "1. Garansi berlaku sejak tanggal pengambilan unit sesuai masa yang tertera pada nota.\n2. Garansi hanya mencakup sparepart dan jenis perbaikan yang sama.\n3. Segel garansi toko wajib dalam keadaan utuh (tidak rusak, robek, atau pernah dibongkar).\n4. Garansi tidak berlaku jika terjadi kelalaian pemakaian (terkena air/cairan, jatuh, pecah, terbakar, atau korsleting).\n5. Wajib membawa nota servis fisik atau menunjukkan bukti tracking resmi saat klaim garansi.");
             $this->thermal_paper_width = (int) $store->getSetting('thermal_paper_width', 58);
+            $this->receipt_theme_color = (string) $store->getSetting('receipt_theme_color', '#0f172a');
+            $this->whatsapp_template = (string) $store->getSetting('whatsapp_template', self::DEFAULT_WHATSAPP_TEMPLATE);
         }
+    }
+
+    public function updatedLogo(TenantContext $tenantContext): void
+    {
+        $this->validate([
+            'logo' => ['required', 'image', 'max:2048'],
+        ]);
+
+        $store = $tenantContext->getStore();
+        if (! $store || ! $this->logo) {
+            return;
+        }
+
+        if ($store->logo_path) {
+            Storage::disk('public')->delete($store->logo_path);
+        }
+
+        $logoPath = $this->logo->store("stores/{$store->id}", 'public');
+        $store->logo_path = $logoPath;
+        $store->save();
+
+        $this->current_logo_path = $logoPath;
+        $this->logo = null;
+        $this->showLogoModal = false;
+
+        $this->dispatch('toast', [
+            'type' => 'success',
+            'title' => 'Logo Toko Diperbarui',
+            'message' => 'Logo toko berhasil diunggah.',
+        ]);
+    }
+
+    public function saveCroppedLogo(string $dataUrl, TenantContext $tenantContext): void
+    {
+        $store = $tenantContext->getStore();
+        if (! $store) {
+            return;
+        }
+
+        if (! preg_match('/^data:image\/(png|jpeg|webp);base64,(.+)$/', $dataUrl, $matches)) {
+            $this->addError('logo', 'Format gambar logo tidak valid.');
+
+            return;
+        }
+
+        $binary = base64_decode($matches[2], true);
+        if ($binary === false || strlen($binary) > 2 * 1024 * 1024) {
+            $this->addError('logo', 'Ukuran gambar logo maksimal 2MB.');
+
+            return;
+        }
+
+        $imageInfo = @getimagesizefromstring($binary);
+        if ($imageInfo === false || $imageInfo[0] <= 0 || $imageInfo[0] !== $imageInfo[1]) {
+            $this->addError('logo', 'Logo wajib berukuran rasio 1:1 (persegi).');
+
+            return;
+        }
+
+        $ext = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
+        $logoPath = "stores/{$store->id}/logo_".Str::ulid().".{$ext}";
+
+        if ($store->logo_path) {
+            Storage::disk('public')->delete($store->logo_path);
+        }
+
+        Storage::disk('public')->put($logoPath, $binary);
+
+        $store->logo_path = $logoPath;
+        $store->save();
+
+        $this->current_logo_path = $logoPath;
+        $this->logo = null;
+        $this->showLogoModal = false;
+        $this->resetErrorBag('logo');
+
+        $this->dispatch('toast', [
+            'type' => 'success',
+            'title' => 'Logo Toko Diperbarui',
+            'message' => 'Logo 1:1 toko berhasil disimpan.',
+        ]);
+    }
+
+    public function removeLogo(TenantContext $tenantContext): void
+    {
+        $store = $tenantContext->getStore();
+        if (! $store) {
+            return;
+        }
+
+        if ($store->logo_path) {
+            Storage::disk('public')->delete($store->logo_path);
+        }
+
+        $store->logo_path = null;
+        $store->save();
+
+        $this->current_logo_path = null;
+        $this->logo = null;
+        $this->showLogoModal = false;
+
+        $this->dispatch('toast', [
+            'type' => 'success',
+            'title' => 'Logo Toko Dihapus',
+            'message' => 'Logo toko berhasil dihapus.',
+        ]);
     }
 
     public function updateStore(TenantContext $tenantContext): void
     {
         $store = $tenantContext->getStore();
 
-        $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'store_code' => ['required', 'string', 'min:2', 'max:8', 'regex:/^[A-Za-z0-9]+$/'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'receipt_header' => ['nullable', 'string', 'max:255'],
-            'receipt_footer' => ['nullable', 'string', 'max:500'],
-            'default_warranty_days' => ['required', 'integer', 'min:0', 'max:365'],
-            'warranty_terms' => ['nullable', 'string', 'max:2000'],
-            'thermal_paper_width' => ['required', 'in:58,80'],
-            'logo' => ['nullable', 'image', 'max:2048'], // 2MB Max
-        ], [
-            'store_code.regex' => 'Kode toko hanya boleh berisi huruf dan angka tanpa spasi atau simbol.',
-        ]);
+        try {
+            $validated = $this->validate([
+                'name' => ['required', 'string', 'max:255'],
+                'phone' => ['nullable', 'string', 'max:20'],
+                'email' => ['nullable', 'email', 'max:255'],
+                'address' => ['nullable', 'string', 'max:500'],
+                'receipt_header' => ['nullable', 'string', 'max:255'],
+                'receipt_footer' => ['nullable', 'string', 'max:500'],
+                'default_warranty_days' => ['required', 'integer', 'min:0', 'max:365'],
+                'warranty_terms' => ['nullable', 'string', 'max:2000'],
+                'thermal_paper_width' => ['required', 'in:58,80'],
+                'receipt_theme_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+                'whatsapp_template' => ['nullable', 'string', 'max:2000'],
+                'logo' => ['nullable', 'image', 'max:2048'], // 2MB Max
+            ]);
+        } catch (ValidationException $e) {
+            $errorKeys = array_keys($e->errors());
+
+            if (array_intersect($errorKeys, ['name', 'phone', 'email', 'address', 'logo'])) {
+                $this->activeSection = 'profile';
+            } elseif (array_intersect($errorKeys, ['default_warranty_days', 'warranty_terms'])) {
+                $this->activeSection = 'warranty';
+            } elseif (array_intersect($errorKeys, ['receipt_header', 'receipt_footer', 'thermal_paper_width', 'receipt_theme_color'])) {
+                $this->activeSection = 'receipt';
+            } elseif (in_array('whatsapp_template', $errorKeys, true)) {
+                $this->activeSection = 'whatsapp';
+            }
+
+            throw $e;
+        }
 
         if ($this->logo) {
             // Tenant isolated storage directory: stores/{store_id}/logo.ext
@@ -90,12 +229,13 @@ class StoreSettings extends Component
         $store->address = $validated['address'];
 
         $store->settings = array_merge($store->settings ?? [], [
-            'store_code' => strtoupper($validated['store_code']),
             'receipt_header' => $validated['receipt_header'],
             'receipt_footer' => $validated['receipt_footer'],
             'default_warranty_days' => (int) $validated['default_warranty_days'],
             'warranty_terms' => $validated['warranty_terms'] ?? '',
             'thermal_paper_width' => (int) $validated['thermal_paper_width'],
+            'receipt_theme_color' => $validated['receipt_theme_color'] ?: '#0f172a',
+            'whatsapp_template' => trim((string) ($validated['whatsapp_template'] ?? '')) ?: self::DEFAULT_WHATSAPP_TEMPLATE,
         ]);
 
         $store->save();
@@ -110,6 +250,11 @@ class StoreSettings extends Component
     public function loadDefaultWarrantyTerms(): void
     {
         $this->warranty_terms = "1. Garansi berlaku sejak tanggal pengambilan unit sesuai masa yang tertera pada nota.\n2. Garansi hanya mencakup sparepart dan jenis perbaikan yang sama.\n3. Segel garansi toko wajib dalam keadaan utuh (tidak rusak, robek, atau pernah dibongkar).\n4. Garansi tidak berlaku jika terjadi kelalaian pemakaian (terkena air/cairan, jatuh, pecah, terbakar, atau korsleting).\n5. Wajib membawa nota servis fisik atau menunjukkan bukti tracking resmi saat klaim garansi.";
+    }
+
+    public function loadDefaultWhatsappTemplate(): void
+    {
+        $this->whatsapp_template = self::DEFAULT_WHATSAPP_TEMPLATE;
     }
 
     public function render(TenantContext $tenantContext)

@@ -270,3 +270,214 @@ test('report dashboard renders service trend chart and financial breakdown', fun
         ->assertSee('Biaya Operasional')
         ->assertDontSee('Hutang Supplier');
 });
+
+test('report dashboard date filter filters service stats, popular services, and handles inverted dates', function () {
+    $customer = Customer::create([
+        'store_id' => $this->store->id,
+        'name' => 'Pelanggan Filter',
+        'phone' => '081234560000',
+    ]);
+    $device = CustomerDevice::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $customer->id,
+        'device_type' => 'smartphone',
+        'brand' => 'Samsung',
+        'model' => 'A54',
+    ]);
+
+    $oldOrder = ServiceOrder::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $customer->id,
+        'customer_device_id' => $device->id,
+        'order_number' => 'ORD-OLD-001',
+        'status' => 'completed',
+        'complaints' => 'Baterai kembung',
+        'total_cost' => 150000,
+        'paid_amount' => 150000,
+        'created_by' => $this->owner->id,
+    ]);
+    $oldOrder->forceFill(['created_at' => now()->subMonths(2)])->save();
+    $oldOrder->items()->create([
+        'store_id' => $this->store->id,
+        'name' => 'Ganti Baterai Lama',
+        'price' => 150000,
+    ]);
+
+    $recentOrder = ServiceOrder::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $customer->id,
+        'customer_device_id' => $device->id,
+        'order_number' => 'ORD-NEW-001',
+        'status' => 'completed',
+        'complaints' => 'LCD pecah',
+        'total_cost' => 450000,
+        'paid_amount' => 450000,
+        'created_by' => $this->owner->id,
+    ]);
+    $recentOrder->items()->create([
+        'store_id' => $this->store->id,
+        'name' => 'Ganti LCD Baru',
+        'price' => 450000,
+    ]);
+
+    $oldDate = now()->subMonths(2)->toDateString();
+    $today = now()->toDateString();
+
+    Livewire::actingAs($this->owner)
+        ->test(ReportDashboard::class)
+        ->set('startDate', $today)
+        ->set('endDate', $today)
+        ->assertSee('Rp 450.000')
+        ->assertSee('Ganti LCD Baru')
+        ->assertDontSee('Ganti Baterai Lama')
+        ->set('startDate', $oldDate)
+        ->set('endDate', $oldDate)
+        ->assertSee('Rp 150.000')
+        ->assertSee('Ganti Baterai Lama')
+        ->assertDontSee('Ganti LCD Baru')
+        ->set('startDate', $today)
+        ->set('endDate', $oldDate)
+        ->assertSee('Rp 600.000')
+        ->assertSee('Ganti LCD Baru')
+        ->assertSee('Ganti Baterai Lama');
+});
+
+test('technician report filters active and inactive staff', function () {
+    $activeTech = User::factory()->create(['name' => 'Teknisi Aktif']);
+    $activeMembership = StoreMembership::create([
+        'store_id' => $this->store->id,
+        'user_id' => $activeTech->id,
+        'role' => 'technician',
+        'status' => 'active',
+    ]);
+    TechnicianProfile::create([
+        'store_id' => $this->store->id,
+        'user_id' => $activeTech->id,
+        'membership_id' => $activeMembership->id,
+        'specialization' => 'hardware',
+        'commission_type' => 'salary',
+        'commission_rate' => 0,
+    ]);
+
+    $inactiveTech = User::factory()->create(['name' => 'Teknisi Resign']);
+    $inactiveMembership = StoreMembership::create([
+        'store_id' => $this->store->id,
+        'user_id' => $inactiveTech->id,
+        'role' => 'technician',
+        'status' => 'inactive',
+    ]);
+    TechnicianProfile::create([
+        'store_id' => $this->store->id,
+        'user_id' => $inactiveTech->id,
+        'membership_id' => $inactiveMembership->id,
+        'specialization' => 'software',
+        'commission_type' => 'percentage',
+        'commission_rate' => 25,
+    ]);
+
+    Livewire::actingAs($this->owner)
+        ->test(ReportDashboard::class)
+        ->set('activeTab', 'technicians')
+        ->assertSee('Teknisi Aktif')
+        ->assertSee('Teknisi Resign')
+        ->set('technicianStatus', 'active')
+        ->assertSee('Teknisi Aktif')
+        ->assertDontSee('Teknisi Resign')
+        ->set('technicianStatus', 'inactive')
+        ->assertSee('Teknisi Resign')
+        ->assertDontSee('Teknisi Aktif');
+});
+
+test('service overview report filters by order status', function () {
+    $customer = Customer::create([
+        'store_id' => $this->store->id,
+        'name' => 'Pelanggan Status',
+        'phone' => '081234561111',
+    ]);
+    $device = CustomerDevice::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $customer->id,
+        'device_type' => 'smartphone',
+        'brand' => 'Realme',
+        'model' => 'C55',
+    ]);
+
+    $completed = ServiceOrder::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $customer->id,
+        'customer_device_id' => $device->id,
+        'order_number' => 'ORD-STAT-001',
+        'status' => 'completed',
+        'complaints' => 'Ganti konektor',
+        'total_cost' => 125000,
+        'paid_amount' => 125000,
+        'created_by' => $this->owner->id,
+    ]);
+    $completed->items()->create([
+        'store_id' => $this->store->id,
+        'name' => 'Jasa Ganti Konektor',
+        'price' => 125000,
+    ]);
+
+    $cancelled = ServiceOrder::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $customer->id,
+        'customer_device_id' => $device->id,
+        'order_number' => 'ORD-STAT-002',
+        'status' => 'cancelled',
+        'complaints' => 'Batal servis',
+        'total_cost' => 0,
+        'paid_amount' => 0,
+        'created_by' => $this->owner->id,
+    ]);
+    $cancelled->items()->create([
+        'store_id' => $this->store->id,
+        'name' => 'Jasa Batal',
+        'price' => 50000,
+    ]);
+
+    Livewire::actingAs($this->owner)
+        ->test(ReportDashboard::class)
+        ->assertSee('Jasa Ganti Konektor')
+        ->assertSee('Jasa Batal')
+        ->set('orderStatus', 'completed')
+        ->assertSee('Jasa Ganti Konektor')
+        ->assertDontSee('Jasa Batal')
+        ->set('orderStatus', 'cancelled')
+        ->assertSee('Jasa Batal')
+        ->assertDontSee('Jasa Ganti Konektor');
+
+    $csv = app(ReportService::class)->exportOrdersCsv($this->store, null, null, 'completed');
+    expect($csv)->toContain('ORD-STAT-001')->not->toContain('ORD-STAT-002');
+});
+
+test('tab-aware CSV and XLSX exports match active report page and filters', function () {
+    CashTransaction::create([
+        'store_id' => $this->store->id,
+        'user_id' => $this->owner->id,
+        'type' => 'in',
+        'amount' => 300000,
+        'category' => 'service_income',
+        'description' => 'Pembayaran Servis LCD',
+    ]);
+
+    Product::create([
+        'store_id' => $this->store->id,
+        'name' => 'Baterai Original A54',
+        'buy_price' => 120000,
+        'sell_price' => 250000,
+        'stock' => 4,
+        'min_stock' => 2,
+    ]);
+
+    $service = app(ReportService::class);
+
+    $cashCsv = $service->exportTabCsv($this->store, 'financial');
+    expect($cashCsv)->toContain('Pembayaran Servis LCD')->not->toContain('Baterai Original A54');
+
+    $invCsv = $service->exportTabCsv($this->store, 'inventory');
+    expect($invCsv)->toContain('Baterai Original A54')->not->toContain('Pembayaran Servis LCD');
+
+    $cashXlsx = $service->exportTabXlsx($this->store, 'financial');
+    expect(substr($cashXlsx, 0, 2))->toBe('PK');
+});

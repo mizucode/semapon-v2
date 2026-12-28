@@ -304,7 +304,7 @@ test('user can view printable receipt for order and respect store default warran
         ->get(route('orders.print', $order->id));
 
     $response->assertStatus(200);
-    $response->assertSee('#ORD-202611-0003');
+    $response->assertSee('ORD-202611-0003');
     $response->assertSee('Budi Santoso');
     $response->assertSee('GARANSI TOKO: 3 HARI');
 });

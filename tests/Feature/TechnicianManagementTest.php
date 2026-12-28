@@ -287,3 +287,58 @@ test('owner can filter technicians by active and inactive status', function () {
         ->assertSee('Teknisi Aktif')
         ->assertSee('Teknisi Nonaktif');
 });
+
+test('owner can customize technician menu permissions and routes enforce them', function () {
+    $owner = User::factory()->create();
+    $store = Store::factory()->create([
+        'owner_id' => $owner->id,
+        'plan' => 'business',
+    ]);
+
+    StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $owner->id,
+        'role' => 'owner',
+        'status' => 'active',
+    ]);
+
+    $techUser = User::factory()->create(['name' => 'Teknisi Custom', 'phone' => '081234500001']);
+    $techMembership = StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $techUser->id,
+        'role' => 'technician',
+        'status' => 'active',
+    ]);
+    $techProfile = TechnicianProfile::create([
+        'store_id' => $store->id,
+        'user_id' => $techUser->id,
+        'membership_id' => $techMembership->id,
+        'specialization' => 'Hardware',
+        'commission_type' => 'salary',
+        'commission_rate' => 0,
+    ]);
+
+    app(TenantContext::class)->setStore($store);
+
+    // Owner edits technician: disable inventory, enable customers
+    Livewire::actingAs($owner)
+        ->test(TechnicianIndex::class)
+        ->call('editTechnician', $techProfile->id)
+        ->assertSet('menu_permissions', TechnicianProfile::DEFAULT_MENU_PERMISSIONS)
+        ->set('menu_permissions', ['orders', 'services', 'customers'])
+        ->call('updateTechnician')
+        ->assertHasNoErrors();
+
+    expect($techProfile->fresh()->menu_permissions)->toBe(['orders', 'services', 'customers']);
+
+    // Verify route enforcement for this technician
+    $this->actingAs($techUser)
+        ->withSession(['active_store_id' => $store->id])
+        ->get(route('inventory.index'))
+        ->assertForbidden();
+
+    $this->actingAs($techUser)
+        ->withSession(['active_store_id' => $store->id])
+        ->get(route('customers.index'))
+        ->assertOk();
+});

@@ -43,6 +43,11 @@ class TechnicianIndex extends Component
 
     public string $notes = '';
 
+    /** @var list<string> */
+    public array $menu_permissions = TechnicianProfile::DEFAULT_MENU_PERMISSIONS;
+
+    public string $membership_status = 'active'; // active, inactive
+
     public string $new_password = '';
 
     public function updatedEmploymentType(string $value): void
@@ -198,6 +203,8 @@ class TechnicianIndex extends Component
         $this->commission_type = $tech->commission_type;
         $this->commission_rate = $tech->isSalaried() ? 0.0 : (float) $tech->commission_rate;
         $this->notes = $tech->notes ?? '';
+        $this->menu_permissions = $tech->getEffectiveMenuPermissions();
+        $this->membership_status = $tech->membership?->status ?? 'active';
 
         $this->resetValidation();
         $this->showEditModal = true;
@@ -205,7 +212,7 @@ class TechnicianIndex extends Component
 
     public function updateTechnician(): void
     {
-        $tech = TechnicianProfile::with('user')->findOrFail($this->editingTechnicianId);
+        $tech = TechnicianProfile::with('user', 'membership')->findOrFail($this->editingTechnicianId);
 
         $this->normalizeCompensationScheme();
         $isSalary = $this->employment_type === 'salary';
@@ -222,6 +229,9 @@ class TechnicianIndex extends Component
                 ? ['nullable', 'numeric', 'min:0']
                 : ['required', 'numeric', 'gt:0'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'menu_permissions' => ['array'],
+            'menu_permissions.*' => ['in:'.implode(',', array_keys(TechnicianProfile::AVAILABLE_MENUS))],
+            'membership_status' => ['required', 'in:active,inactive'],
         ]);
 
         $tech->user->update([
@@ -229,11 +239,16 @@ class TechnicianIndex extends Component
             'phone' => $validated['phone'],
         ]);
 
+        $tech->membership?->update([
+            'status' => $validated['membership_status'],
+        ]);
+
         $tech->update([
             'specialization' => $validated['specialization'],
             'commission_type' => $validated['commission_type'],
             'commission_rate' => $isSalary ? 0 : (float) $validated['commission_rate'],
             'notes' => $validated['notes'] ?: null,
+            'menu_permissions' => array_values(array_unique($validated['menu_permissions'] ?? [])),
         ]);
 
         $this->showEditModal = false;

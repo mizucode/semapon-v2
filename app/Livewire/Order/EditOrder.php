@@ -81,12 +81,12 @@ class EditOrder extends Component
     public string $accessories_included = 'Unit HP Saja';
 
     public array $physical_condition = [
-        'screen_condition' => 'Normal',
-        'lcd_condition' => 'Normal',
-        'body_condition' => 'Mulus',
-        'camera_condition' => 'Normal',
-        'buttons_condition' => 'Normal',
-        'charging_condition' => 'Normal',
+        'screen_condition' => '',
+        'lcd_condition' => '',
+        'body_condition' => '',
+        'camera_condition' => '',
+        'buttons_condition' => '',
+        'charging_condition' => '',
     ];
 
     public function mount(string $id): void

@@ -56,6 +56,64 @@ class Store extends Model
                 $store->slug = $slug;
             }
         });
+
+        static::created(function (Store $store) {
+            $now = now();
+
+            ServiceCategory::insert([
+                [
+                    'id' => (string) Str::ulid(),
+                    'store_id' => $store->id,
+                    'name' => 'Jasa',
+                    'description' => 'Layanan jasa perbaikan dan pengerjaan teknisi',
+                    'badge_color' => 'blue',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                [
+                    'id' => (string) Str::ulid(),
+                    'store_id' => $store->id,
+                    'name' => 'Hardware',
+                    'description' => 'Perbaikan komponen dan perangkat keras',
+                    'badge_color' => 'amber',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+            ]);
+
+            ProductType::insert([
+                [
+                    'id' => (string) Str::ulid(),
+                    'store_id' => $store->id,
+                    'name' => 'Sparepart',
+                    'slug' => 'sparepart',
+                    'description' => 'Suku cadang untuk perbaikan perangkat',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+            ]);
+
+            ProductCategory::insert([
+                [
+                    'id' => (string) Str::ulid(),
+                    'store_id' => $store->id,
+                    'name' => 'Baterai',
+                    'slug' => 'baterai',
+                    'description' => 'Baterai perangkat dan suku cadang daya',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                [
+                    'id' => (string) Str::ulid(),
+                    'store_id' => $store->id,
+                    'name' => 'Layar',
+                    'slug' => 'layar',
+                    'description' => 'LCD, OLED, dan komponen layar',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+            ]);
+        });
     }
 
     public function owner(): BelongsTo

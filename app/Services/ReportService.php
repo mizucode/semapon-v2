@@ -16,17 +16,58 @@ use Illuminate\Support\Facades\DB;
 class ReportService
 {
     /**
-     * Get service orders statistics and volume within a date range.
+     * Parse and normalize an optional date range so start <= end.
+     *
+     * @return array{0: ?Carbon, 1: ?Carbon}
      */
-    public function getServiceStats(Store $store, ?string $startDate = null, ?string $endDate = null): array
+    private function normalizeDateRange(?string $startDate, ?string $endDate): array
     {
-        $query = ServiceOrder::where('store_id', $store->id);
+        $start = null;
+        $end = null;
 
         if ($startDate) {
-            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+            try {
+                $start = Carbon::parse($startDate)->startOfDay();
+            } catch (\Throwable) {
+                $start = null;
+            }
         }
+
         if ($endDate) {
-            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+            try {
+                $end = Carbon::parse($endDate)->endOfDay();
+            } catch (\Throwable) {
+                $end = null;
+            }
+        }
+
+        if ($start && $end && $start->gt($end)) {
+            $swappedStart = $end->copy()->startOfDay();
+            $swappedEnd = $start->copy()->endOfDay();
+            $start = $swappedStart;
+            $end = $swappedEnd;
+        }
+
+        return [$start, $end];
+    }
+
+    /**
+     * Get service orders statistics and volume within a date range.
+     */
+    public function getServiceStats(Store $store, ?string $startDate = null, ?string $endDate = null, ?string $status = null): array
+    {
+        [$start, $end] = $this->normalizeDateRange($startDate, $endDate);
+
+        $query = ServiceOrder::where('store_id', $store->id);
+
+        if ($start) {
+            $query->where('created_at', '>=', $start);
+        }
+        if ($end) {
+            $query->where('created_at', '<=', $end);
+        }
+        if ($status) {
+            $query->where('status', $status);
         }
 
         $totalOrders = (clone $query)->count();
@@ -35,10 +76,24 @@ class ReportService
         $inProgressOrders = (clone $query)->whereNotIn('status', ['completed', 'picked_up', 'cancelled', 'unrepairable'])->count();
         $totalRevenue = (float) (clone $query)->whereIn('status', ['completed', 'picked_up'])->sum('total_cost');
 
-        // Popular services
-        $popularServices = ServiceOrderItem::where('store_id', $store->id)
-            ->select('name', DB::raw('count(*) as count'), DB::raw('sum(price) as total_amount'))
-            ->groupBy('name')
+        // Popular services within the same date range
+        $popularQuery = ServiceOrderItem::where('service_order_items.store_id', $store->id)
+            ->join('service_orders', 'service_orders.id', '=', 'service_order_items.service_order_id')
+            ->where('service_orders.store_id', $store->id);
+
+        if ($start) {
+            $popularQuery->where('service_orders.created_at', '>=', $start);
+        }
+        if ($end) {
+            $popularQuery->where('service_orders.created_at', '<=', $end);
+        }
+        if ($status) {
+            $popularQuery->where('service_orders.status', $status);
+        }
+
+        $popularServices = $popularQuery
+            ->select('service_order_items.name', DB::raw('count(*) as count'), DB::raw('sum(service_order_items.price) as total_amount'))
+            ->groupBy('service_order_items.name')
             ->orderByDesc('count')
             ->limit(5)
             ->get();
@@ -56,24 +111,32 @@ class ReportService
     /**
      * Get technician productivity and commission earnings report.
      */
-    public function getTechnicianStats(Store $store, ?string $startDate = null, ?string $endDate = null): array
+    public function getTechnicianStats(Store $store, ?string $startDate = null, ?string $endDate = null, string $status = 'all'): array
     {
         $technicians = TechnicianProfile::where('store_id', $store->id)
-            ->with('user')
+            ->with(['user', 'membership'])
             ->get();
+
+        $technicians = match ($status) {
+            'active' => $technicians->filter(fn (TechnicianProfile $tech) => $tech->isActive())->values(),
+            'inactive' => $technicians->filter(fn (TechnicianProfile $tech) => ! $tech->isActive())->values(),
+            default => $technicians,
+        };
 
         if ($technicians->isEmpty()) {
             return [];
         }
 
+        [$start, $end] = $this->normalizeDateRange($startDate, $endDate);
+
         $orderQuery = ServiceOrder::where('store_id', $store->id)
             ->whereIn('technician_id', $technicians->pluck('user_id')->filter());
 
-        if ($startDate) {
-            $orderQuery->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        if ($start) {
+            $orderQuery->where('created_at', '>=', $start);
         }
-        if ($endDate) {
-            $orderQuery->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        if ($end) {
+            $orderQuery->where('created_at', '<=', $end);
         }
 
         $aggregated = $orderQuery
@@ -109,6 +172,7 @@ class ReportService
                 'name' => $tech->user?->name ?? 'Teknisi',
                 'specialization' => $tech->specialization,
                 'commission_type' => $tech->commission_type,
+                'is_active' => $tech->isActive(),
                 'total_assigned' => $totalAssigned,
                 'completed' => $completed,
                 'total_revenue' => $totalLabor,
@@ -159,17 +223,22 @@ class ReportService
     /**
      * Export service orders as standard CSV string.
      */
-    public function exportOrdersCsv(Store $store, ?string $startDate = null, ?string $endDate = null): string
+    public function exportOrdersCsv(Store $store, ?string $startDate = null, ?string $endDate = null, ?string $status = null): string
     {
+        [$start, $end] = $this->normalizeDateRange($startDate, $endDate);
+
         $query = ServiceOrder::where('store_id', $store->id)
             ->with(['customer', 'device', 'technician'])
             ->latest();
 
-        if ($startDate) {
-            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        if ($start) {
+            $query->where('created_at', '>=', $start);
         }
-        if ($endDate) {
-            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        if ($end) {
+            $query->where('created_at', '<=', $end);
+        }
+        if ($status) {
+            $query->where('status', $status);
         }
 
         $orders = $query->get();
@@ -199,6 +268,49 @@ class ReportService
     }
 
     /**
+     * Export CSV tailored to the active report tab and its active filters.
+     */
+    public function exportTabCsv(
+        Store $store,
+        string $tab,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $orderStatus = null,
+        string $technicianStatus = 'all'
+    ): string {
+        return match ($tab) {
+            'financial' => $this->exportCashFlowCsv($store, $startDate, $endDate),
+            'technicians' => $this->exportTechniciansCsv($store, $startDate, $endDate, $technicianStatus),
+            'inventory' => $this->exportInventoryCsv($store),
+            default => $this->exportOrdersCsv($store, $startDate, $endDate, $orderStatus),
+        };
+    }
+
+    /**
+     * Export single-sheet XLSX tailored to the active report tab and its active filters.
+     */
+    public function exportTabXlsx(
+        Store $store,
+        string $tab,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $orderStatus = null,
+        string $technicianStatus = 'all'
+    ): string {
+        $periodLabel = $this->formatPeriodLabel($startDate, $endDate);
+        $xlsx = new SimpleXlsxBuilder;
+
+        match ($tab) {
+            'financial' => $this->appendCashFlowSheet($xlsx, $store, $startDate, $endDate, $periodLabel),
+            'technicians' => $this->appendTechnicianSheet($xlsx, $store, $startDate, $endDate, $periodLabel, $technicianStatus),
+            'inventory' => $this->appendInventorySheet($xlsx, $store),
+            default => $this->appendServiceSheet($xlsx, $store, $startDate, $endDate, $periodLabel, $orderStatus),
+        };
+
+        return $xlsx->build();
+    }
+
+    /**
      * Export complete multi-sheet XLSX workbook covering:
      * 1. Buku Kas
      * 2. Ringkasan Servis
@@ -207,28 +319,152 @@ class ReportService
      */
     public function exportFullReportXlsx(Store $store, ?string $startDate = null, ?string $endDate = null): string
     {
-        $financeService = app(FinanceService::class);
-        $summary = $financeService->getFinancialSummary($store, $startDate, $endDate);
-        $serviceStats = $this->getServiceStats($store, $startDate, $endDate);
-        $techStats = $this->getTechnicianStats($store, $startDate, $endDate);
-        $inventoryStats = $this->getInventoryStats($store);
-
-        $periodLabel = ($startDate ?: 'Awal').' s/d '.($endDate ?: 'Sekarang');
+        $periodLabel = $this->formatPeriodLabel($startDate, $endDate);
         $xlsx = new SimpleXlsxBuilder;
 
-        // =====================================================
-        // SHEET 1: BUKU KAS
-        // =====================================================
+        $this->appendCashFlowSheet($xlsx, $store, $startDate, $endDate, $periodLabel);
+        $this->appendServiceSheet($xlsx, $store, $startDate, $endDate, $periodLabel);
+        $this->appendTechnicianSheet($xlsx, $store, $startDate, $endDate, $periodLabel);
+        $this->appendInventorySheet($xlsx, $store);
+
+        return $xlsx->build();
+    }
+
+    private function formatPeriodLabel(?string $startDate, ?string $endDate): string
+    {
+        if ($startDate && $endDate && $startDate > $endDate) {
+            [$startDate, $endDate] = [$endDate, $startDate];
+        }
+
+        return ($startDate ?: 'Awal').' s/d '.($endDate ?: 'Sekarang');
+    }
+
+    private function exportCashFlowCsv(Store $store, ?string $startDate = null, ?string $endDate = null): string
+    {
+        [$rangeStart, $rangeEnd] = $this->normalizeDateRange($startDate, $endDate);
+
         $txQuery = CashTransaction::withoutGlobalScopes()
             ->where('store_id', $store->id)
             ->with('user')
             ->latest();
 
-        if ($startDate) {
-            $txQuery->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        if ($rangeStart) {
+            $txQuery->where('created_at', '>=', $rangeStart);
         }
-        if ($endDate) {
-            $txQuery->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        if ($rangeEnd) {
+            $txQuery->where('created_at', '<=', $rangeEnd);
+        }
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Tanggal & Waktu', 'Tipe', 'Kategori', 'Keterangan', 'Petugas', 'Masuk (Rp)', 'Keluar (Rp)']);
+
+        foreach ($txQuery->get() as $tx) {
+            fputcsv($handle, [
+                $tx->created_at->format('Y-m-d H:i'),
+                $tx->type === 'in' ? 'Masuk' : 'Keluar',
+                ucwords(str_replace('_', ' ', (string) $tx->category)),
+                $tx->description ?: '-',
+                $tx->user?->name ?? 'Sistem',
+                $tx->type === 'in' ? (float) $tx->amount : 0.0,
+                $tx->type === 'out' ? (float) $tx->amount : 0.0,
+            ]);
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return $csv;
+    }
+
+    private function exportTechniciansCsv(
+        Store $store,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        string $statusFilter = 'all'
+    ): string {
+        $techStats = $this->getTechnicianStats($store, $startDate, $endDate, $statusFilter);
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Nama Teknisi', 'Sistem Kerja', 'Status', 'Ditugaskan', 'Selesai', 'Omset Perbaikan (Rp)', 'Estimasi Komisi (Rp)']);
+
+        foreach ($techStats as $ts) {
+            fputcsv($handle, [
+                $ts['name'],
+                ($ts['commission_type'] ?? '') === 'salary' ? 'Karyawan (Gaji)' : 'Sistem Komisi',
+                ($ts['is_active'] ?? true) ? 'Aktif' : 'Nonaktif',
+                (int) $ts['total_assigned'],
+                (int) $ts['completed'],
+                (float) $ts['total_revenue'],
+                (float) $ts['commission_earned'],
+            ]);
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return $csv;
+    }
+
+    private function exportInventoryCsv(Store $store): string
+    {
+        $typeMap = ProductType::withoutGlobalScopes()
+            ->where('store_id', $store->id)
+            ->pluck('name', 'slug')
+            ->all();
+
+        $products = Product::withoutGlobalScopes()
+            ->where('store_id', $store->id)
+            ->with('category')
+            ->orderBy('name')
+            ->get();
+
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Nama Produk', 'SKU', 'Tipe', 'Kategori', 'Harga Modal (Rp)', 'Harga Jual (Rp)', 'Stok', 'Satuan', 'Nilai Stok Modal (Rp)', 'Status']);
+
+        foreach ($products as $prod) {
+            fputcsv($handle, [
+                $prod->name,
+                $prod->sku ?: '-',
+                $typeMap[$prod->type] ?? ucfirst((string) $prod->type),
+                $prod->category?->name ?? '-',
+                (float) $prod->buy_price,
+                (float) $prod->sell_price,
+                (int) $prod->stock,
+                $prod->unit,
+                (float) $prod->buy_price * (int) $prod->stock,
+                $prod->is_active ? 'Aktif' : 'Nonaktif',
+            ]);
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return $csv;
+    }
+
+    private function appendCashFlowSheet(
+        SimpleXlsxBuilder $xlsx,
+        Store $store,
+        ?string $startDate,
+        ?string $endDate,
+        string $periodLabel
+    ): void {
+        [$rangeStart, $rangeEnd] = $this->normalizeDateRange($startDate, $endDate);
+        $summary = app(FinanceService::class)->getFinancialSummary($store, $startDate, $endDate);
+
+        $txQuery = CashTransaction::withoutGlobalScopes()
+            ->where('store_id', $store->id)
+            ->with('user')
+            ->latest();
+
+        if ($rangeStart) {
+            $txQuery->where('created_at', '>=', $rangeStart);
+        }
+        if ($rangeEnd) {
+            $txQuery->where('created_at', '<=', $rangeEnd);
         }
         $transactions = $txQuery->get();
 
@@ -298,26 +534,43 @@ class ReportService
         ];
 
         $xlsx->addSheet('Buku Kas', $ledgerRows);
+    }
 
-        // =====================================================
-        // SHEET 2: RINGKASAN SERVIS
-        // =====================================================
+    private function appendServiceSheet(
+        SimpleXlsxBuilder $xlsx,
+        Store $store,
+        ?string $startDate,
+        ?string $endDate,
+        string $periodLabel,
+        ?string $orderStatus = null
+    ): void {
+        [$rangeStart, $rangeEnd] = $this->normalizeDateRange($startDate, $endDate);
+        $serviceStats = $this->getServiceStats($store, $startDate, $endDate, $orderStatus);
+
         $ordersQuery = ServiceOrder::withoutGlobalScopes()
             ->where('store_id', $store->id)
             ->with(['customer', 'device', 'technician'])
             ->latest();
 
-        if ($startDate) {
-            $ordersQuery->whereDate('created_at', '>=', $startDate);
+        if ($rangeStart) {
+            $ordersQuery->where('created_at', '>=', $rangeStart);
         }
-        if ($endDate) {
-            $ordersQuery->whereDate('created_at', '<=', $endDate);
+        if ($rangeEnd) {
+            $ordersQuery->where('created_at', '<=', $rangeEnd);
+        }
+        if ($orderStatus) {
+            $ordersQuery->where('status', $orderStatus);
         }
         $orders = $ordersQuery->get();
 
+        $subtitle = "Periode: {$periodLabel}";
+        if ($orderStatus) {
+            $subtitle .= ' | Status: '.strtoupper($orderStatus);
+        }
+
         $serviceRows = [
             [['value' => "RINGKASAN & DAFTAR ORDER SERVIS — {$store->name}", 'style' => SimpleXlsxBuilder::STYLE_TITLE]],
-            [['value' => "Periode: {$periodLabel}", 'style' => SimpleXlsxBuilder::STYLE_SUBTITLE]],
+            [['value' => $subtitle, 'style' => SimpleXlsxBuilder::STYLE_SUBTITLE]],
             [],
             [
                 ['value' => 'Metrik Order', 'style' => SimpleXlsxBuilder::STYLE_HEADER],
@@ -387,17 +640,31 @@ class ReportService
         ];
 
         $xlsx->addSheet('Ringkasan Servis', $serviceRows);
+    }
 
-        // =====================================================
-        // SHEET 3: KINERJA TEKNISI
-        // =====================================================
+    private function appendTechnicianSheet(
+        SimpleXlsxBuilder $xlsx,
+        Store $store,
+        ?string $startDate,
+        ?string $endDate,
+        string $periodLabel,
+        string $statusFilter = 'all'
+    ): void {
+        $techStats = $this->getTechnicianStats($store, $startDate, $endDate, $statusFilter);
+
+        $subtitle = "Periode: {$periodLabel}";
+        if ($statusFilter !== 'all') {
+            $subtitle .= ' | Status: '.($statusFilter === 'active' ? 'Aktif' : 'Nonaktif');
+        }
+
         $techRows = [
             [['value' => "KINERJA & REKAP KOMISI TEKNISI — {$store->name}", 'style' => SimpleXlsxBuilder::STYLE_TITLE]],
-            [['value' => "Periode: {$periodLabel}", 'style' => SimpleXlsxBuilder::STYLE_SUBTITLE]],
+            [['value' => $subtitle, 'style' => SimpleXlsxBuilder::STYLE_SUBTITLE]],
             [],
             [
                 ['value' => 'Nama Teknisi', 'style' => SimpleXlsxBuilder::STYLE_HEADER],
                 ['value' => 'Sistem Kerja', 'style' => SimpleXlsxBuilder::STYLE_HEADER],
+                ['value' => 'Status', 'style' => SimpleXlsxBuilder::STYLE_HEADER],
                 ['value' => 'Ditugaskan', 'style' => SimpleXlsxBuilder::STYLE_HEADER],
                 ['value' => 'Selesai', 'style' => SimpleXlsxBuilder::STYLE_HEADER],
                 ['value' => 'Omset Perbaikan (Rp)', 'style' => SimpleXlsxBuilder::STYLE_HEADER],
@@ -416,6 +683,7 @@ class ReportService
             $techRows[] = [
                 ['value' => $ts['name'], 'style' => SimpleXlsxBuilder::STYLE_CELL],
                 ['value' => ($ts['commission_type'] ?? '') === 'salary' ? 'Karyawan (Gaji)' : 'Sistem Komisi', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                ['value' => ($ts['is_active'] ?? true) ? 'Aktif' : 'Nonaktif', 'style' => SimpleXlsxBuilder::STYLE_CELL],
                 ['value' => (int) $ts['total_assigned'], 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_INTEGER],
                 ['value' => (int) $ts['completed'], 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_INTEGER],
                 ['value' => $rev, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
@@ -428,15 +696,18 @@ class ReportService
             ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
             ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
             ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
             ['value' => $totalTechRev, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
             ['value' => $totalTechComm, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
         ];
 
         $xlsx->addSheet('Kinerja Teknisi', $techRows);
+    }
 
-        // =====================================================
-        // SHEET 4: VALUASI INVENTARIS
-        // =====================================================
+    private function appendInventorySheet(SimpleXlsxBuilder $xlsx, Store $store): void
+    {
+        $inventoryStats = $this->getInventoryStats($store);
+
         $typeMap = ProductType::withoutGlobalScopes()
             ->where('store_id', $store->id)
             ->pluck('name', 'slug')
@@ -520,8 +791,6 @@ class ReportService
         ];
 
         $xlsx->addSheet('Valuasi Inventaris', $invRows);
-
-        return $xlsx->build();
     }
 
     /**
@@ -529,15 +798,20 @@ class ReportService
      *
      * @return array{points: list<array{date: string, label: string, full_date: string, orders: int, revenue: float, percent: float}>, max_revenue: float, max_orders: int, total_revenue: float, total_orders: int}
      */
-    public function getDailyServiceTrend(Store $store, ?string $startDate = null, ?string $endDate = null): array
+    public function getDailyServiceTrend(Store $store, ?string $startDate = null, ?string $endDate = null, ?string $status = null): array
     {
+        [$rangeStart, $rangeEnd] = $this->normalizeDateRange($startDate, $endDate);
+
         $query = ServiceOrder::where('store_id', $store->id);
 
-        if ($startDate) {
-            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        if ($rangeStart) {
+            $query->where('created_at', '>=', $rangeStart);
         }
-        if ($endDate) {
-            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        if ($rangeEnd) {
+            $query->where('created_at', '<=', $rangeEnd);
+        }
+        if ($status) {
+            $query->where('status', $status);
         }
 
         $dailyRows = $query
@@ -551,8 +825,8 @@ class ReportService
             ->get()
             ->keyBy('tx_date');
 
-        $start = $startDate ? Carbon::parse($startDate)->startOfDay() : now()->startOfMonth();
-        $end = $endDate ? Carbon::parse($endDate)->startOfDay() : now()->startOfDay();
+        $start = $rangeStart ? $rangeStart->copy()->startOfDay() : now()->startOfMonth();
+        $end = $rangeEnd ? $rangeEnd->copy()->startOfDay() : now()->startOfDay();
         if ($start->gt($end)) {
             [$start, $end] = [$end, $start];
         }
@@ -619,13 +893,15 @@ class ReportService
      */
     public function getDailyCashFlowTrend(Store $store, ?string $startDate = null, ?string $endDate = null): array
     {
+        [$rangeStart, $rangeEnd] = $this->normalizeDateRange($startDate, $endDate);
+
         $query = CashTransaction::where('store_id', $store->id);
 
-        if ($startDate) {
-            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        if ($rangeStart) {
+            $query->where('created_at', '>=', $rangeStart);
         }
-        if ($endDate) {
-            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        if ($rangeEnd) {
+            $query->where('created_at', '<=', $rangeEnd);
         }
 
         $dailyRows = $query
@@ -640,8 +916,8 @@ class ReportService
             ->get()
             ->keyBy('tx_date');
 
-        $start = $startDate ? Carbon::parse($startDate)->startOfDay() : now()->startOfMonth();
-        $end = $endDate ? Carbon::parse($endDate)->startOfDay() : now()->startOfDay();
+        $start = $rangeStart ? $rangeStart->copy()->startOfDay() : now()->startOfMonth();
+        $end = $rangeEnd ? $rangeEnd->copy()->startOfDay() : now()->startOfDay();
         if ($start->gt($end)) {
             [$start, $end] = [$end, $start];
         }
@@ -710,14 +986,16 @@ class ReportService
      */
     public function getExpenseCategoryBreakdown(Store $store, ?string $startDate = null, ?string $endDate = null): array
     {
+        [$start, $end] = $this->normalizeDateRange($startDate, $endDate);
+
         $query = CashTransaction::where('store_id', $store->id)
             ->where('type', 'out');
 
-        if ($startDate) {
-            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        if ($start) {
+            $query->where('created_at', '>=', $start);
         }
-        if ($endDate) {
-            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        if ($end) {
+            $query->where('created_at', '<=', $end);
         }
 
         $rows = $query

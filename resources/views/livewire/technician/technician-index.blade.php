@@ -148,15 +148,6 @@
                         <div class="flex items-center gap-2">
                             <x-button
                                 type="button"
-                                variant="outline"
-                                size="sm"
-                                wire:click="toggleStatus('{{ $tech->id }}')"
-                                class="{{ $tech->isActive() ? 'text-amber-700 hover:bg-amber-50 hover:border-amber-200' : 'text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200' }}"
-                            >
-                                {{ $tech->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
-                            </x-button>
-                            <x-button
-                                type="button"
                                 variant="primary"
                                 size="sm"
                                 wire:click="editTechnician('{{ $tech->id }}')"
@@ -388,6 +379,29 @@
                         </div>
                     </div>
 
+                    <div class="flex items-center justify-between gap-4 p-3.5 rounded-lg border border-slate-200 bg-slate-50/60">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-800">Status Teknisi</label>
+                            <p class="text-xs text-slate-500 mt-0.5">Nonaktifkan jika teknisi sudah tidak aktif bekerja.</p>
+                        </div>
+                        <div class="inline-flex rounded-lg border border-slate-200 bg-white p-1 shrink-0">
+                            <button
+                                type="button"
+                                wire:click="$set('membership_status', 'active')"
+                                class="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer {{ $membership_status === 'active' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
+                            >
+                                Aktif
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="$set('membership_status', 'inactive')"
+                                class="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer {{ $membership_status === 'inactive' ? 'bg-rose-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
+                            >
+                                Nonaktif
+                            </button>
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block text-sm font-semibold text-slate-800 mb-2">
                             Status / Sistem Kerja <span class="text-rose-500">*</span>
@@ -463,6 +477,24 @@
                             </div>
                         </div>
                     @endif
+
+                    <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                        <label class="block text-sm font-semibold text-slate-800">Hak Akses Menu Teknisi</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach(\App\Models\TechnicianProfile::AVAILABLE_MENUS as $menuKey => $menuLabel)
+                                <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer transition-colors">
+                                    <input
+                                        type="checkbox"
+                                        wire:model="menu_permissions"
+                                        value="{{ $menuKey }}"
+                                        class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500/20"
+                                    >
+                                    <span class="text-xs font-medium text-slate-800">{{ $menuLabel }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('menu_permissions') <p class="text-xs text-rose-600">{{ $message }}</p> @enderror
+                    </div>
 
                     <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
                         <x-button type="button" variant="secondary" @click="$wire.showEditModal = false">

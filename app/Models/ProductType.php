@@ -18,9 +18,6 @@ class ProductType extends Model
      */
     public const DEFAULTS = [
         ['slug' => 'sparepart', 'name' => 'Sparepart', 'description' => 'Suku cadang untuk perbaikan perangkat'],
-        ['slug' => 'accessory', 'name' => 'Aksesoris', 'description' => 'Aksesoris pendukung seperti casing, charger, dan kabel'],
-        ['slug' => 'unit', 'name' => 'Unit HP', 'description' => 'Perangkat handphone atau unit siap jual'],
-        ['slug' => 'other', 'name' => 'Lainnya', 'description' => 'Barang inventaris lainnya'],
     ];
 
     protected $fillable = [

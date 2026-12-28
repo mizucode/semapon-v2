@@ -33,16 +33,12 @@ class PrintReceipt extends Component
             $this->format = $requestedFormat === 'standard' ? 'a4' : $requestedFormat;
         }
 
-        // Tanda terima servis hanya untuk format cetak lembar fisik (A5 / A4), bukan thermal
-        if ($this->type === 'intake' && $this->format === 'thermal') {
-            $this->format = 'a5';
-        }
-
         $this->order = ServiceOrder::with([
             'store',
             'customer',
             'device',
             'technician',
+            'creator',
             'items',
         ])->findOrFail($id);
 
@@ -58,15 +54,16 @@ class PrintReceipt extends Component
             'customer',
             'device',
             'technician',
+            'creator',
             'items',
         ]);
 
         $docTitle = $this->type === 'intake'
-            ? "Tanda Terima Servis #{$this->order->order_number}"
-            : "Nota Servis #{$this->order->order_number}";
+            ? "Tanda Terima Servis {$this->order->order_number}"
+            : "Nota Servis {$this->order->order_number}";
 
         $trackingUrl = route('tracking.show', $this->order->order_number);
-        $qrSizeClass = $this->format === 'a5' ? 'w-16 h-16 sm:w-20 sm:h-20 print:w-16 print:h-16' : 'w-20 h-20 sm:w-24 sm:h-24 print:w-20 print:h-20';
+        $qrSizeClass = $this->format === 'a5' ? 'w-12 h-12 print:w-12 print:h-12' : 'w-14 h-14 print:w-14 print:h-14';
         $trackingQrSvg = QrCodeGenerator::toSvg($trackingUrl, $qrSizeClass);
 
         return view('livewire.order.print-receipt', [

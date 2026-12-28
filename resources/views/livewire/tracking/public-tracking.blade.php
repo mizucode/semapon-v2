@@ -13,6 +13,51 @@
                 </p>
             </div>
         </div>
+    @elseif (! $isVerified)
+        <!-- Phone Verification Gate -->
+        <div class="bg-white rounded-lg p-6 sm:p-8 border border-slate-200/80 shadow-2xs space-y-5 max-w-md w-full mx-auto my-8">
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="lock" class="w-6 h-6"></i>
+                </div>
+                <h1 class="text-lg font-bold text-slate-900">Verifikasi Akses Pelacakan</h1>
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    Untuk menjaga privasi data order <span class="font-semibold text-slate-800">{{ $order->order_number }}</span>, masukkan <strong>4 digit terakhir</strong> atau nomor HP yang terdaftar saat servis.
+                </p>
+            </div>
+
+            <form wire:submit="verifyPhone" class="space-y-4">
+                <div>
+                    <label for="phone_verification" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        4 Digit Terakhir / No. WhatsApp Anda
+                    </label>
+                    <input
+                        wire:model="phoneVerification"
+                        type="tel"
+                        inputmode="numeric"
+                        id="phone_verification"
+                        autocomplete="tel"
+                        autofocus
+                        required
+                        placeholder="Contoh: 3210 atau 0812xxxx3210"
+                        class="block w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden tabular-nums"
+                    >
+                    @if ($verificationError)
+                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $verificationError }}</p>
+                    @endif
+                </div>
+
+                <x-button
+                    type="submit"
+                    variant="primary"
+                    class="w-full"
+                    loading="verifyPhone"
+                    icon="unlock"
+                >
+                    Buka Status Servis
+                </x-button>
+            </form>
+        </div>
     @else
         @php
             $statusLabels = [
@@ -24,8 +69,10 @@
                 'testing' => 'Pengujian (QC)',
                 'ready_for_pickup' => 'Siap Diambil',
                 'completed' => 'Selesai',
+                'picked_up' => 'Sudah Diambil',
                 'unrepairable' => 'Tidak Bisa Diperbaiki',
                 'cancelled' => 'Dibatalkan',
+                'pending' => 'Menunggu',
             ];
 
             $currentStatusDotColors = [
@@ -68,12 +115,12 @@
                 <div class="flex items-center gap-2 min-w-0">
                     <div
                         x-data="{ copied: false }"
-                        @click="navigator.clipboard.writeText('#{{ $order->order_number }}'); copied = true; setTimeout(() => copied = false, 2000)"
+                        @click="navigator.clipboard.writeText('{{ $order->order_number }}'); copied = true; setTimeout(() => copied = false, 2000)"
                         class="group inline-flex items-center gap-2 cursor-pointer select-all min-w-0"
                         title="Klik untuk menyalin nomor order"
                     >
                         <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-none group-hover:text-primary-600 transition-colors truncate">
-                            Order #{{ $order->order_number }}
+                            Order {{ $order->order_number }}
                         </h1>
                         <span class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 group-hover:text-primary-600 group-hover:bg-primary-50 transition-all shrink-0">
                             <i x-show="!copied" data-lucide="copy" class="w-4 h-4"></i>
@@ -98,28 +145,19 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2" x-data="{ linkCopied: false }">
-                <button
-                    type="button"
-                    @click="navigator.clipboard.writeText(window.location.href); linkCopied = true; setTimeout(() => linkCopied = false, 2000)"
-                    class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors shadow-2xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-                >
-                    <i data-lucide="link" class="w-4 h-4 text-slate-400 shrink-0"></i>
-                    <span x-text="linkCopied ? 'Tautan Disalin' : 'Salin Tautan'">Salin Tautan</span>
-                </button>
-
-                @if ($store?->phone)
+            @if ($store?->phone)
+                <div class="flex flex-wrap items-center gap-2">
                     <a
-                        href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis #' . $order->order_number) }}"
+                        href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        class="h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
                     >
                         <x-whatsapp-icon class="w-4 h-4 shrink-0" />
                         <span>Chat WhatsApp</span>
                     </a>
-                @endif
-            </div>
+                </div>
+            @endif
         </div>
 
         <!-- Status Pengerjaan Saat Ini (Read-Only) -->
@@ -223,7 +261,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Left 1 Col: Customer & Device Overview -->
             <div class="flex flex-col gap-6">
-                <!-- Customer Card -->
+                <!-- Customer Card (Verified Owner) -->
                 <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-4">
                     <div class="pb-3 border-b border-slate-100">
                         <h3 class="text-base font-semibold text-slate-900">Data Pelanggan</h3>
@@ -240,7 +278,7 @@
                             @if ($order->customer->phone)
                                 <div>
                                     <dt class="text-xs font-normal text-slate-500">No. WhatsApp / HP</dt>
-                                    <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words inline-flex items-center gap-1.5">
+                                    <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words inline-flex items-center gap-1.5 tabular-nums">
                                         <x-whatsapp-icon class="w-4 h-4 text-emerald-600 shrink-0" />
                                         <span>{{ $order->customer->phone }}</span>
                                     </dd>
@@ -704,10 +742,10 @@
                             </div>
                         @endif
 
-                        @if ($order->warranty_days > 0)
+                        @if ($order->warranty_ends_at)
                             <div class="text-xs text-slate-500 pt-1 flex items-center justify-between gap-4">
                                 <span>Masa Garansi Toko</span>
-                                <span class="font-medium text-slate-700">{{ $order->warranty_days }} Hari {{ $order->warranty_until ? '(s/d ' . \Carbon\Carbon::parse($order->warranty_until)->format('d M Y') . ')' : '' }}</span>
+                                <span class="font-medium text-slate-700">s/d {{ $order->warranty_ends_at->isoFormat('D MMMM Y') }}</span>
                             </div>
                         @endif
                     </div>

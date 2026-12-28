@@ -330,27 +330,37 @@
                         <tr class="hover:bg-slate-50/70 transition-colors">
                             <td class="py-3 px-5 whitespace-nowrap">
                                 <a href="{{ route('orders.show', $order->id) }}" class="font-bold text-slate-900 hover:text-primary-600 block">
-                                    #{{ $order->order_number }}
+                                    {{ $order->order_number }}
                                 </a>
                                 <span class="text-xs text-slate-400 block font-normal mt-0.5">{{ $order->created_at->format('d/m/Y H:i') }}</span>
                             </td>
                             <td class="py-3 px-5 max-w-[220px] lg:max-w-[260px] xl:max-w-xs">
-                                <x-tooltip :text="$order->customer->name">
-                                    <div class="flex items-center gap-1.5 min-w-0">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    @if (mb_strlen($order->customer->name) > 16)
+                                        <x-tooltip :text="$order->customer->name" class="min-w-0">
+                                            <span class="font-semibold text-slate-800 truncate block">{{ \Illuminate\Support\Str::limit($order->customer->name, 16) }}</span>
+                                        </x-tooltip>
+                                    @else
                                         <span class="font-semibold text-slate-800 truncate">{{ $order->customer->name }}</span>
-                                        @if($order->customer->phone)
-                                            <span class="text-xs text-slate-500 font-normal shrink-0">({{ $order->customer->phone }})</span>
-                                        @endif
-                                    </div>
-                                </x-tooltip>
-                                <x-tooltip :text="$order->device->device_name . ($order->device->color ? ' (' . $order->device->color . ')' : '')">
-                                    <div class="text-xs text-slate-600 mt-0.5 truncate">
-                                        <span class="font-medium text-slate-700">{{ $order->device->device_name }}</span>
-                                        @if($order->device->color)
-                                            <span class="text-slate-400 text-xs">({{ $order->device->color }})</span>
-                                        @endif
-                                    </div>
-                                </x-tooltip>
+                                    @endif
+                                    @if($order->customer->phone)
+                                        <x-tooltip text="Klik no untuk chat ke WA" class="shrink-0">
+                                            <a
+                                                href="https://wa.me/{{ $order->customer->formatted_phone }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="inline-flex items-center gap-1 text-xs font-normal text-slate-500 hover:text-emerald-600 shrink-0 transition-colors"
+                                                aria-label="Chat WhatsApp {{ $order->customer->name }}"
+                                            >
+                                                <x-whatsapp-icon class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                                <span>{{ $order->customer->phone }}</span>
+                                            </a>
+                                        </x-tooltip>
+                                    @endif
+                                </div>
+                                <div class="text-xs text-slate-600 mt-0.5 truncate">
+                                    <span class="font-medium text-slate-700">{{ $order->device?->brand }} {{ $order->device?->model }}</span>
+                                </div>
                             </td>
                             <td class="py-3 px-5 max-w-[180px] lg:max-w-[220px] xl:max-w-xs">
                                 <x-tooltip :text="$order->complaints ?: ''">
@@ -360,9 +370,7 @@
                                 </x-tooltip>
                                 <div class="mt-0.5 text-xs text-slate-500">
                                     @if($order->technician)
-                                        <x-tooltip :text="$order->technician->name">
-                                            <span class="truncate block">{{ $order->technician->name }}</span>
-                                        </x-tooltip>
+                                        <span class="truncate block">{{ $order->technician->name }}</span>
                                     @else
                                         <span class="text-slate-400">Belum ditugaskan</span>
                                     @endif
@@ -405,23 +413,34 @@
                     <!-- 2. Order Number (Primary Title) & Customer + Device Info -->
                     <div class="mt-2.5">
                         <h3 class="text-[15px] font-bold text-slate-900 leading-snug">
-                            #{{ $order->order_number }}
+                            {{ $order->order_number }}
                         </h3>
                         <div class="mt-2 space-y-0.5">
-                            <div class="flex items-center gap-1 text-xs text-slate-700 min-w-0">
-                                <span class="font-medium text-slate-800 truncate">{{ $order->customer->name }}</span>
+                            <div class="flex items-center gap-1.5 text-xs text-slate-700 min-w-0">
+                                @if (mb_strlen($order->customer->name) > 16)
+                                    <x-tooltip :text="$order->customer->name" class="min-w-0">
+                                        <span class="font-medium text-slate-800 truncate block">{{ \Illuminate\Support\Str::limit($order->customer->name, 16) }}</span>
+                                    </x-tooltip>
+                                @else
+                                    <span class="font-medium text-slate-800 truncate">{{ $order->customer->name }}</span>
+                                @endif
                                 @if($order->customer->phone)
-                                    <span class="text-slate-400 text-xs shrink-0">({{ $order->customer->phone }})</span>
+                                    <x-tooltip text="Klik no untuk chat ke WA" class="shrink-0">
+                                        <a
+                                            href="https://wa.me/{{ $order->customer->formatted_phone }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1 text-xs font-normal text-slate-500 hover:text-emerald-600 shrink-0 transition-colors"
+                                            aria-label="Chat WhatsApp {{ $order->customer->name }}"
+                                        >
+                                            <x-whatsapp-icon class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                            <span>{{ $order->customer->phone }}</span>
+                                        </a>
+                                    </x-tooltip>
                                 @endif
                             </div>
                             <div class="text-xs text-slate-600 truncate font-medium">
                                 <span class="text-slate-700">{{ $order->device?->brand }} {{ $order->device?->model }}</span>
-                                @if($order->device?->variant)
-                                    <span class="font-normal text-slate-500">({{ $order->device->variant }})</span>
-                                @endif
-                                @if($order->device?->color)
-                                    <span class="font-normal text-slate-400">({{ $order->device->color }})</span>
-                                @endif
                             </div>
                         </div>
                     </div>

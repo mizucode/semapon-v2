@@ -31,6 +31,8 @@ class OrderDetail extends Component
 
     public bool $showPaymentModal = false;
 
+    public bool $showPaymentHistoryModal = false;
+
     public bool $showAssignTechModal = false;
 
     public bool $showUpdateStatusModal = false;
@@ -200,7 +202,7 @@ class OrderDetail extends Component
     // Payment fields
     public float $payment_amount = 0;
 
-    public string $payment_method = 'cash'; // cash, transfer, qris
+    public string $payment_method = ''; // cash, transfer, qris, etc.
 
     public string $payment_notes = '';
 
@@ -551,8 +553,8 @@ class OrderDetail extends Component
         abort_if(app(TenantContext::class)->isTechnician(), 403);
 
         $this->editing_payment_id = null;
-        $this->payment_amount = $this->order->remaining_balance;
-        $this->payment_method = 'cash';
+        $this->payment_amount = 0;
+        $this->payment_method = '';
         $this->payment_notes = '';
         $this->payment_proof = null;
         $this->existing_payment_proof_path = null;
@@ -815,10 +817,10 @@ class OrderDetail extends Component
             'statusLabels' => collect(self::STATUS_OPTIONS)->mapWithKeys(fn ($opt, $k) => [$k => $opt['badge']])->all(),
             'paymentMethods' => self::PAYMENT_METHODS,
         ])->layoutData([
-            'title' => "Order #{$this->order->order_number}",
+            'title' => "Order {$this->order->order_number}",
             'breadcrumbs' => [
                 ['label' => 'Order Servis', 'url' => route('orders.index')],
-                ['label' => '#'.$this->order->order_number],
+                ['label' => $this->order->order_number],
             ],
         ]);
     }

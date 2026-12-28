@@ -18,7 +18,7 @@
                         <img
                             src="{{ asset('storage/'.$storeLogo) }}"
                             alt="Logo {{ $storeName }}"
-                            class="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-2xs bg-white shrink-0"
+                            class="w-8 h-8 object-contain shrink-0"
                         />
                     @else
                         <div class="w-8 h-8 rounded-lg bg-primary-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
@@ -31,17 +31,9 @@
                     </div>
                 </div>
 
-                @if($storePhone)
-                    <a
-                        href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $storePhone) }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200/80 transition-colors"
-                    >
-                        <x-whatsapp-icon class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Hubungi Toko</span>
-                    </a>
-                @endif
+                <span class="text-xs font-medium text-slate-500">
+                    Tracking Servis
+                </span>
             </div>
         </header>
 

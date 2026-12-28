@@ -18,6 +18,10 @@ class ReportDashboard extends Component
 
     public string $endDate = '';
 
+    public string $technicianStatus = 'all'; // 'all', 'active', 'inactive'
+
+    public string $orderStatus = '';
+
     public function mount(): void
     {
         $this->startDate = now()->startOfMonth()->toDateString();
@@ -34,11 +38,28 @@ class ReportDashboard extends Component
         }
     }
 
+    private function exportFilePrefix(): string
+    {
+        return match ($this->activeTab) {
+            'financial' => 'laporan_arus_kas',
+            'technicians' => 'laporan_kinerja_teknisi',
+            'inventory' => 'laporan_valuasi_inventaris',
+            default => 'laporan_ringkasan_servis',
+        };
+    }
+
     public function exportExcel(TenantContext $tenantContext, ReportService $reportService): StreamedResponse
     {
         $store = $tenantContext->getStore();
-        $xlsxContent = $reportService->exportFullReportXlsx($store, $this->startDate ?: null, $this->endDate ?: null);
-        $fileName = 'laporan_keuangan_'.date('Ymd_His').'.xlsx';
+        $xlsxContent = $reportService->exportTabXlsx(
+            $store,
+            $this->activeTab,
+            $this->startDate ?: null,
+            $this->endDate ?: null,
+            $this->orderStatus ?: null,
+            $this->technicianStatus
+        );
+        $fileName = $this->exportFilePrefix().'_'.date('Ymd_His').'.xlsx';
 
         return response()->streamDownload(function () use ($xlsxContent) {
             echo $xlsxContent;
@@ -50,8 +71,15 @@ class ReportDashboard extends Component
     public function exportOrders(TenantContext $tenantContext, ReportService $reportService): StreamedResponse
     {
         $store = $tenantContext->getStore();
-        $csvContent = $reportService->exportOrdersCsv($store, $this->startDate ?: null, $this->endDate ?: null);
-        $fileName = 'rekap_servis_'.date('Ymd_His').'.csv';
+        $csvContent = $reportService->exportTabCsv(
+            $store,
+            $this->activeTab,
+            $this->startDate ?: null,
+            $this->endDate ?: null,
+            $this->orderStatus ?: null,
+            $this->technicianStatus
+        );
+        $fileName = $this->exportFilePrefix().'_'.date('Ymd_His').'.csv';
 
         return response()->streamDownload(function () use ($csvContent) {
             echo $csvContent;
@@ -66,14 +94,20 @@ class ReportDashboard extends Component
         $start = $this->startDate ?: null;
         $end = $this->endDate ?: null;
 
+        if ($start && $end && $start > $end) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $orderStatus = $this->orderStatus ?: null;
+
         $serviceStats = $this->activeTab === 'overview'
-            ? $reportService->getServiceStats($store, $start, $end)
+            ? $reportService->getServiceStats($store, $start, $end, $orderStatus)
             : null;
         $serviceTrend = $this->activeTab === 'overview'
-            ? $reportService->getDailyServiceTrend($store, $start, $end)
+            ? $reportService->getDailyServiceTrend($store, $start, $end, $orderStatus)
             : null;
         $techStats = $this->activeTab === 'technicians'
-            ? $reportService->getTechnicianStats($store, $start, $end)
+            ? $reportService->getTechnicianStats($store, $start, $end, $this->technicianStatus)
             : [];
         $inventoryStats = $this->activeTab === 'inventory'
             ? $reportService->getInventoryStats($store)

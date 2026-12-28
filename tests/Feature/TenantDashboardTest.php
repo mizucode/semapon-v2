@@ -76,6 +76,8 @@ test('tenant dashboard renders successfully with kpi cards and quick actions', f
         'is_active' => true,
     ]);
 
+    $this->travelTo(now()->setTime(9, 0));
+
     $response = $this->get('/dashboard');
     $response->assertStatus(200);
     $response->assertSee('Selamat Pagi');

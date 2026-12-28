@@ -1,13 +1,12 @@
 <div class="space-y-6">
     <div>
         <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Pengaturan Profil & Keamanan</h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">Kelola data akun pribadi, kata sandi, dan status perangkat yang terhubung.</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- 1. Informasi Profil -->
         <div class="lg:col-span-2 space-y-6">
-            <x-card title="Informasi Akun" subtitle="Perbarui nama lengkap, email, dan nomor kontak Anda">
+            <x-card rounded="rounded-lg" title="Informasi Akun">
                 <form wire:submit="updateProfile" class="space-y-4">
                     <div>
                         <label for="name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
@@ -16,7 +15,7 @@
                             type="text"
                             id="name"
                             required
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('name') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('name') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                         >
                         @error('name')
                             <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
@@ -31,7 +30,7 @@
                                 type="email"
                                 id="email"
                                 required
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('email') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('email') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                             >
                             @error('email')
                                 <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
@@ -45,7 +44,7 @@
                                 type="tel"
                                 id="phone"
                                 required
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('phone') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('phone') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                             >
                             @error('phone')
                                 <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
@@ -57,7 +56,6 @@
                         <x-button
                             type="submit"
                             variant="primary"
-                            size="sm"
                             loading="updateProfile"
                             icon="save"
                         >
@@ -68,7 +66,7 @@
             </x-card>
 
             <!-- 2. Ubah Kata Sandi -->
-            <x-card title="Ubah Kata Sandi" subtitle="Pastikan akun Anda menggunakan kata sandi yang kuat dan unik">
+            <x-card rounded="rounded-lg" title="Ubah Kata Sandi">
                 <form wire:submit="updatePassword" class="space-y-4">
                     <div>
                         <label for="current_password" class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi Saat Ini</label>
@@ -78,7 +76,7 @@
                             id="current_password"
                             required
                             placeholder="••••••••"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('current_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('current_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                         >
                         @error('current_password')
                             <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
@@ -94,7 +92,7 @@
                                 id="new_password"
                                 required
                                 placeholder="Minimal 8 karakter"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('new_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('new_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                             >
                             @error('new_password')
                                 <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
@@ -109,7 +107,7 @@
                                 id="new_password_confirmation"
                                 required
                                 placeholder="Ulangi kata sandi"
-                                class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
                             >
                         </div>
                     </div>
@@ -118,7 +116,6 @@
                         <x-button
                             type="submit"
                             variant="secondary"
-                            size="sm"
                             loading="updatePassword"
                             icon="key-round"
                         >
@@ -131,7 +128,7 @@
 
         <!-- 3. Sidebar Akun & Keamanan Sesi -->
         <div class="space-y-6">
-            <x-card title="Status Akun">
+            <x-card rounded="rounded-lg" title="Status Akun">
                 <div class="space-y-3">
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-slate-500">Status Akun:</span>
@@ -148,7 +145,7 @@
                 </div>
             </x-card>
 
-            <x-card title="Keamanan Sesi Perangkat" subtitle="Keluarkan akun dari semua perangkat lain yang pernah login">
+            <x-card rounded="rounded-lg" title="Keamanan Sesi Perangkat" subtitle="Keluarkan akun dari semua perangkat lain yang pernah login">
                 <form wire:submit="logoutOtherDevices" class="space-y-3">
                     <p class="text-2xs text-slate-500 leading-relaxed">
                         Jika Anda menduga akun Anda dibuka di tempat lain, masukkan kata sandi Anda saat ini untuk mengakhiri semua sesi lainnya.
@@ -159,7 +156,7 @@
                             type="password"
                             required
                             placeholder="Kata sandi untuk konfirmasi"
-                            class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('logout_other_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
+                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('logout_other_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                         >
                         @error('logout_other_password')
                             <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
@@ -168,7 +165,6 @@
                     <x-button
                         type="submit"
                         variant="danger"
-                        size="sm"
                         class="w-full"
                         loading="logoutOtherDevices"
                         icon="shield-alert"

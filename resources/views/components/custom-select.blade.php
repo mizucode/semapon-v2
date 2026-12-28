@@ -26,9 +26,9 @@ $labelsJson = json_encode($options);
     <button
         type="button"
         @click="open = !open"
-        class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer shadow-2xs hover:border-slate-300"
+        class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer shadow-2xs hover:border-slate-300"
     >
-        <span class="truncate" x-text="label">{{ $options[$currentValue] ?? $placeholder }}</span>
+        <span class="truncate" :class="labels[selected] ? 'text-slate-800' : 'text-slate-400'" x-text="label">{{ $options[$currentValue] ?? $placeholder }}</span>
         <svg
             class="w-4 h-4 text-slate-400 shrink-0 ml-2 transition-transform duration-200"
             :class="{ 'rotate-180': open }"
@@ -53,7 +53,7 @@ $labelsJson = json_encode($options);
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        class="absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-40 max-h-60 overflow-y-auto divide-y divide-slate-50"
+        class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-100 py-1.5 z-40 max-h-60 overflow-y-auto divide-y divide-slate-50"
     >
         @if($header)
             <div class="px-3.5 py-1.5 text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">

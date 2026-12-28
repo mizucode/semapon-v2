@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'commission_type',
     'commission_rate',
     'notes',
+    'menu_permissions',
     'total_jobs_completed',
     'total_commission_earned',
 ])]
@@ -24,13 +25,53 @@ class TechnicianProfile extends Model
 {
     use BelongsToTenant, HasFactory, HasUlids;
 
+    /** @var list<string> */
+    public const DEFAULT_MENU_PERMISSIONS = [
+        'orders',
+        'services',
+        'inventory',
+    ];
+
+    /** @var array<string, string> */
+    public const AVAILABLE_MENUS = [
+        'orders' => 'Orderan Servis',
+        'services' => 'Katalog Layanan',
+        'inventory' => 'Kelola Produk',
+        'customers' => 'Pelanggan',
+        'technicians' => 'Teknisi & Komisi',
+        'finances' => 'Keuangan',
+        'reports' => 'Laporan',
+        'notifications' => 'Notifikasi & Pengingat',
+        'activity_logs' => 'Log Aktivitas',
+        'settings' => 'Pengaturan Toko',
+        'subscriptions' => 'Paket Langganan',
+    ];
+
     protected function casts(): array
     {
         return [
             'commission_rate' => 'decimal:2',
+            'menu_permissions' => 'array',
             'total_jobs_completed' => 'integer',
             'total_commission_earned' => 'decimal:2',
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getEffectiveMenuPermissions(): array
+    {
+        if (is_array($this->menu_permissions)) {
+            return array_values($this->menu_permissions);
+        }
+
+        return self::DEFAULT_MENU_PERMISSIONS;
+    }
+
+    public function canAccessMenu(string $menu): bool
+    {
+        return in_array($menu, $this->getEffectiveMenuPermissions(), true);
     }
 
     public function user(): BelongsTo

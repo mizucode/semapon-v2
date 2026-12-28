@@ -3,45 +3,48 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Pusat Pengingat & Notifikasi</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Peringatan otomatis untuk order lewat batas estimasi, HP selesai belum diambil, dan stok sparepart kritis.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <button
+        <div class="flex flex-wrap items-center gap-2.5">
+            <x-button
                 type="button"
+                variant="outline"
+                icon="refresh-cw"
                 wire:click="scanNow"
-                class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-colors shadow-2xs"
+                loading="scanNow"
             >
-                <i data-lucide="refresh-cw" class="w-4 h-4 mr-1.5 text-primary-600"></i>
                 Pindai Sekarang
-            </button>
-            <button
+            </x-button>
+            <x-button
                 type="button"
+                variant="primary"
+                icon="check-check"
                 wire:click="markAllRead"
-                class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-xs transition-colors"
+                loading="markAllRead"
             >
-                <i data-lucide="check-check" class="w-4 h-4 mr-1.5"></i>
                 Tandai Semua Dibaca
-            </button>
+            </x-button>
         </div>
     </div>
 
     <!-- Filter Bar -->
-    <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-            <button
+    <div class="bg-white p-3.5 rounded-lg border border-slate-200/80 shadow-2xs flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <x-button
                 type="button"
+                :variant="$onlyUnread ? 'primary' : 'secondary'"
+                size="sm"
                 wire:click="$set('onlyUnread', true)"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ $onlyUnread ? 'bg-primary-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100' }}"
             >
                 Belum Dibaca Saja
-            </button>
-            <button
+            </x-button>
+            <x-button
                 type="button"
+                :variant="!$onlyUnread ? 'primary' : 'secondary'"
+                size="sm"
                 wire:click="$set('onlyUnread', false)"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ !$onlyUnread ? 'bg-primary-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100' }}"
             >
                 Semua Riwayat
-            </button>
+            </x-button>
         </div>
     </div>
 
@@ -50,25 +53,27 @@
         @forelse ($reminders as $item)
             @php
                 $typeMeta = [
-                    'overdue_order' => ['icon' => 'clock', 'badge' => 'Order Terlambat', 'color' => 'rose'],
-                    'ready_unpicked' => ['icon' => 'bell', 'badge' => 'Belum Diambil', 'color' => 'amber'],
-                    'low_stock' => ['icon' => 'alert-triangle', 'badge' => 'Stok Menipis', 'color' => 'orange'],
-                    'tech_assigned' => ['icon' => 'wrench', 'badge' => 'Tugas Baru', 'color' => 'indigo'],
+                    'status_changed' => ['icon' => 'refresh-cw', 'badge' => 'Perubahan Status', 'variant' => 'info', 'iconClass' => 'bg-blue-50 text-blue-600'],
+                    'overdue_order' => ['icon' => 'clock', 'badge' => 'Order Terlambat', 'variant' => 'danger', 'iconClass' => 'bg-rose-50 text-rose-600'],
+                    'ready_unpicked' => ['icon' => 'bell', 'badge' => 'Belum Diambil', 'variant' => 'warning', 'iconClass' => 'bg-amber-50 text-amber-600'],
+                    'low_stock' => ['icon' => 'alert-triangle', 'badge' => 'Stok Menipis', 'variant' => 'warning', 'iconClass' => 'bg-orange-50 text-orange-600'],
+                    'tech_assigned' => ['icon' => 'wrench', 'badge' => 'Tugas Baru', 'variant' => 'info', 'iconClass' => 'bg-indigo-50 text-indigo-600'],
                 ];
-                $meta = $typeMeta[$item->type] ?? ['icon' => 'info', 'badge' => 'Pengingat', 'color' => 'slate'];
+                $meta = $typeMeta[$item->type] ?? ['icon' => 'info', 'badge' => 'Pengingat', 'variant' => 'secondary', 'iconClass' => 'bg-slate-100 text-slate-600'];
             @endphp
 
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border {{ $item->is_read ? 'border-slate-200/60 opacity-80' : 'border-slate-200 shadow-2xs ring-1 ring-primary-100' }} flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
-                <div class="flex items-start space-x-3.5">
-                    <div class="w-10 h-10 rounded-xl bg-{{ $meta['color'] }}-50 text-{{ $meta['color'] }}-600 flex items-center justify-center shrink-0 mt-0.5">
+            <div
+                wire:key="reminder-{{ $item->id }}"
+                class="bg-white p-4 sm:p-5 rounded-lg border {{ $item->is_read ? 'border-slate-200/60 opacity-80' : 'border-slate-200 shadow-2xs ring-1 ring-primary-100' }} flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
+            >
+                <div class="flex items-start space-x-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-lg {{ $meta['iconClass'] }} flex items-center justify-center shrink-0 mt-0.5">
                         <i data-lucide="{{ $meta['icon'] }}" class="w-5 h-5"></i>
                     </div>
 
-                    <div class="space-y-1">
-                        <div class="flex items-center space-x-2">
-                            <span class="inline-block px-2 py-0.5 rounded text-3xs font-bold uppercase tracking-wider bg-{{ $meta['color'] }}-50 text-{{ $meta['color'] }}-700">
-                                {{ $meta['badge'] }}
-                            </span>
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-badge :variant="$meta['variant']">{{ $meta['badge'] }}</x-badge>
                             @if (!$item->is_read)
                                 <span class="w-2 h-2 rounded-full bg-primary-600 inline-block"></span>
                             @endif
@@ -82,27 +87,32 @@
 
                 <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
                     @if ($item->reference_type === 'service_order' && $item->reference_id)
-                        <a
-                            href="{{ route('orders.show', $item->reference_id) }}"
-                            class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-xl border border-primary-200 transition-colors"
+                        <x-button
+                            :href="route('orders.show', $item->reference_id)"
+                            variant="outline"
+                            size="sm"
+                            iconRight="arrow-right"
                         >
-                            Buka Order →
-                        </a>
+                            Buka Order
+                        </x-button>
                     @elseif ($item->reference_type === 'product' && $item->reference_id)
-                        <a
-                            href="{{ route('inventory.index') }}"
-                            class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-xl border border-primary-200 transition-colors"
+                        <x-button
+                            :href="route('inventory.index')"
+                            variant="outline"
+                            size="sm"
+                            iconRight="arrow-right"
                         >
-                            Lihat Stok →
-                        </a>
+                            Lihat Stok
+                        </x-button>
                     @endif
 
                     @if (!$item->is_read)
                         <button
                             type="button"
                             wire:click="markAsRead('{{ $item->id }}')"
-                            class="p-1.5 text-slate-400 hover:text-slate-700 transition-colors rounded-lg hover:bg-slate-100"
+                            class="p-2 text-slate-400 hover:text-slate-700 transition-colors rounded-lg hover:bg-slate-100 cursor-pointer"
                             title="Tandai Sudah Dibaca"
+                            aria-label="Tandai Sudah Dibaca"
                         >
                             <i data-lucide="check" class="w-4 h-4"></i>
                         </button>
@@ -110,18 +120,19 @@
                 </div>
             </div>
         @empty
-            <div class="bg-white p-12 text-center rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
-                <i data-lucide="bell-off" class="w-10 h-10 text-slate-300 mx-auto"></i>
-                <h2 class="text-sm font-bold text-slate-700">Tidak Ada Pengingat</h2>
-                <p class="text-xs text-slate-400">Semua pekerjaan terkelola dengan baik. Tidak ada notifikasi yang memerlukan perhatian saat ini.</p>
+            <div class="bg-white rounded-lg border border-slate-200/80 shadow-2xs">
+                <x-empty-state
+                    icon="bell-off"
+                    title="Tidak Ada Pengingat"
+                    description="Semua pekerjaan terkelola dengan baik. Tidak ada notifikasi yang memerlukan perhatian saat ini."
+                />
             </div>
         @endforelse
     </div>
 
     @if ($reminders->hasPages())
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="bg-white p-4 rounded-lg border border-slate-200/80 shadow-2xs">
             {{ $reminders->links() }}
         </div>
     @endif
 </div>
-

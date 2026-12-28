@@ -25,6 +25,7 @@ beforeEach(function () {
         'store_id' => $this->store->id,
         'name' => 'Siti Aminah',
         'phone' => '089876543210',
+        'address' => 'Jl. Merdeka No. 12',
     ]);
 
     $this->device = CustomerDevice::create([
@@ -53,29 +54,61 @@ beforeEach(function () {
     ]);
 });
 
-test('guest can access public tracking without authentication', function () {
+test('guest sees phone verification gate before accessing order details', function () {
     $token = $this->order->tracking_token;
 
     $response = $this->get(route('tracking.show', $token));
     $response->assertStatus(200);
-    $response->assertSee('#ORD-202611-7777');
-    $response->assertSee('iPhone 13');
+    $response->assertSee('Verifikasi Akses Pelacakan');
+    $response->assertSee('ORD-202611-7777');
     $response->assertSee('Dokter Gadget');
-});
-
-test('guest can access public tracking using order_number', function () {
-    $response = $this->get(route('tracking.show', $this->order->order_number));
-    $response->assertStatus(200);
-    $response->assertSee('#ORD-202611-7777');
-    $response->assertSee('iPhone 13');
-});
-
-test('public tracking never exposes sensitive lockscreen PIN or passcode', function () {
-    $token = $this->order->tracking_token;
-
-    $response = $this->get(route('tracking.show', $token));
-    $response->assertStatus(200);
+    $response->assertDontSee('Siti Aminah');
+    $response->assertDontSee('089876543210');
+    $response->assertDontSee('iPhone 13');
     $response->assertDontSee('998877_SECRET_PIN');
+});
+
+test('guest can unlock tracking with last 4 digits or full phone number and never sees passcode', function () {
+    $this->order->items()->create([
+        'store_id' => $this->store->id,
+        'name' => 'Ganti Baterai iPhone 13',
+        'price' => 350000,
+    ]);
+
+    Livewire::test(PublicTracking::class, ['token' => $this->order->order_number])
+        ->set('phoneVerification', '9999')
+        ->call('verifyPhone')
+        ->assertSet('isVerified', false)
+        ->assertSee('Nomor HP tidak cocok')
+        ->set('phoneVerification', '3210')
+        ->call('verifyPhone')
+        ->assertSet('isVerified', true)
+        ->assertSee('ORD-202611-7777')
+        ->assertSee('Siti Aminah')
+        ->assertSee('089876543210')
+        ->assertSee('iPhone 13')
+        ->assertDontSee('998877_SECRET_PIN');
+});
+
+test('guest can unlock tracking with +62 formatted full phone number', function () {
+    Livewire::test(PublicTracking::class, ['token' => $this->order->tracking_token])
+        ->set('phoneVerification', '+62 898-7654-3210')
+        ->call('verifyPhone')
+        ->assertSet('isVerified', true)
+        ->assertSee('Siti Aminah');
+});
+
+test('phone verification rate limits after 5 failed attempts', function () {
+    $component = Livewire::test(PublicTracking::class, ['token' => $this->order->tracking_token]);
+
+    for ($i = 0; $i < 5; $i++) {
+        $component->set('phoneVerification', '0000')->call('verifyPhone');
+    }
+
+    $component->set('phoneVerification', '3210')
+        ->call('verifyPhone')
+        ->assertSet('isVerified', false)
+        ->assertSee('Terlalu banyak percobaan salah');
 });
 
 test('public tracking page includes noindex robots tag', function () {
@@ -90,6 +123,8 @@ test('waiting approval status shows read-only notice to contact store admin with
     $token = $this->order->tracking_token;
 
     Livewire::test(PublicTracking::class, ['token' => $token])
+        ->set('phoneVerification', '3210')
+        ->call('verifyPhone')
         ->assertSee('Menunggu Konfirmasi Persetujuan Biaya')
         ->assertSee('hubungi admin toko')
         ->assertDontSee('Setujui & Lanjutkan Perbaikan')
@@ -107,7 +142,6 @@ test('revoked tracking token cannot be used', function () {
     $tokenData = $tokenService->generateToken($this->order);
     $plainToken = $tokenData['plain_token'];
 
-    // Revoke it
     $tokenData['token']->revoke();
 
     $resolved = $tokenService->resolveOrder($plainToken);

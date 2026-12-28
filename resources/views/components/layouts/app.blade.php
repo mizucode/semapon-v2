@@ -171,6 +171,15 @@
                 <!-- Right Header Actions -->
                 <div class="flex items-center space-x-2 sm:space-x-3">
                     @if($currentRole !== 'technician')
+                        @php
+                            $bellStoreId = app(\App\Services\TenantContext::class)->getStoreId();
+                            $bellUnreadCount = $bellStoreId
+                                ? \App\Models\Reminder::withoutGlobalScopes()->where('store_id', $bellStoreId)->where('is_read', false)->count()
+                                : 0;
+                            $bellItems = $bellStoreId
+                                ? \App\Models\Reminder::withoutGlobalScopes()->where('store_id', $bellStoreId)->orderBy('is_read')->latest()->limit(5)->get()
+                                : collect();
+                        @endphp
                         <!-- Notifications Dropdown -->
                         <div class="relative" x-data="{ open: false }">
                             <button
@@ -181,7 +190,9 @@
                                 aria-label="Notifikasi"
                             >
                                 <i data-lucide="bell" class="w-5 h-5"></i>
-                                <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
+                                @if ($bellUnreadCount > 0)
+                                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
+                                @endif
                             </button>
 
                             <div
@@ -197,31 +208,41 @@
                             >
                                 <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                                     <h4 class="text-xs font-semibold text-slate-800">Notifikasi & Pengingat</h4>
-                                    <span class="text-2xs bg-primary-50 text-primary-700 px-2 py-0.5 rounded-full font-medium">3 Baru</span>
+                                    <span class="text-2xs bg-primary-50 text-primary-700 px-2 py-0.5 rounded-full font-medium">
+                                        {{ $bellUnreadCount > 0 ? "{$bellUnreadCount} Baru" : 'Terbaca' }}
+                                    </span>
                                 </div>
                                 <div class="py-1 divide-y divide-slate-50 max-h-72 overflow-y-auto">
-                                    <a href="#" class="block px-4 py-3 hover:bg-slate-50 transition-colors">
-                                        <div class="flex items-start space-x-2.5">
-                                            <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
-                                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    @forelse ($bellItems as $bellItem)
+                                        @php
+                                            $bellUrl = ($bellItem->reference_type === 'service_order' && $bellItem->reference_id && Route::has('orders.show'))
+                                                ? route('orders.show', $bellItem->reference_id)
+                                                : (Route::has('notifications.index') ? route('notifications.index') : '#');
+                                            $bellStyle = match ($bellItem->type) {
+                                                'status_changed' => ['icon' => 'refresh-cw', 'class' => 'bg-blue-100 text-blue-700'],
+                                                'overdue_order' => ['icon' => 'clock', 'class' => 'bg-rose-100 text-rose-700'],
+                                                'ready_unpicked' => ['icon' => 'clock', 'class' => 'bg-amber-100 text-amber-700'],
+                                                'low_stock' => ['icon' => 'package-x', 'class' => 'bg-rose-100 text-rose-700'],
+                                                'tech_assigned' => ['icon' => 'wrench', 'class' => 'bg-indigo-100 text-indigo-700'],
+                                                default => ['icon' => 'bell', 'class' => 'bg-slate-100 text-slate-700'],
+                                            };
+                                        @endphp
+                                        <a href="{{ $bellUrl }}" class="block px-4 py-3 hover:bg-slate-50 transition-colors {{ $bellItem->is_read ? 'opacity-70' : '' }}">
+                                            <div class="flex items-start space-x-2.5">
+                                                <div class="w-7 h-7 rounded-lg {{ $bellStyle['class'] }} flex items-center justify-center shrink-0 mt-0.5">
+                                                    <i data-lucide="{{ $bellStyle['icon'] }}" class="w-3.5 h-3.5"></i>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <p class="text-xs font-medium text-slate-800 leading-snug truncate">{{ $bellItem->title }}</p>
+                                                    <p class="text-2xs text-slate-400 mt-0.5 line-clamp-2">{{ $bellItem->message }}</p>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <p class="text-xs font-medium text-slate-800 leading-snug">Servis selesai belum diambil</p>
-                                                <p class="text-2xs text-slate-400 mt-0.5">iPhone 11 — Bpk. Anton (3 hari lalu)</p>
-                                            </div>
+                                        </a>
+                                    @empty
+                                        <div class="px-4 py-6 text-center text-xs text-slate-400">
+                                            Belum ada notifikasi baru.
                                         </div>
-                                    </a>
-                                    <a href="#" class="block px-4 py-3 hover:bg-slate-50 transition-colors">
-                                        <div class="flex items-start space-x-2.5">
-                                            <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
-                                                <i data-lucide="package-x" class="w-3.5 h-3.5"></i>
-                                            </div>
-                                            <div>
-                                                <p class="text-xs font-medium text-slate-800 leading-snug">Stok LCD menipis</p>
-                                                <p class="text-2xs text-slate-400 mt-0.5">LCD Redmi Note 10 sisa 1 unit</p>
-                                            </div>
-                                        </div>
-                                    </a>
+                                    @endforelse
                                 </div>
                                 <div class="px-4 py-2 border-t border-slate-100 text-center">
                                     <a href="{{ Route::has('notifications.index') ? route('notifications.index') : '#' }}" class="text-2xs font-semibold text-primary-600 hover:text-primary-700">

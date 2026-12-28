@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Store;
 use App\Models\StoreMembership;
+use App\Models\TechnicianProfile;
 use App\Services\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -72,6 +73,31 @@ class ResolveTenant
         }
 
         $this->tenantContext->setStore($store, $membership);
+
+        if ($membership->isTechnician()) {
+            $techProfile = TechnicianProfile::withoutGlobalScopes()
+                ->where('store_id', $store->id)
+                ->where('user_id', $user->id)
+                ->first();
+
+            $allowedMenus = $techProfile
+                ? $techProfile->getEffectiveMenuPermissions()
+                : TechnicianProfile::DEFAULT_MENU_PERMISSIONS;
+
+            View::share('technicianMenus', $allowedMenus);
+
+            $menuRouteMap = [
+                'orders' => ['orders.index', 'orders.show', 'orders.print'],
+                'services' => ['services.index'],
+                'inventory' => ['inventory.index'],
+            ];
+
+            foreach ($menuRouteMap as $menuKey => $routeNames) {
+                if ($request->routeIs(...$routeNames) && ! in_array($menuKey, $allowedMenus, true)) {
+                    abort(403, 'Anda tidak memiliki hak akses untuk membuka menu ini.');
+                }
+            }
+        }
 
         View::share('activeStore', $store);
         View::share('activeRole', $membership->role);
