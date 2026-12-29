@@ -1,10 +1,18 @@
-<div class="space-y-6 mb-8">
+<div class="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Manajemen Teknisi & Komisi</h1>
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <a
+                href="{{ route('menu') }}"
+                wire:navigate
+                class="lg:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 active:bg-slate-200 transition-colors shrink-0"
+                aria-label="Kembali ke Menu"
+            >
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Manajemen Teknisi & Komisi</h1>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="hidden lg:flex items-center gap-2.5 shrink-0">
             <x-button
                 type="button"
                 variant="primary"
@@ -16,8 +24,19 @@
         </div>
     </div>
 
+    <!-- Floating Action Button (Mobile) -->
+    <button
+        type="button"
+        wire:click="openCreateModal"
+        class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-600/30 active:scale-95 transition-all cursor-pointer"
+        aria-label="Tambah Teknisi"
+        title="Tambah Teknisi"
+    >
+        <i data-lucide="plus" class="w-6 h-6"></i>
+    </button>
+
     <!-- Quota & Performance Stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 tabular-nums">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 tabular-nums">
         <x-stat-card
             label="Kuota Teknisi Toko"
             :value="$activeCount . ' / ' . $limit"
@@ -34,37 +53,48 @@
             label="Total Komisi Terakumulasi"
             :value="'Rp ' . number_format($totalCommissionEarned, 0, ',', '.')"
             description="Siap dicairkan / dibayarkan"
+            class="col-span-2 sm:col-span-1"
         />
     </div>
 
     <!-- Status Filter Buttons -->
-    <div class="flex flex-wrap items-center gap-2">
-        <button
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <x-button
             type="button"
+            size="sm"
+            :variant="$statusFilter === 'all' ? 'primary' : 'outline'"
             wire:click="$set('statusFilter', 'all')"
-            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer {{ $statusFilter === 'all' ? 'bg-primary-600 text-white border-primary-600 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900' }}"
         >
-            <span>Semua</span>
-            <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $allCount }}</span>
-        </button>
+            <span class="inline-flex items-center gap-1.5">
+                <span>Semua</span>
+                <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $allCount }}</span>
+            </span>
+        </x-button>
 
-        <button
+        <x-button
             type="button"
+            size="sm"
+            :variant="$statusFilter === 'active' ? 'success' : 'outline'"
             wire:click="$set('statusFilter', 'active')"
-            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer {{ $statusFilter === 'active' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200' }}"
         >
-            <span>Aktif</span>
-            <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'active' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700' }}">{{ $activeFilterCount }}</span>
-        </button>
+            <span class="inline-flex items-center gap-1.5">
+                <span>Aktif</span>
+                <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'active' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700' }}">{{ $activeFilterCount }}</span>
+            </span>
+        </x-button>
 
-        <button
+        <x-button
             type="button"
+            size="sm"
+            :variant="$statusFilter === 'inactive' ? 'secondary' : 'outline'"
             wire:click="$set('statusFilter', 'inactive')"
-            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer {{ $statusFilter === 'inactive' ? 'bg-slate-700 text-white border-slate-700 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900' }}"
+            class="{{ $statusFilter === 'inactive' ? 'bg-slate-700! hover:bg-slate-800! text-white!' : '' }}"
         >
-            <span>Nonaktif</span>
-            <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'inactive' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $inactiveFilterCount }}</span>
-        </button>
+            <span class="inline-flex items-center gap-1.5">
+                <span>Nonaktif</span>
+                <span class="px-1.5 py-0.5 text-[11px] rounded-md tabular-nums {{ $statusFilter === 'inactive' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $inactiveFilterCount }}</span>
+            </span>
+        </x-button>
     </div>
 
     <!-- Technicians List -->
@@ -135,26 +165,25 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
                         <x-button
                             type="button"
-                            variant="ghost"
-                            size="sm"
+                            variant="outline"
+                            icon="key-round"
                             wire:click="openResetPasswordModal('{{ $tech->id }}')"
-                            class="px-2.5! text-slate-500"
+                            class="w-full"
                         >
                             Reset Sandi
                         </x-button>
-                        <div class="flex items-center gap-2">
-                            <x-button
-                                type="button"
-                                variant="primary"
-                                size="sm"
-                                wire:click="editTechnician('{{ $tech->id }}')"
-                            >
-                                Edit
-                            </x-button>
-                        </div>
+                        <x-button
+                            type="button"
+                            variant="primary"
+                            icon="edit-3"
+                            wire:click="editTechnician('{{ $tech->id }}')"
+                            class="w-full"
+                        >
+                            Edit
+                        </x-button>
                     </div>
                 </x-card>
             @endforeach
@@ -172,9 +201,17 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCreateModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-5">
-                <div class="pb-3.5 border-b border-slate-100">
-                    <h3 class="text-lg font-bold text-slate-900">Tambah Akun Teknisi Baru</h3>
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-4 sm:space-y-5">
+                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Tambah Akun Teknisi Baru</h3>
+                    <button
+                        type="button"
+                        @click="$wire.showCreateModal = false"
+                        aria-label="Tutup modal"
+                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
                 </div>
 
                 <form wire:submit="createTechnician" class="space-y-4">
@@ -320,11 +357,11 @@
                         </div>
                     @endif
 
-                    <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showCreateModal = false">
+                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                        <x-button type="button" variant="secondary" @click="$wire.showCreateModal = false" class="w-full sm:w-auto">
                             Batal
                         </x-button>
-                        <x-button type="submit" variant="primary" loading="createTechnician">
+                        <x-button type="submit" variant="primary" loading="createTechnician" class="w-full sm:w-auto">
                             Simpan & Buat Akun
                         </x-button>
                     </div>
@@ -344,9 +381,17 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showEditModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-5">
-                <div class="pb-3.5 border-b border-slate-100">
-                    <h3 class="text-lg font-bold text-slate-900">Ubah Data Teknisi</h3>
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-4 sm:space-y-5">
+                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Ubah Data Teknisi</h3>
+                    <button
+                        type="button"
+                        @click="$wire.showEditModal = false"
+                        aria-label="Tutup modal"
+                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
                 </div>
 
                 <form wire:submit="updateTechnician" class="space-y-4">
@@ -379,26 +424,30 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between gap-4 p-3.5 rounded-lg border border-slate-200 bg-slate-50/60">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-slate-200 bg-slate-50/60">
                         <div>
                             <label class="block text-sm font-semibold text-slate-800">Status Teknisi</label>
                             <p class="text-xs text-slate-500 mt-0.5">Nonaktifkan jika teknisi sudah tidak aktif bekerja.</p>
                         </div>
-                        <div class="inline-flex rounded-lg border border-slate-200 bg-white p-1 shrink-0">
-                            <button
+                        <div class="grid grid-cols-2 sm:inline-flex rounded-lg border border-slate-200 bg-white p-1 gap-1 shrink-0">
+                            <x-button
                                 type="button"
+                                size="sm"
+                                :variant="$membership_status === 'active' ? 'success' : 'ghost'"
                                 wire:click="$set('membership_status', 'active')"
-                                class="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer {{ $membership_status === 'active' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
+                                class="w-full sm:w-auto"
                             >
                                 Aktif
-                            </button>
-                            <button
+                            </x-button>
+                            <x-button
                                 type="button"
+                                size="sm"
+                                :variant="$membership_status === 'inactive' ? 'danger' : 'ghost'"
                                 wire:click="$set('membership_status', 'inactive')"
-                                class="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer {{ $membership_status === 'inactive' ? 'bg-rose-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
+                                class="w-full sm:w-auto"
                             >
                                 Nonaktif
-                            </button>
+                            </x-button>
                         </div>
                     </div>
 
@@ -496,11 +545,11 @@
                         @error('menu_permissions') <p class="text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showEditModal = false">
+                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                        <x-button type="button" variant="secondary" @click="$wire.showEditModal = false" class="w-full sm:w-auto">
                             Batal
                         </x-button>
-                        <x-button type="submit" variant="primary" loading="updateTechnician">
+                        <x-button type="submit" variant="primary" loading="updateTechnician" class="w-full sm:w-auto">
                             Simpan Perubahan
                         </x-button>
                     </div>
@@ -520,9 +569,17 @@
     >
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showResetPasswordModal = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-5">
-                <div class="pb-3.5 border-b border-slate-100">
-                    <h3 class="text-lg font-bold text-slate-900">Reset Kata Sandi Teknisi</h3>
+            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-4 sm:space-y-5">
+                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Reset Kata Sandi Teknisi</h3>
+                    <button
+                        type="button"
+                        @click="$wire.showResetPasswordModal = false"
+                        aria-label="Tutup modal"
+                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
                 </div>
 
                 <form wire:submit="resetPassword" class="space-y-4">
@@ -536,16 +593,16 @@
                             id="rt_password"
                             required
                             placeholder="Minimal 8 karakter"
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                         >
                         @error('new_password') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showResetPasswordModal = false">
+                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                        <x-button type="button" variant="secondary" @click="$wire.showResetPasswordModal = false" class="w-full sm:w-auto">
                             Batal
                         </x-button>
-                        <x-button type="submit" variant="primary" loading="resetPassword">
+                        <x-button type="submit" variant="primary" loading="resetPassword" class="w-full sm:w-auto">
                             Reset Kata Sandi
                         </x-button>
                     </div>

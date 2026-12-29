@@ -1,12 +1,21 @@
-<div class="space-y-6 pb-16 sm:pb-24">
+<div class="space-y-4 sm:space-y-6 pb-16 sm:pb-24">
     <!-- Header -->
-    <div class="flex items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Tambah Service</h1>
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <a
+                href="{{ route('orders.index') }}"
+                wire:navigate
+                class="lg:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 active:bg-slate-200 transition-colors shrink-0"
+                aria-label="Kembali ke Daftar Order"
+            >
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Tambah Service</h1>
         </div>
-        <div>
+        <div class="hidden lg:block shrink-0">
             <x-button
                 href="{{ route('orders.index') }}"
+                wire:navigate
                 variant="outline"
                 icon="arrow-left"
             >
@@ -771,16 +780,15 @@
                                 </div>
                             @endif
 
-                            <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center">
-                                <button
-                                    type="button"
-                                    wire:click="removeDevicePhoto({{ $index }})"
-                                    class="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 shadow-xs cursor-pointer transition-transform hover:scale-110"
-                                    title="Hapus Foto"
-                                >
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                wire:click="removeDevicePhoto({{ $index }})"
+                                class="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-rose-600/95 text-white hover:bg-rose-700 shadow-xs cursor-pointer transition-all sm:opacity-0 sm:group-hover/thumb:opacity-100"
+                                title="Hapus Foto"
+                                aria-label="Hapus Foto"
+                            >
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
                         </div>
                     @endforeach
 

@@ -1,13 +1,24 @@
-<div class="space-y-6 pb-16 sm:pb-24">
+<div class="space-y-4 sm:space-y-6 pb-16 sm:pb-24">
     <!-- Header -->
-    <div class="flex items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Edit Order #{{ $order->order_number }}</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Perbarui informasi pelanggan, perangkat, keluhan, dan checklist fisik unit.</p>
+    <div class="flex items-start sm:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+            <a
+                href="{{ route('orders.show', $order->id) }}"
+                wire:navigate
+                class="lg:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 active:bg-slate-200 transition-colors shrink-0 mt-0.5 sm:mt-0"
+                aria-label="Kembali ke Detail Order"
+            >
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <div class="min-w-0">
+                <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Edit Order #{{ $order->order_number }}</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Perbarui informasi pelanggan, perangkat, keluhan, dan checklist fisik unit.</p>
+            </div>
         </div>
-        <div>
+        <div class="hidden lg:block shrink-0">
             <x-button
                 href="{{ route('orders.show', $order->id) }}"
+                wire:navigate
                 variant="outline"
                 icon="arrow-left"
             >
@@ -768,16 +779,15 @@
                         <div wire:key="existing-photo-{{ $index }}" class="relative group/thumb rounded-lg overflow-hidden border border-slate-200 bg-slate-100 min-h-[110px] flex items-center justify-center">
                             <img src="{{ asset('storage/'.$photo) }}" alt="Foto Tersimpan" class="w-full h-[110px] object-cover">
 
-                            <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center">
-                                <button
-                                    type="button"
-                                    wire:click="removeExistingPhoto({{ $index }})"
-                                    class="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 shadow-xs cursor-pointer transition-transform hover:scale-110"
-                                    title="Hapus Foto"
-                                >
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                wire:click="removeExistingPhoto({{ $index }})"
+                                class="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-rose-600/95 text-white hover:bg-rose-700 shadow-xs cursor-pointer transition-all sm:opacity-0 sm:group-hover/thumb:opacity-100"
+                                title="Hapus Foto"
+                                aria-label="Hapus Foto"
+                            >
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
                             <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-900/70 text-white">Tersimpan</span>
                         </div>
                     @endforeach
@@ -804,16 +814,15 @@
                                 </div>
                             @endif
 
-                            <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center">
-                                <button
-                                    type="button"
-                                    wire:click="removeDevicePhoto({{ $index }})"
-                                    class="p-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 shadow-xs cursor-pointer transition-transform hover:scale-110"
-                                    title="Hapus Foto"
-                                >
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                wire:click="removeDevicePhoto({{ $index }})"
+                                class="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-rose-600/95 text-white hover:bg-rose-700 shadow-xs cursor-pointer transition-all sm:opacity-0 sm:group-hover/thumb:opacity-100"
+                                title="Hapus Foto"
+                                aria-label="Hapus Foto"
+                            >
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
                             <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary-600 text-white">Baru</span>
                         </div>
                     @endforeach
@@ -861,13 +870,15 @@
 
         <!-- Submit & Batal Actions (Tanpa Estimasi Biaya & Penugasan) -->
         <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-4">
-            <a
+            <x-button
                 href="{{ route('orders.show', $order->id) }}"
                 wire:navigate
-                class="w-full sm:w-auto h-11 px-5 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer text-center"
+                variant="outline"
+                size="lg"
+                class="w-full sm:w-auto"
             >
                 Batal
-            </a>
+            </x-button>
             <x-button type="submit" variant="primary" size="lg" loading="updateOrder" class="w-full sm:w-auto">
                 Simpan Perubahan
             </x-button>

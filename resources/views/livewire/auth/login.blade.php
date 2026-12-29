@@ -47,11 +47,12 @@
                 <button
                     type="button"
                     @click="show = !show"
-                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600"
+                    class="absolute inset-y-0 right-0 w-10 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                    :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                     tabindex="-1"
                 >
-                    <i x-show="!show" data-lucide="eye" class="w-4 h-4"></i>
-                    <i x-show="show" x-cloak data-lucide="eye-off" class="w-4 h-4"></i>
+                    <span x-show="!show" class="inline-flex"><i data-lucide="eye" class="w-4 h-4"></i></span>
+                    <span x-show="show" x-cloak class="inline-flex"><i data-lucide="eye-off" class="w-4 h-4"></i></span>
                 </button>
             </div>
             @error('password')

@@ -1,11 +1,19 @@
-<div class="space-y-6" x-data="{ section: $wire.entangle('activeSection') }">
-    <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Pengaturan Toko</h1>
+<div class="space-y-4 sm:space-y-6" x-data="{ section: $wire.entangle('activeSection') }">
+    <div class="flex items-center gap-2.5">
+        <a
+            href="{{ route('menu') }}"
+            wire:navigate
+            class="lg:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 active:bg-slate-200 transition-colors shrink-0"
+            aria-label="Kembali ke Menu"
+        >
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Pengaturan Toko</h1>
     </div>
 
     <!-- Top Tab Navigation -->
-    <div class="border-b border-slate-200">
-        <nav class="-mb-px flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar" aria-label="Pengaturan Toko">
+    <div class="bg-white p-1.5 rounded-xl border border-slate-200/80 shadow-2xs sm:bg-transparent sm:p-0 sm:rounded-none sm:border-0 sm:border-b sm:border-slate-200 sm:shadow-none">
+        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar sm:-mb-px" aria-label="Pengaturan Toko">
             @foreach ([
                 ['id' => 'profile', 'label' => 'Profil Toko', 'icon' => 'store'],
                 ['id' => 'warranty', 'label' => 'Garansi', 'icon' => 'shield-check'],
@@ -15,11 +23,12 @@
             ] as $item)
                 <button
                     type="button"
-                    @click="section = '{{ $item['id'] }}'"
-                    class="inline-flex items-center gap-2 px-3.5 py-2.5 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                    x-init="$nextTick(() => { if (section === '{{ $item['id'] }}') $el.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' }) })"
+                    @click="section = '{{ $item['id'] }}'; $el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })"
+                    class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-lg sm:rounded-none sm:border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer"
                     :class="section === '{{ $item['id'] }}'
-                        ? 'border-primary-600 text-primary-600'
-                        : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'"
+                        ? 'bg-primary-600 text-white shadow-xs sm:bg-transparent sm:text-primary-600 sm:border-primary-600 sm:shadow-none'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 sm:bg-transparent sm:hover:bg-transparent sm:text-slate-500 sm:hover:text-slate-800 sm:border-transparent sm:hover:border-slate-300'"
                 >
                     <i data-lucide="{{ $item['icon'] }}" class="w-4 h-4 shrink-0"></i>
                     <span>{{ $item['label'] }}</span>
@@ -134,19 +143,19 @@
                 <x-card title="Pengaturan Garansi Toko" subtitle="Konfigurasi masa garansi bawaan serta syarat & ketentuan klaim garansi servis">
                     <div class="space-y-5">
                         <div>
-                            <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 mb-2">
                                 <label for="default_warranty_days" class="block text-xs font-semibold text-slate-700">Masa Garansi Bawaan (Hari)</label>
-                                <span class="text-2xs text-slate-400">Pilih cepat durasi:</span>
+                                <span class="text-xs text-slate-400">Pilih cepat durasi:</span>
                             </div>
 
                             <!-- Preset duration buttons -->
-                            <div x-data="{ warrantyDays: $wire.entangle('default_warranty_days') }" class="flex flex-wrap gap-1.5 mb-2.5">
-                                @foreach([0 => '0 Hari (Tanpa Garansi)', 7 => '7 Hari (1 Minggu)', 14 => '14 Hari (2 Minggu)', 30 => '30 Hari (1 Bulan)', 60 => '60 Hari (2 Bulan)', 90 => '90 Hari (3 Bulan)'] as $days => $label)
+                            <div x-data="{ warrantyDays: $wire.entangle('default_warranty_days') }" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+                                @foreach([0 => 'Tanpa Garansi (0)', 7 => '7 Hari (1 Mgg)', 14 => '14 Hari (2 Mgg)', 30 => '30 Hari (1 Bln)', 60 => '60 Hari (2 Bln)', 90 => '90 Hari (3 Bln)'] as $days => $label)
                                     <button
                                         type="button"
                                         @click="warrantyDays = {{ $days }}"
-                                        class="px-2.5 py-1 text-2xs font-medium rounded-lg border transition cursor-pointer"
-                                        :class="Number(warrantyDays) === {{ $days }} ? 'bg-primary-50 border-primary-300 text-primary-700 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
+                                        class="px-3 py-2 text-xs font-medium rounded-lg border text-center transition cursor-pointer"
+                                        :class="Number(warrantyDays) === {{ $days }} ? 'bg-primary-50 border-primary-400 text-primary-700 font-semibold ring-2 ring-primary-500/15' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'"
                                     >
                                         {{ $label }}
                                     </button>
@@ -157,57 +166,59 @@
                                 <input
                                     wire:model="default_warranty_days"
                                     type="number"
+                                    inputmode="numeric"
                                     id="default_warranty_days"
                                     min="0"
                                     max="365"
                                     placeholder="30"
-                                    class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 font-bold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
+                                    class="block w-full rounded-xl border border-slate-200 pl-4 pr-14 py-2.5 sm:py-3 text-sm text-slate-800 font-bold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
                                 >
                                 <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">Hari</span>
                             </div>
                             @error('default_warranty_days')
-                                <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
+                                <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
                             @enderror
-                            <p class="mt-1.5 text-2xs text-slate-400">Masa garansi bawaan yang otomatis diterapkan saat membuat nota order baru atau memilih layanan.</p>
+                            <p class="mt-1.5 text-xs text-slate-500 leading-relaxed">Masa garansi bawaan yang otomatis diterapkan saat membuat nota order baru atau memilih layanan.</p>
                         </div>
 
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label for="warranty_terms" class="block text-xs font-semibold text-slate-700">Syarat & Ketentuan Garansi Toko (S&K)</label>
+                        <div class="pt-4 border-t border-slate-100">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <label for="warranty_terms" class="block text-xs font-semibold text-slate-700">Syarat & Ketentuan Garansi (S&K)</label>
                                 <button
                                     type="button"
                                     wire:click="loadDefaultWarrantyTerms"
-                                    class="text-2xs font-semibold text-primary-600 hover:text-primary-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                    class="text-xs font-semibold text-primary-600 hover:text-primary-700 bg-primary-50/70 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-md hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                                     title="Muat template standar ketentuan garansi"
                                 >
-                                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
-                                    <span>Gunakan Template Standar</span>
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Template Standar</span>
                                 </button>
                             </div>
                             <textarea
                                 wire:model="warranty_terms"
                                 id="warranty_terms"
-                                rows="5"
+                                rows="6"
                                 placeholder="Tuliskan syarat klaim garansi toko Anda..."
-                                class="block w-full rounded-xl border border-slate-200 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
+                                class="block w-full rounded-xl border border-slate-200 p-3.5 sm:p-4 text-sm text-slate-800 leading-relaxed focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
                             ></textarea>
                             @error('warranty_terms')
-                                <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
+                                <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
                             @enderror
-                            <p class="mt-1.5 text-2xs text-slate-400">Ketentuan ini akan otomatis dicetak pada nota servis pelanggan dan halaman pelacakan status perbaikan online.</p>
+                            <p class="mt-1.5 text-xs text-slate-500 leading-relaxed">Ketentuan ini akan otomatis dicetak pada nota servis pelanggan dan halaman pelacakan status perbaikan online.</p>
                         </div>
                     </div>
                 </x-card>
             </div>
 
             <!-- Section: Cetak Nota -->
-            <div x-show="section === 'receipt'" x-cloak>
-                <x-card title="Kustomisasi Cetak Nota & Struk" subtitle="Informasi yang tertera pada nota cetak tanda terima dan struk kasir">
+            <div x-show="section === 'receipt'" x-cloak class="space-y-6">
+                <!-- Card 1: Pengaturan Global Nota & Struk -->
+                <x-card title="Kustomisasi Cetak Nota & Struk" subtitle="Pengaturan umum untuk Nota Servis dan Tanda Terima (Thermal, A5, & A4)">
                     <div class="space-y-4">
                         <div>
                             <label for="receipt_header" class="block text-xs font-semibold text-slate-700 mb-1.5">Judul / Header Nota</label>
                             <input
-                                wire:model="receipt_header"
+                                wire:model.live.debounce.300ms="receipt_header"
                                 type="text"
                                 id="receipt_header"
                                 placeholder="Contoh: Maju Cell - Servis Bergaransi"
@@ -218,7 +229,7 @@
                         <div>
                             <label for="receipt_footer" class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Kaki / Footer Nota</label>
                             <textarea
-                                wire:model="receipt_footer"
+                                wire:model.live.debounce.300ms="receipt_footer"
                                 id="receipt_footer"
                                 rows="2"
                                 placeholder="Barang yang diservis wajib diambil maksimal 30 hari..."
@@ -284,6 +295,313 @@
                                 <p class="text-2xs text-slate-500 mt-0.5">Pratinjau warna teks header pada nota Thermal, A5, & A4</p>
                             </div>
                         </div>
+
+                        <div class="pt-2 border-t border-slate-100 space-y-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Bagian yang Ditampilkan (Nota Servis &amp; Tanda Terima)</label>
+                                <p class="mt-0.5 text-2xs text-slate-400">Hapus centang jika tidak ingin menampilkan bagian tersebut saat mencetak.</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" wire:model.live="print_show_customer_info" class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                    <span class="text-xs font-medium text-slate-800">Informasi Pelanggan</span>
+                                </label>
+                                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" wire:model.live="print_show_device_info" class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                    <span class="text-xs font-medium text-slate-800">Identitas Perangkat</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </x-card>
+
+                <!-- Card 2: Khusus Tanda Terima -->
+                <x-card title="Khusus Tanda Terima Servis" subtitle="Redaksi dan bagian yang hanya berlaku pada lembar Tanda Terima">
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <label for="intake_terms" class="block text-xs font-semibold text-slate-700">Ketentuan Penyerahan Unit</label>
+                                <button
+                                    type="button"
+                                    wire:click="loadDefaultIntakeTerms"
+                                    class="text-xs font-semibold text-primary-600 hover:text-primary-700 bg-primary-50/70 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-md hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                                    title="Muat template standar ketentuan penyerahan unit"
+                                >
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Template Standar</span>
+                                </button>
+                            </div>
+                            <textarea
+                                wire:model.live.debounce.300ms="intake_terms"
+                                id="intake_terms"
+                                rows="4"
+                                placeholder="Tuliskan ketentuan penyerahan unit pada tanda terima..."
+                                class="block w-full rounded-xl border border-slate-200 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
+                            ></textarea>
+                            @error('intake_terms')
+                                <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
+                            @enderror
+                            <p class="mt-1.5 text-2xs text-slate-400">Ketentuan ini otomatis dicetak pada lembar Tanda Terima Servis (format A4, A5, dan Thermal).</p>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 space-y-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Bagian yang Ditampilkan (Khusus Tanda Terima)</label>
+                                <p class="mt-0.5 text-2xs text-slate-400">Hapus centang jika tidak ingin menampilkan bagian tersebut pada Tanda Terima.</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" wire:model.live="print_show_physical_condition" class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                    <span class="text-xs font-medium text-slate-800">Kondisi Fisik Awal Saat Diterima</span>
+                                </label>
+                                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 cursor-pointer transition-colors">
+                                    <input type="checkbox" wire:model.live="print_show_intake_terms" class="w-4 h-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                    <span class="text-xs font-medium text-slate-800">Ketentuan Penyerahan Unit</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </x-card>
+
+                <!-- Card 3: Live Preview Cetak Nota / Tanda Terima (A4) -->
+                <x-card title="Pratinjau Dokumen Cetak" subtitle="Tampilan langsung menyesuaikan pengaturan di atas (contoh format A4)">
+                    <div x-data="{ previewType: 'receipt' }" class="space-y-4">
+                        <div class="inline-flex items-center rounded-lg bg-slate-100 p-1 border border-slate-200">
+                            <button
+                                type="button"
+                                @click="previewType = 'receipt'"
+                                class="h-8 px-3.5 text-xs font-semibold rounded-md transition-all cursor-pointer"
+                                :class="previewType === 'receipt' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            >
+                                Nota Servis
+                            </button>
+                            <button
+                                type="button"
+                                @click="previewType = 'intake'"
+                                class="h-8 px-3.5 text-xs font-semibold rounded-md transition-all cursor-pointer"
+                                :class="previewType === 'intake' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            >
+                                Tanda Terima
+                            </button>
+                        </div>
+
+                        @php
+                            $previewTheme = $receipt_theme_color ?: '#0f172a';
+                            $previewTitle = trim((string) $receipt_header) ?: ($name ?: 'Nama Toko');
+                            $previewIntakeLines = array_values(array_filter(array_map('trim', explode("\n", (string) $intake_terms))));
+                            $previewWarrantyLines = array_values(array_filter(array_map('trim', explode("\n", (string) $warranty_terms))));
+                        @endphp
+
+                        <div class="bg-slate-100 p-3 sm:p-5 rounded-xl border border-slate-200/80 overflow-x-auto">
+                            <div class="min-w-[560px] max-w-3xl mx-auto bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8 text-slate-900 leading-snug tabular-nums">
+                                <!-- 1. Kop Surat -->
+                                <div class="pb-4 border-b border-slate-200 flex items-center justify-between gap-6">
+                                    <div class="flex items-center gap-4 min-w-0 flex-1">
+                                        @if ($current_logo_path)
+                                            <img
+                                                src="{{ asset('storage/' . $current_logo_path) }}"
+                                                alt="{{ $name }}"
+                                                class="w-14 h-14 object-contain shrink-0"
+                                            >
+                                        @endif
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-tight"
+                                                x-text="previewType === 'intake' ? 'TANDA TERIMA SERVIS' : 'NOTA SERVIS'">
+                                                NOTA SERVIS
+                                            </p>
+                                            <h4 class="text-lg sm:text-xl font-extrabold uppercase tracking-tight leading-tight mt-0.5" style="color: {{ $previewTheme }};">
+                                                {{ $previewTitle }}
+                                            </h4>
+                                            @if ($address)
+                                                <p class="text-[10.5px] text-slate-600 mt-1 leading-snug">{{ $address }}</p>
+                                            @endif
+                                            @if ($phone || $email)
+                                                <p class="text-[10.5px] text-slate-600 mt-0.5 leading-snug">
+                                                    @if ($phone)
+                                                        <span class="whitespace-nowrap">Telp/WA: {{ $phone }}</span>
+                                                    @endif
+                                                    @if ($phone && $email)
+                                                        <span class="mx-1.5 text-slate-300">|</span>
+                                                    @endif
+                                                    @if ($email)
+                                                        <span class="whitespace-nowrap">{{ $email }}</span>
+                                                    @endif
+                                                </p>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="text-right shrink-0">
+                                        <p class="text-sm font-extrabold tracking-tight leading-tight" style="color: {{ $previewTheme }};">
+                                            #ORD-261229-CONTOH
+                                        </p>
+                                        <p class="text-[10.5px] text-slate-600 mt-0.5">
+                                            Tgl: {{ now()->isoFormat('D MMMM Y') }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Banner Lacak Status -->
+                                <div class="py-2 px-3 my-3 bg-slate-50 border border-slate-200/90 rounded-lg flex items-center justify-between gap-4">
+                                    <div class="min-w-0">
+                                        <span class="block font-bold text-slate-900 uppercase tracking-wider text-[9.5px]">Lacak Status Servis Online</span>
+                                        <p class="text-[10.5px] font-medium text-slate-900 mt-0.5">{{ url('/track/ORD-261229-CONTOH') }}</p>
+                                        <p class="text-[9.5px] text-slate-500 mt-0.5">Scan QR di samping untuk memantau progres perbaikan &amp; masa garansi secara real-time.</p>
+                                    </div>
+                                    <div class="w-11 h-11 bg-white p-1.5 rounded-lg border border-slate-200 flex items-center justify-center shrink-0 text-slate-700">
+                                        <i data-lucide="qr-code" class="w-7 h-7"></i>
+                                    </div>
+                                </div>
+
+                                <!-- 2. Informasi Pelanggan & Perangkat -->
+                                @if ($print_show_customer_info || $print_show_device_info)
+                                    <div class="grid {{ ($print_show_customer_info && $print_show_device_info) ? 'grid-cols-2' : 'grid-cols-1' }} gap-5 py-3 border-b border-slate-200 text-xs">
+                                        @if ($print_show_customer_info)
+                                            <div>
+                                                <h5 class="text-[10.5px] font-bold uppercase tracking-wider mb-1.5" style="color: {{ $previewTheme }};">Informasi Pelanggan</h5>
+                                                <dl class="space-y-1 text-[11px]">
+                                                    <div class="grid grid-cols-[80px_1fr] gap-2">
+                                                        <dt class="text-slate-500">Pelanggan</dt>
+                                                        <dd class="font-semibold text-slate-900">Budi Santoso</dd>
+                                                    </div>
+                                                    <div class="grid grid-cols-[80px_1fr] gap-2">
+                                                        <dt class="text-slate-500">No. Telepon</dt>
+                                                        <dd class="font-medium text-slate-900">081234567890</dd>
+                                                    </div>
+                                                </dl>
+                                            </div>
+                                        @endif
+
+                                        @if ($print_show_device_info)
+                                            <div class="{{ $print_show_customer_info ? 'border-l border-slate-200 pl-5' : '' }}">
+                                                <h5 class="text-[10.5px] font-bold uppercase tracking-wider mb-1.5" style="color: {{ $previewTheme }};">Identitas Perangkat</h5>
+                                                <dl class="space-y-1 text-[11px]">
+                                                    <div class="grid grid-cols-[80px_1fr] gap-2">
+                                                        <dt class="text-slate-500">Perangkat</dt>
+                                                        <dd class="font-semibold text-slate-900">Samsung Galaxy A54 5G</dd>
+                                                    </div>
+                                                    <div class="grid grid-cols-[80px_1fr] gap-2">
+                                                        <dt class="text-slate-500">IMEI / SN</dt>
+                                                        <dd class="font-mono text-slate-900">354812098765432</dd>
+                                                    </div>
+                                                </dl>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                <!-- Mode: NOTA SERVIS -->
+                                <div x-show="previewType === 'receipt'" class="divide-y divide-slate-200">
+                                    <div class="py-3">
+                                        <h5 class="text-[10.5px] font-bold uppercase tracking-wider mb-1.5" style="color: {{ $previewTheme }};">Rincian Perbaikan &amp; Suku Cadang</h5>
+                                        <div class="border border-slate-200 rounded-lg overflow-hidden">
+                                            <table class="w-full text-[11px] text-left">
+                                                <thead class="bg-slate-50 text-slate-500 uppercase text-[9.5px] border-b border-slate-200 font-bold">
+                                                    <tr>
+                                                        <th class="py-1.5 px-3 w-10 text-center">No</th>
+                                                        <th class="py-1.5 px-3">Deskripsi Layanan / Sparepart</th>
+                                                        <th class="py-1.5 px-3 text-right w-32">Biaya</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-100">
+                                                    <tr>
+                                                        <td class="py-1.5 px-3 text-center text-slate-500">1</td>
+                                                        <td class="py-1.5 px-3 font-medium text-slate-900">Jasa Ganti LCD</td>
+                                                        <td class="py-1.5 px-3 text-right font-semibold text-slate-900">Rp 150.000</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <div class="py-3 grid grid-cols-2 gap-5 text-[11px]">
+                                        <div class="space-y-1.5">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <h5 class="text-[10.5px] font-bold uppercase tracking-wider" style="color: {{ $previewTheme }};">Ketentuan Servis &amp; Garansi</h5>
+                                                <span class="px-2 py-0.5 rounded text-[9.5px] font-bold uppercase border border-slate-300 bg-slate-50 text-slate-900">
+                                                    {{ $default_warranty_days > 0 ? "Garansi {$default_warranty_days} Hari" : 'Tanpa Garansi' }}
+                                                </span>
+                                            </div>
+                                            @if (! empty($previewWarrantyLines))
+                                                <div class="space-y-0.5 text-[10px] text-slate-500 leading-relaxed">
+                                                    @foreach (array_slice($previewWarrantyLines, 0, 3) as $line)
+                                                        <p>{{ $line }}</p>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </div>
+                                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5 self-start">
+                                            <h5 class="text-[10.5px] font-bold uppercase tracking-wider" style="color: {{ $previewTheme }};">Ringkasan Pembayaran</h5>
+                                            <div class="flex justify-between text-slate-500">
+                                                <span>Total Biaya</span>
+                                                <span class="font-bold text-slate-900">Rp 150.000</span>
+                                            </div>
+                                            <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
+                                                <span class="font-bold text-slate-900">Status Tagihan</span>
+                                                <span class="px-2 py-0.5 rounded border border-emerald-600 bg-emerald-50 text-emerald-700 font-extrabold uppercase text-[10px]">LUNAS</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Mode: TANDA TERIMA -->
+                                <div x-show="previewType === 'intake'" x-cloak class="divide-y divide-slate-200">
+                                    <div class="py-3 space-y-2.5 text-[11px]">
+                                        <div>
+                                            <h5 class="text-[10.5px] font-bold uppercase tracking-wider mb-1" style="color: {{ $previewTheme }};">Keluhan &amp; Masalah Unit</h5>
+                                            <div class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900">Layar retak dan sentuhan tidak responsif.</div>
+                                        </div>
+                                        @if ($print_show_physical_condition)
+                                            <div>
+                                                <h5 class="text-[10.5px] font-bold uppercase tracking-wider mb-1" style="color: {{ $previewTheme }};">Kondisi Fisik Awal Saat Diterima</h5>
+                                                <div class="border border-slate-200 rounded-lg overflow-hidden">
+                                                    <table class="w-full text-[11px] text-left">
+                                                        <tbody class="divide-y divide-slate-100">
+                                                            <tr>
+                                                                <td class="py-1.5 px-3 text-slate-500 w-1/2">Kaca Layar</td>
+                                                                <td class="py-1.5 px-3 font-medium text-slate-900 w-1/2">Retak Rambut</td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+
+                                    @if ($print_show_intake_terms)
+                                        <div class="py-3">
+                                            <h5 class="text-[10.5px] font-bold uppercase tracking-wider mb-1.5" style="color: {{ $previewTheme }};">Ketentuan Penyerahan Unit</h5>
+                                            <div class="space-y-1 text-[10px] text-slate-500 leading-relaxed">
+                                                @forelse ($previewIntakeLines as $line)
+                                                    <p>{{ $line }}</p>
+                                                @empty
+                                                    <p>1. Tanda terima ini adalah bukti sah penyerahan &amp; kepemilikan saat pengambilan unit.</p>
+                                                @endforelse
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <!-- 3. Tanda Tangan & Footer -->
+                                <div class="pt-3 border-t border-slate-200">
+                                    <div class="grid grid-cols-2 gap-10 text-center text-[10.5px]">
+                                        <div>
+                                            <p class="font-semibold text-slate-500" x-text="previewType === 'intake' ? 'Petugas Penerima Toko' : 'Hormat Kami, Teknisi / Kasir'">Hormat Kami, Teknisi / Kasir</p>
+                                            <div class="h-10 border-b border-slate-400 max-w-[160px] mx-auto"></div>
+                                            <p class="mt-1 font-bold text-slate-900">........................</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold text-slate-500">Pelanggan</p>
+                                            <div class="h-10 border-b border-slate-400 max-w-[160px] mx-auto"></div>
+                                            <p class="mt-1 font-bold text-slate-900">........................</p>
+                                        </div>
+                                    </div>
+                                    @if ($receipt_footer)
+                                        <p class="mt-3 pt-2 border-t border-dashed border-slate-200 text-center text-[10px] text-slate-500">{{ $receipt_footer }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </x-card>
             </div>
@@ -339,14 +657,14 @@
                             <!-- Kiri: Isi Template Pesan & Variabel Otomatis -->
                             <div class="space-y-4">
                                 <div>
-                                    <div class="flex items-center justify-between mb-1.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                                         <label for="whatsapp_template" class="block text-xs font-semibold text-slate-700">Isi Template Pesan</label>
                                         <button
                                             type="button"
                                             wire:click="loadDefaultWhatsappTemplate"
-                                            class="text-2xs font-semibold text-primary-600 hover:text-primary-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                            class="text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
                                         >
-                                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                             <span>Gunakan Template Standar</span>
                                         </button>
                                     </div>
@@ -421,35 +739,36 @@
             <!-- Section: Info Tenant -->
             <div x-show="section === 'tenant'" x-cloak>
                 <x-card title="Identitas Tenant" subtitle="Informasi teknis dan status paket toko Anda">
-                    <div class="space-y-3 text-xs">
-                        <div class="flex items-center justify-between py-1 border-b border-slate-100">
-                            <span class="text-slate-500">Slug Toko:</span>
-                            <span class="font-medium text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md text-3xs">{{ $store->slug ?? '-' }}</span>
+                    <div class="divide-y divide-slate-100 text-xs">
+                        <div class="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                            <span class="text-slate-500 shrink-0">Slug Toko</span>
+                            <span class="font-medium text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md text-xs truncate">{{ $store->slug ?? '-' }}</span>
                         </div>
-                        <div class="flex items-center justify-between py-1 border-b border-slate-100">
-                            <span class="text-slate-500">Paket Langganan:</span>
+                        <div class="flex items-center justify-between gap-3 py-2.5">
+                            <span class="text-slate-500 shrink-0">Paket Langganan</span>
                             <x-badge variant="info">{{ ucfirst($store->plan ?? 'Starter') }}</x-badge>
                         </div>
-                        <div class="flex items-center justify-between py-1 border-b border-slate-100">
-                            <span class="text-slate-500">Status Toko:</span>
+                        <div class="flex items-center justify-between gap-3 py-2.5">
+                            <span class="text-slate-500 shrink-0">Status Toko</span>
                             <x-badge variant="success">{{ ucfirst($store->status ?? 'Aktif') }}</x-badge>
                         </div>
-                        <div class="flex items-center justify-between py-1">
-                            <span class="text-slate-500">Store ULID:</span>
-                            <span class="text-3xs text-slate-600 font-mono">{{ $store->id ?? '-' }}</span>
+                        <div class="flex items-center justify-between gap-3 py-2.5 last:pb-0">
+                            <span class="text-slate-500 shrink-0">Store ULID</span>
+                            <span class="text-xs text-slate-600 font-mono truncate">{{ $store->id ?? '-' }}</span>
                         </div>
                     </div>
                 </x-card>
             </div>
 
             <!-- Save Button (only for editable sections) -->
-            <div x-show="section !== 'tenant'" class="flex justify-end">
+            <div x-show="section !== 'tenant'" class="flex flex-col sm:flex-row sm:justify-end">
                 <x-button
                     type="submit"
                     variant="primary"
                     size="md"
                     loading="updateStore"
                     icon="save"
+                    class="w-full sm:w-auto"
                 >
                     Simpan Pengaturan
                 </x-button>

@@ -1,11 +1,11 @@
-<div class="space-y-6 mb-8">
+<div class="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{{ $pageTitle }}</h1>
+    <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{{ $pageTitle }}</h1>
         </div>
         @if ($mode === 'income' || $mode === 'expenses')
-            <div class="flex flex-wrap items-center gap-2.5">
+            <div class="hidden lg:flex items-center gap-2.5 shrink-0">
                 @if ($mode === 'income')
                     <x-button
                         type="button"
@@ -30,9 +30,32 @@
         @endif
     </div>
 
+    <!-- Floating Action Button (Mobile) -->
+    @if ($mode === 'income')
+        <button
+            type="button"
+            wire:click="openCashInModal"
+            class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-600/30 active:scale-95 transition-all cursor-pointer"
+            aria-label="Tambah Kas Masuk"
+            title="Tambah Kas Masuk"
+        >
+            <i data-lucide="plus" class="w-6 h-6"></i>
+        </button>
+    @elseif ($mode === 'expenses')
+        <button
+            type="button"
+            wire:click="openExpenseModal"
+            class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-rose-600 hover:bg-rose-700 text-white rounded-full shadow-lg shadow-rose-600/30 active:scale-95 transition-all cursor-pointer"
+            aria-label="Tambah Pengeluaran"
+            title="Tambah Pengeluaran"
+        >
+            <i data-lucide="plus" class="w-6 h-6"></i>
+        </button>
+    @endif
+
     <!-- Financial KPI Cards -->
     @if ($mode === 'summary' && $summary)
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 tabular-nums">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 tabular-nums">
             <x-stat-card
                 label="Pemasukan Kas"
                 :value="'Rp ' . number_format($summary['total_income'], 0, ',', '.')"
@@ -59,12 +82,12 @@
     @endif
 
     <!-- Filter & Date Range Bar -->
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+    <div class="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs">
         <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             @if ($mode === 'summary')
                 <select
                     wire:model.live="typeFilter"
-                    class="w-full sm:w-64 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 font-medium focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer"
+                    class="w-full lg:w-64 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 font-medium focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer"
                 >
                     <option value="">Semua Transaksi (Masuk & Keluar)</option>
                     <option value="in">Kas Masuk Saja (+)</option>
@@ -79,19 +102,21 @@
             @endif
 
             <!-- Shared Date Range -->
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
                 <span class="text-xs font-medium text-slate-500 shrink-0">Periode:</span>
-                <input
-                    type="date"
-                    wire:model.live="startDate"
-                    class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                >
-                <span class="text-xs text-slate-400 shrink-0">s/d</span>
-                <input
-                    type="date"
-                    wire:model.live="endDate"
-                    class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                >
+                <div class="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2">
+                    <input
+                        type="date"
+                        wire:model.live="startDate"
+                        class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                    >
+                    <span class="text-xs text-slate-400 shrink-0">s/d</span>
+                    <input
+                        type="date"
+                        wire:model.live="endDate"
+                        class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                    >
+                </div>
             </div>
         </div>
     </div>
@@ -407,9 +432,17 @@
         >
             <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showExpenseModal', false)"></div>
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-5">
-                    <div class="pb-3.5 border-b border-slate-100">
-                        <h2 class="text-lg font-bold text-slate-900">Catat Pengeluaran Toko</h2>
+                <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-4 sm:space-y-5">
+                    <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Catat Pengeluaran Toko</h2>
+                        <button
+                            type="button"
+                            wire:click="$set('showExpenseModal', false)"
+                            aria-label="Tutup modal"
+                            class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
                     </div>
 
                     <form wire:submit="submitExpense" class="space-y-4">
@@ -472,11 +505,11 @@
                             @error('expense_notes') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                            <x-button type="button" variant="secondary" wire:click="$set('showExpenseModal', false)">
+                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                            <x-button type="button" variant="secondary" wire:click="$set('showExpenseModal', false)" class="w-full sm:w-auto">
                                 Batal
                             </x-button>
-                            <x-button type="submit" variant="danger" loading="submitExpense">
+                            <x-button type="submit" variant="danger" loading="submitExpense" class="w-full sm:w-auto">
                                 Simpan Biaya
                             </x-button>
                         </div>
@@ -496,9 +529,17 @@
         >
             <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showCashInModal', false)"></div>
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-5">
-                    <div class="pb-3.5 border-b border-slate-100">
-                        <h2 class="text-lg font-bold text-slate-900">Tambah Saldo Kas Masuk</h2>
+                <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-4 sm:space-y-5">
+                    <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Tambah Saldo Kas Masuk</h2>
+                        <button
+                            type="button"
+                            wire:click="$set('showCashInModal', false)"
+                            aria-label="Tutup modal"
+                            class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
                     </div>
 
                     <form wire:submit="submitCashIn" class="space-y-4">
@@ -544,11 +585,11 @@
                             @error('cash_in_desc') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                            <x-button type="button" variant="secondary" wire:click="$set('showCashInModal', false)">
+                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                            <x-button type="button" variant="secondary" wire:click="$set('showCashInModal', false)" class="w-full sm:w-auto">
                                 Batal
                             </x-button>
-                            <x-button type="submit" variant="primary" loading="submitCashIn">
+                            <x-button type="submit" variant="primary" loading="submitCashIn" class="w-full sm:w-auto">
                                 Simpan Kas Masuk
                             </x-button>
                         </div>

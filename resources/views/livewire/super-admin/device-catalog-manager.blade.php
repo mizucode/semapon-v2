@@ -1,73 +1,70 @@
-<div class="space-y-6">
+<div class="space-y-4 sm:space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Master Katalog Smartphone</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Kelola data referensi merek dan spesifikasi smartphone untuk autofill saat penerimaan servis.</p>
         </div>
-        <div class="flex items-center gap-2">
-            <button
+        <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+            <x-button
                 type="button"
+                variant="outline"
+                size="sm"
+                icon="refresh-cw"
                 wire:click="reseedDefaults"
+                loading="reseedDefaults"
                 wire:confirm="Sinkronkan ulang database referensi dengan paket data HP populer Indonesia?"
-                class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
                 title="Tarik / Perbarui model-model default populer"
+                class="w-full sm:w-auto"
             >
-                <i data-lucide="refresh-cw" class="w-4 h-4 mr-1.5 text-slate-500"></i>
-                Sync Data Populer
-            </button>
-            <button
+                Sync Populer
+            </x-button>
+            <x-button
                 type="button"
+                variant="primary"
+                size="sm"
+                icon="plus"
                 wire:click="openCreateModal"
-                class="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-primary-600 rounded-xl hover:bg-primary-700 shadow-xs transition-colors cursor-pointer"
+                class="w-full sm:w-auto"
             >
-                <i data-lucide="plus" class="w-4 h-4 mr-1.5"></i>
-                Tambah Model Baru
-            </button>
+                Tambah Model
+            </x-button>
         </div>
     </div>
 
     <!-- Quick Stats -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center font-bold">
-                <i data-lucide="smartphone" class="w-5 h-5"></i>
-            </div>
-            <div>
-                <p class="text-xs text-slate-500 font-medium">Total Model HP</p>
-                <p class="text-lg font-bold text-slate-900">{{ number_format($totalDevices) }}</p>
-            </div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-                <i data-lucide="award" class="w-5 h-5"></i>
-            </div>
-            <div>
-                <p class="text-xs text-slate-500 font-medium">Merek / Brand</p>
-                <p class="text-lg font-bold text-slate-900">{{ number_format($totalBrands) }} Brand</p>
-            </div>
-        </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+        <x-stat-card
+            label="Total Model HP"
+            :value="number_format($totalDevices)"
+            icon="smartphone"
+        />
+        <x-stat-card
+            label="Merek / Brand"
+            :value="number_format($totalBrands) . ' Brand'"
+            icon="award"
+        />
     </div>
 
     <!-- Filter & Search Card -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="relative flex-1 max-w-md">
+    <x-card rounded="rounded-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div class="relative flex-1 sm:max-w-md">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </div>
                 <input
                     wire:model.live.debounce.300ms="search"
-                    type="text"
-                    placeholder="Cari merek, tipe HP, chipset (misal: S23, iPhone 13, Helio)..."
+                    type="search"
+                    placeholder="Cari merek, tipe HP, chipset..."
                     class="block w-full rounded-xl border border-slate-200 pl-9 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                 >
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="w-full sm:w-auto">
                 <select
                     wire:model.live="brandFilter"
-                    class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                    class="w-full sm:w-auto rounded-xl border border-slate-200 px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                 >
                     <option value="">Semua Brand ({{ $brands->count() }})</option>
                     @foreach($brands as $b)
@@ -76,11 +73,11 @@
                 </select>
             </div>
         </div>
-    </div>
+    </x-card>
 
-    <!-- Table List -->
+    <!-- Table / Mobile List -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="hidden sm:block overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                     <tr class="border-b border-slate-100 bg-slate-50/75 text-slate-500 uppercase tracking-wider text-3xs font-semibold">
@@ -166,6 +163,74 @@
             </table>
         </div>
 
+        <!-- Mobile Cards -->
+        <div class="sm:hidden divide-y divide-slate-100">
+            @forelse($devices as $item)
+                <div class="p-4 space-y-2.5 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-900 text-sm truncate">{{ $item->model_name }}</div>
+                            <div class="text-slate-500 flex items-center gap-1.5 mt-0.5">
+                                <span class="font-semibold text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded text-[11px]">{{ $item->brand }}</span>
+                                @if($item->series)
+                                    <span class="truncate">• {{ $item->series }}</span>
+                                @endif
+                            </div>
+                        </div>
+                        @if($item->store_id)
+                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold border border-amber-200/60 shrink-0">Toko</span>
+                        @else
+                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-200/60 shrink-0">Global</span>
+                        @endif
+                    </div>
+
+                    @if($item->chipset)
+                        <p class="text-slate-700 font-medium">{{ $item->chipset }}</p>
+                    @endif
+                    @if($item->specs_summary)
+                        <p class="text-slate-500 line-clamp-2 leading-relaxed">{{ $item->specs_summary }}</p>
+                    @endif
+
+                    @if(is_array($item->default_variants) && count($item->default_variants) > 0)
+                        <div class="flex flex-wrap gap-1">
+                            @foreach(array_slice($item->default_variants, 0, 4) as $var)
+                                <span class="text-[11px] px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded">{{ $var }}</span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <div class="pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2">
+                        <x-button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            icon="edit-3"
+                            wire:click="editDevice('{{ $item->id }}')"
+                            class="w-full"
+                        >
+                            Edit
+                        </x-button>
+                        <x-button
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            icon="trash-2"
+                            wire:click="deleteDevice('{{ $item->id }}')"
+                            wire:confirm="Hapus model '{{ $item->brand }} {{ $item->model_name }}' dari katalog?"
+                            class="w-full"
+                        >
+                            Hapus
+                        </x-button>
+                    </div>
+                </div>
+            @empty
+                <div class="py-10 px-4 text-center text-slate-400">
+                    <i data-lucide="smartphone" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+                    <p class="text-sm font-medium">Belum ada data model HP yang sesuai.</p>
+                </div>
+            @endforelse
+        </div>
+
         @if($devices->hasPages())
             <div class="p-4 border-t border-slate-100">
                 {{ $devices->links() }}
@@ -181,15 +246,23 @@
 
                 <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
 
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-slate-200">
+                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full border border-slate-200">
                     <form wire:submit="save">
-                        <div class="px-5 py-4 border-b border-slate-100">
+                        <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                             <h3 class="text-base font-bold text-slate-900">
                                 {{ $editingId ? 'Edit Model Smartphone' : 'Tambah Model Smartphone Baru' }}
                             </h3>
+                            <button
+                                type="button"
+                                wire:click="$set('showModal', false)"
+                                aria-label="Tutup modal"
+                                class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                            >
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
                         </div>
 
-                        <div class="p-5 space-y-4">
+                        <div class="p-4 sm:p-5 space-y-4">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Merek / Brand <span class="text-rose-500">*</span></label>
@@ -267,20 +340,23 @@
                             </div>
                         </div>
 
-                        <div class="px-5 py-3.5 bg-slate-50/60 border-t border-slate-100 flex items-center justify-end gap-2">
-                            <button
+                        <div class="px-4 sm:px-5 py-3.5 bg-slate-50/60 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
+                            <x-button
                                 type="button"
+                                variant="secondary"
                                 wire:click="$set('showModal', false)"
-                                class="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                                class="w-full sm:w-auto"
                             >
                                 Batal
-                            </button>
-                            <button
+                            </x-button>
+                            <x-button
                                 type="submit"
-                                class="px-4 py-2 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-xs transition-colors cursor-pointer"
+                                variant="primary"
+                                loading="save"
+                                class="w-full sm:w-auto"
                             >
                                 Simpan Model
-                            </button>
+                            </x-button>
                         </div>
                     </form>
                 </div>

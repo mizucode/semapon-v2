@@ -41,6 +41,16 @@ class StoreSettings extends Component
 
     public string $warranty_terms = '';
 
+    public string $intake_terms = '';
+
+    public bool $print_show_customer_info = true;
+
+    public bool $print_show_device_info = true;
+
+    public bool $print_show_physical_condition = true;
+
+    public bool $print_show_intake_terms = true;
+
     public int $thermal_paper_width = 58;
 
     public string $receipt_theme_color = '#0f172a';
@@ -69,6 +79,11 @@ class StoreSettings extends Component
             $this->receipt_footer = $store->getSetting('receipt_footer', 'Terima kasih atas kunjungan Anda.');
             $this->default_warranty_days = (int) $store->getSetting('default_warranty_days', 30);
             $this->warranty_terms = (string) $store->getSetting('warranty_terms', "1. Garansi berlaku sejak tanggal pengambilan unit sesuai masa yang tertera pada nota.\n2. Garansi hanya mencakup sparepart dan jenis perbaikan yang sama.\n3. Segel garansi toko wajib dalam keadaan utuh (tidak rusak, robek, atau pernah dibongkar).\n4. Garansi tidak berlaku jika terjadi kelalaian pemakaian (terkena air/cairan, jatuh, pecah, terbakar, atau korsleting).\n5. Wajib membawa nota servis fisik atau menunjukkan bukti tracking resmi saat klaim garansi.");
+            $this->intake_terms = (string) $store->getSetting('intake_terms', "1. Tanda terima ini adalah bukti sah penyerahan & kepemilikan saat pengambilan unit.\n2. Pengambilan unit wajib menunjukkan lembar tanda terima ini atau verifikasi pemilik.\n3. Estimasi biaya dan tindakan perbaikan akan dikonfirmasi sebelum pengerjaan dilakukan.");
+            $this->print_show_customer_info = (bool) $store->getSetting('print_show_customer_info', true);
+            $this->print_show_device_info = (bool) $store->getSetting('print_show_device_info', true);
+            $this->print_show_physical_condition = (bool) $store->getSetting('print_show_physical_condition', true);
+            $this->print_show_intake_terms = (bool) $store->getSetting('print_show_intake_terms', true);
             $this->thermal_paper_width = (int) $store->getSetting('thermal_paper_width', 58);
             $this->receipt_theme_color = (string) $store->getSetting('receipt_theme_color', '#0f172a');
             $this->whatsapp_template = (string) $store->getSetting('whatsapp_template', self::DEFAULT_WHATSAPP_TEMPLATE);
@@ -195,6 +210,11 @@ class StoreSettings extends Component
                 'receipt_footer' => ['nullable', 'string', 'max:500'],
                 'default_warranty_days' => ['required', 'integer', 'min:0', 'max:365'],
                 'warranty_terms' => ['nullable', 'string', 'max:2000'],
+                'intake_terms' => ['nullable', 'string', 'max:2000'],
+                'print_show_customer_info' => ['boolean'],
+                'print_show_device_info' => ['boolean'],
+                'print_show_physical_condition' => ['boolean'],
+                'print_show_intake_terms' => ['boolean'],
                 'thermal_paper_width' => ['required', 'in:58,80'],
                 'receipt_theme_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
                 'whatsapp_template' => ['nullable', 'string', 'max:2000'],
@@ -207,7 +227,7 @@ class StoreSettings extends Component
                 $this->activeSection = 'profile';
             } elseif (array_intersect($errorKeys, ['default_warranty_days', 'warranty_terms'])) {
                 $this->activeSection = 'warranty';
-            } elseif (array_intersect($errorKeys, ['receipt_header', 'receipt_footer', 'thermal_paper_width', 'receipt_theme_color'])) {
+            } elseif (array_intersect($errorKeys, ['receipt_header', 'receipt_footer', 'intake_terms', 'thermal_paper_width', 'receipt_theme_color'])) {
                 $this->activeSection = 'receipt';
             } elseif (in_array('whatsapp_template', $errorKeys, true)) {
                 $this->activeSection = 'whatsapp';
@@ -233,6 +253,11 @@ class StoreSettings extends Component
             'receipt_footer' => $validated['receipt_footer'],
             'default_warranty_days' => (int) $validated['default_warranty_days'],
             'warranty_terms' => $validated['warranty_terms'] ?? '',
+            'intake_terms' => $validated['intake_terms'] ?? '',
+            'print_show_customer_info' => (bool) ($validated['print_show_customer_info'] ?? true),
+            'print_show_device_info' => (bool) ($validated['print_show_device_info'] ?? true),
+            'print_show_physical_condition' => (bool) ($validated['print_show_physical_condition'] ?? true),
+            'print_show_intake_terms' => (bool) ($validated['print_show_intake_terms'] ?? true),
             'thermal_paper_width' => (int) $validated['thermal_paper_width'],
             'receipt_theme_color' => $validated['receipt_theme_color'] ?: '#0f172a',
             'whatsapp_template' => trim((string) ($validated['whatsapp_template'] ?? '')) ?: self::DEFAULT_WHATSAPP_TEMPLATE,
@@ -250,6 +275,11 @@ class StoreSettings extends Component
     public function loadDefaultWarrantyTerms(): void
     {
         $this->warranty_terms = "1. Garansi berlaku sejak tanggal pengambilan unit sesuai masa yang tertera pada nota.\n2. Garansi hanya mencakup sparepart dan jenis perbaikan yang sama.\n3. Segel garansi toko wajib dalam keadaan utuh (tidak rusak, robek, atau pernah dibongkar).\n4. Garansi tidak berlaku jika terjadi kelalaian pemakaian (terkena air/cairan, jatuh, pecah, terbakar, atau korsleting).\n5. Wajib membawa nota servis fisik atau menunjukkan bukti tracking resmi saat klaim garansi.";
+    }
+
+    public function loadDefaultIntakeTerms(): void
+    {
+        $this->intake_terms = "1. Tanda terima ini adalah bukti sah penyerahan & kepemilikan saat pengambilan unit.\n2. Pengambilan unit wajib menunjukkan lembar tanda terima ini atau verifikasi pemilik.\n3. Estimasi biaya dan tindakan perbaikan akan dikonfirmasi sebelum pengerjaan dilakukan.";
     }
 
     public function loadDefaultWhatsappTemplate(): void

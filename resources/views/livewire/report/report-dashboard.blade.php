@@ -1,19 +1,28 @@
-<div class="space-y-6 mb-8">
+<div class="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
     <!-- Header -->
-    <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{{ $pageTitle }}</h1>
+    <div class="flex items-center gap-2.5">
+        <a
+            href="{{ route('menu') }}"
+            wire:navigate
+            class="lg:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 active:bg-slate-200 transition-colors shrink-0"
+            aria-label="Kembali ke Menu"
+        >
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{{ $pageTitle }}</h1>
     </div>
 
     <!-- Action & Date Range Bar -->
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2.5">
+    <div class="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5">
                 <x-button
                     type="button"
                     variant="success"
                     icon="download"
                     wire:click="exportExcel"
                     loading="exportExcel"
+                    class="w-full sm:w-auto"
                 >
                     Export Excel
                 </x-button>
@@ -23,60 +32,65 @@
                     icon="file-spreadsheet"
                     wire:click="exportOrders"
                     loading="exportOrders"
+                    class="w-full sm:w-auto"
                 >
                     Export CSV
                 </x-button>
             </div>
 
             @if ($activeTab !== 'inventory')
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <span wire:loading wire:target="startDate,endDate,technicianStatus,orderStatus" class="text-primary-600 shrink-0">
-                        <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-                    </span>
-                    @if ($activeTab === 'overview')
-                        <select
-                            wire:model.live="orderStatus"
-                            aria-label="Filter status servis"
-                            class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+                    <div class="flex items-center gap-2">
+                        <span wire:loading wire:target="startDate,endDate,technicianStatus,orderStatus" class="text-primary-600 shrink-0">
+                            <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                        </span>
+                        @if ($activeTab === 'overview')
+                            <select
+                                wire:model.live="orderStatus"
+                                aria-label="Filter status servis"
+                                class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                                <option value="">Semua Status</option>
+                                <option value="received">Menunggu Diagnosa</option>
+                                <option value="diagnosing">Sedang Diagnosa</option>
+                                <option value="waiting_approval">Tunggu Konfirmasi</option>
+                                <option value="in_progress">Dalam Pengerjaan</option>
+                                <option value="waiting_parts">Menunggu Sparepart</option>
+                                <option value="testing">Pengujian (QC)</option>
+                                <option value="ready_for_pickup">Siap Diambil</option>
+                                <option value="completed">Selesai</option>
+                                <option value="picked_up">Sudah Diambil</option>
+                                <option value="unrepairable">Tidak Bisa Diperbaiki</option>
+                                <option value="cancelled">Dibatalkan</option>
+                                <option value="pending">Menunggu</option>
+                            </select>
+                        @endif
+                        @if ($activeTab === 'technicians')
+                            <select
+                                wire:model.live="technicianStatus"
+                                aria-label="Filter status karyawan"
+                                class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                                <option value="all">Semua Karyawan</option>
+                                <option value="active">Karyawan Aktif</option>
+                                <option value="inactive">Tidak Aktif</option>
+                            </select>
+                        @endif
+                    </div>
+                    <div class="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2">
+                        <span class="hidden sm:inline text-xs font-medium text-slate-500 shrink-0">Periode:</span>
+                        <input
+                            type="date"
+                            wire:model.live="startDate"
+                            class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                         >
-                            <option value="">Semua Status</option>
-                            <option value="received">Menunggu Diagnosa</option>
-                            <option value="diagnosing">Sedang Diagnosa</option>
-                            <option value="waiting_approval">Tunggu Konfirmasi</option>
-                            <option value="in_progress">Dalam Pengerjaan</option>
-                            <option value="waiting_parts">Menunggu Sparepart</option>
-                            <option value="testing">Pengujian (QC)</option>
-                            <option value="ready_for_pickup">Siap Diambil</option>
-                            <option value="completed">Selesai</option>
-                            <option value="picked_up">Sudah Diambil</option>
-                            <option value="unrepairable">Tidak Bisa Diperbaiki</option>
-                            <option value="cancelled">Dibatalkan</option>
-                            <option value="pending">Menunggu</option>
-                        </select>
-                    @endif
-                    @if ($activeTab === 'technicians')
-                        <select
-                            wire:model.live="technicianStatus"
-                            aria-label="Filter status karyawan"
-                            class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                        <span class="text-xs text-slate-400 shrink-0">s/d</span>
+                        <input
+                            type="date"
+                            wire:model.live="endDate"
+                            class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                         >
-                            <option value="all">Semua Karyawan</option>
-                            <option value="active">Karyawan Aktif</option>
-                            <option value="inactive">Tidak Aktif</option>
-                        </select>
-                    @endif
-                    <span class="text-xs font-medium text-slate-500 shrink-0">Periode:</span>
-                    <input
-                        type="date"
-                        wire:model.live="startDate"
-                        class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                    >
-                    <span class="text-xs text-slate-400 shrink-0">s/d</span>
-                    <input
-                        type="date"
-                        wire:model.live="endDate"
-                        class="flex-1 sm:flex-initial rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                    >
+                    </div>
                 </div>
             @endif
         </div>
@@ -84,13 +98,14 @@
 
     <!-- Tab 1: OVERVIEW SERVIS -->
     @if ($activeTab === 'overview' && $serviceStats)
-        <div class="space-y-6">
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5 tabular-nums">
+        <div class="space-y-4 sm:space-y-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-5 tabular-nums">
                 <x-stat-card
                     label="Omset Servis"
                     :value="'Rp ' . number_format($serviceStats['total_revenue'], 0, ',', '.')"
                     valueClass="text-emerald-600"
                     description="Servis selesai / diambil"
+                    class="col-span-2 md:col-span-1"
                 />
                 <x-stat-card
                     label="Total Order Masuk"
@@ -222,12 +237,12 @@
                 @else
                     <div class="space-y-2.5">
                         @foreach ($serviceStats['popular_services'] as $ps)
-                            <div class="flex items-center justify-between text-xs p-3.5 rounded-lg bg-slate-50 border border-slate-100 tabular-nums">
-                                <div>
-                                    <span class="font-semibold text-slate-900 text-sm block">{{ $ps->name }}</span>
+                            <div class="flex items-center justify-between gap-3 text-xs p-3.5 rounded-lg bg-slate-50 border border-slate-100 tabular-nums">
+                                <div class="min-w-0">
+                                    <span class="font-semibold text-slate-900 text-sm block truncate">{{ $ps->name }}</span>
                                     <span class="text-xs text-slate-500">{{ $ps->count }} kali dikerjakan</span>
                                 </div>
-                                <span class="font-semibold text-slate-900 text-sm">Rp {{ number_format($ps->total_amount, 0, ',', '.') }}</span>
+                                <span class="font-semibold text-slate-900 text-sm whitespace-nowrap shrink-0">Rp {{ number_format($ps->total_amount, 0, ',', '.') }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -238,68 +253,123 @@
 
     <!-- Tab 2: KINERJA TEKNISI -->
     @if ($activeTab === 'technicians')
-        <x-card title="Produktivitas & Rekap Komisi Teknisi">
-            @if (empty($techStats))
+        @if (empty($techStats))
+            <x-card title="Produktivitas & Rekap Komisi Teknisi">
                 <x-empty-state
                     icon="users"
                     title="Belum ada data teknisi"
                     description="Tambahkan teknisi di menu Teknisi & Komisi untuk melihat rekap produktivitas."
                 />
-            @else
-                <div class="-mx-5 -my-5 overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-100 text-left text-xs tabular-nums">
-                        <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
-                            <tr>
-                                <th class="py-3 px-5">Nama Teknisi</th>
-                                <th class="py-3 px-5">Status</th>
-                                <th class="py-3 px-5">Spesialisasi</th>
-                                <th class="py-3 px-5 text-center">Ditugaskan</th>
-                                <th class="py-3 px-5 text-center">Selesai</th>
-                                <th class="py-3 px-5 text-right">Omset Perbaikan</th>
-                                <th class="py-3 px-5 text-right">Estimasi Komisi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                            @foreach ($techStats as $ts)
-                                <tr class="hover:bg-slate-50/70 transition-colors">
-                                    <td class="py-3.5 px-5 font-semibold text-slate-900">{{ $ts['name'] }}</td>
-                                    <td class="py-3.5 px-5">
-                                        @if ($ts['is_active'] ?? true)
-                                            <x-badge variant="success">Aktif</x-badge>
-                                        @else
-                                            <x-badge variant="secondary">Tidak Aktif</x-badge>
-                                        @endif
-                                    </td>
-                                    <td class="py-3.5 px-5 capitalize font-normal text-slate-600">{{ $ts['specialization'] }}</td>
-                                    <td class="py-3.5 px-5 text-center font-normal text-slate-600">{{ $ts['total_assigned'] }}</td>
-                                    <td class="py-3.5 px-5 text-center font-semibold text-emerald-600">{{ $ts['completed'] }}</td>
-                                    <td class="py-3.5 px-5 text-right font-semibold text-slate-900">
-                                        Rp {{ number_format($ts['total_revenue'], 0, ',', '.') }}
-                                    </td>
-                                    <td class="py-3.5 px-5 text-right font-semibold text-primary-700">
+            </x-card>
+        @else
+            <!-- Desktop Table -->
+            <div class="hidden sm:block">
+                <x-card title="Produktivitas & Rekap Komisi Teknisi">
+                    <div class="-mx-5 -my-5 overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100 text-left text-xs tabular-nums">
+                            <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
+                                <tr>
+                                    <th class="py-3 px-5">Nama Teknisi</th>
+                                    <th class="py-3 px-5">Status</th>
+                                    <th class="py-3 px-5">Spesialisasi</th>
+                                    <th class="py-3 px-5 text-center">Ditugaskan</th>
+                                    <th class="py-3 px-5 text-center">Selesai</th>
+                                    <th class="py-3 px-5 text-right">Omset Perbaikan</th>
+                                    <th class="py-3 px-5 text-right">Estimasi Komisi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                                @foreach ($techStats as $ts)
+                                    <tr class="hover:bg-slate-50/70 transition-colors">
+                                        <td class="py-3.5 px-5 font-semibold text-slate-900">{{ $ts['name'] }}</td>
+                                        <td class="py-3.5 px-5">
+                                            @if ($ts['is_active'] ?? true)
+                                                <x-badge variant="success">Aktif</x-badge>
+                                            @else
+                                                <x-badge variant="secondary">Tidak Aktif</x-badge>
+                                            @endif
+                                        </td>
+                                        <td class="py-3.5 px-5 capitalize font-normal text-slate-600">{{ $ts['specialization'] }}</td>
+                                        <td class="py-3.5 px-5 text-center font-normal text-slate-600">{{ $ts['total_assigned'] }}</td>
+                                        <td class="py-3.5 px-5 text-center font-semibold text-emerald-600">{{ $ts['completed'] }}</td>
+                                        <td class="py-3.5 px-5 text-right font-semibold text-slate-900">
+                                            Rp {{ number_format($ts['total_revenue'], 0, ',', '.') }}
+                                        </td>
+                                        <td class="py-3.5 px-5 text-right font-semibold text-primary-700">
+                                            @if (($ts['commission_type'] ?? '') === 'salary')
+                                                <span class="text-slate-500 font-normal">Karyawan (Gaji)</span>
+                                            @else
+                                                Rp {{ number_format($ts['commission_earned'], 0, ',', '.') }}
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </x-card>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div class="sm:hidden space-y-3">
+                @foreach ($techStats as $ts)
+                    <x-card>
+                        <div class="space-y-3 tabular-nums">
+                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                                <div class="min-w-0">
+                                    <h3 class="text-[15px] font-bold text-slate-900 truncate">{{ $ts['name'] }}</h3>
+                                    <p class="text-xs text-slate-500 capitalize mt-0.5">{{ $ts['specialization'] }}</p>
+                                </div>
+                                @if ($ts['is_active'] ?? true)
+                                    <x-badge variant="success" size="sm" class="shrink-0">Aktif</x-badge>
+                                @else
+                                    <x-badge variant="secondary" size="sm" class="shrink-0">Tidak Aktif</x-badge>
+                                @endif
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                    <span class="text-slate-500 block">Ditugaskan</span>
+                                    <span class="text-sm font-bold text-slate-900 mt-0.5 block">{{ $ts['total_assigned'] }}</span>
+                                </div>
+                                <div class="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-100">
+                                    <span class="text-emerald-700 block">Selesai</span>
+                                    <span class="text-sm font-bold text-emerald-700 mt-0.5 block">{{ $ts['completed'] }}</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5 text-xs pt-2.5 border-t border-slate-100">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-500">Omset Perbaikan</span>
+                                    <span class="font-bold text-slate-900">Rp {{ number_format($ts['total_revenue'], 0, ',', '.') }}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-500">Estimasi Komisi</span>
+                                    <span class="font-bold text-primary-700">
                                         @if (($ts['commission_type'] ?? '') === 'salary')
-                                            <span class="text-slate-500 font-normal">Karyawan (Gaji)</span>
+                                            <span class="text-slate-500 font-medium">Karyawan (Gaji)</span>
                                         @else
                                             Rp {{ number_format($ts['commission_earned'], 0, ',', '.') }}
                                         @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </x-card>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </x-card>
+                @endforeach
+            </div>
+        @endif
     @endif
 
     <!-- Tab 3: VALUASI INVENTARIS -->
     @if ($activeTab === 'inventory')
-        <div class="space-y-6">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 tabular-nums">
+        <div class="space-y-4 sm:space-y-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 tabular-nums">
                 <x-stat-card
                     label="Nilai Aset Stok (Modal)"
                     :value="'Rp ' . number_format($inventoryStats['total_valuation'], 0, ',', '.')"
                     description="Valuasi harga beli barang"
+                    class="col-span-2 lg:col-span-1"
                 />
                 <x-stat-card
                     label="Total Macam Item"
@@ -328,12 +398,12 @@
                 @else
                     <div class="space-y-2.5">
                         @foreach ($inventoryStats['top_parts'] as $tp)
-                            <div class="flex items-center justify-between text-xs p-3.5 rounded-lg bg-slate-50 border border-slate-100 tabular-nums">
-                                <div>
-                                    <span class="font-semibold text-slate-900 text-sm block">{{ $tp->product?->name ?? 'Item Sparepart' }}</span>
+                            <div class="flex items-center justify-between gap-3 text-xs p-3.5 rounded-lg bg-slate-50 border border-slate-100 tabular-nums">
+                                <div class="min-w-0">
+                                    <span class="font-semibold text-slate-900 text-sm block truncate">{{ $tp->product?->name ?? 'Item Sparepart' }}</span>
                                     <span class="text-xs text-slate-500">{{ $tp->total_qty }} unit terpakai dalam servis</span>
                                 </div>
-                                <span class="font-semibold text-slate-900 text-sm">Rp {{ number_format($tp->total_revenue, 0, ',', '.') }}</span>
+                                <span class="font-semibold text-slate-900 text-sm whitespace-nowrap shrink-0">Rp {{ number_format($tp->total_revenue, 0, ',', '.') }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -344,8 +414,8 @@
 
     <!-- Tab 4: KEUANGAN & ARUS KAS -->
     @if ($activeTab === 'financial' && $financialSummary)
-        <div class="space-y-6">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 tabular-nums">
+        <div class="space-y-4 sm:space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 tabular-nums">
                 <x-stat-card
                     label="Pemasukan Kas"
                     :value="'Rp ' . number_format($financialSummary['total_income'], 0, ',', '.')"

@@ -34,13 +34,15 @@
                     <input
                         wire:model="phone"
                         type="tel"
+                        inputmode="tel"
                         id="phone"
+                        autocomplete="tel"
                         placeholder="081234567890"
                         class="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('phone') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                     >
                 </div>
                 @error('phone')
-                    <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
+                    <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -54,12 +56,13 @@
                         wire:model="email"
                         type="email"
                         id="email"
+                        autocomplete="email"
                         placeholder="toko@email.com"
                         class="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('email') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                     >
                 </div>
                 @error('email')
-                    <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
+                    <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
                 @enderror
             </div>
         </div>
@@ -82,7 +85,7 @@
             <div class="shrink-0 mt-0.5">
                 <i data-lucide="sparkles" class="w-4 h-4 text-primary-600"></i>
             </div>
-            <p class="text-2xs leading-relaxed text-primary-800">
+            <p class="text-xs leading-relaxed text-primary-800">
                 Pendaftaran toko Anda otomatis menyertakan <strong>14 Hari Trial Gratis</strong> dengan akses penuh ke manajemen order, pelacakan servis pelanggan, dan fitur keuangan.
             </p>
         </div>

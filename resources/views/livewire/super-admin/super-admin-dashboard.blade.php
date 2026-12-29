@@ -13,79 +13,52 @@
     </div>
 
     <!-- Platform KPI Overview -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Total Tenants -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Tenant / Toko</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-2xl font-bold text-slate-900">{{ $overview['total_tenants'] }}</span>
-                <span class="w-8 h-8 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
-                    <i data-lucide="building-2" class="w-4 h-4"></i>
-                </span>
-            </div>
-            <div class="flex items-center gap-2 mt-2 text-2xs text-slate-500">
-                <span class="text-emerald-600 font-semibold">{{ $overview['active_tenants'] }} Aktif</span>
-                <span>•</span>
-                <span class="text-rose-500 font-semibold">{{ $overview['suspended_tenants'] }} Ditangguhkan</span>
-            </div>
-        </div>
-
-        <!-- Monthly Recurring Revenue (MRR) -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Estimasi MRR Platform</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-xl sm:text-2xl font-bold text-emerald-600">
-                    Rp{{ number_format($overview['mrr'], 0, ',', '.') }}
-                </span>
-                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <i data-lucide="trending-up" class="w-4 h-4"></i>
-                </span>
-            </div>
-            <span class="text-2xs text-slate-400 block mt-2">Dari langganan bulanan aktif</span>
-        </div>
-
-        <!-- Total Orders -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Order Servis</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-2xl font-bold text-indigo-600">{{ $overview['total_orders'] }}</span>
-                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <i data-lucide="wrench" class="w-4 h-4"></i>
-                </span>
-            </div>
-            <span class="text-2xs text-slate-400 block mt-2">Volume agregat se-platform</span>
-        </div>
-
-        <!-- Total Users -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <span class="text-2xs font-semibold text-slate-400 uppercase tracking-wider block">Total Pengguna Terdaftar</span>
-            <div class="flex items-center justify-between mt-1">
-                <span class="text-2xl font-bold text-slate-800">{{ $overview['total_users'] }}</span>
-                <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                </span>
-            </div>
-            <span class="text-2xs text-slate-400 block mt-2">Owner & Teknisi</span>
-        </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+        <x-stat-card
+            label="Total Tenant / Toko"
+            :value="number_format($overview['total_tenants'])"
+            icon="building-2"
+            :description="$overview['active_tenants'] . ' Aktif · ' . $overview['suspended_tenants'] . ' Ditangguhkan'"
+        />
+        <x-stat-card
+            label="Estimasi MRR Platform"
+            :value="'Rp ' . number_format($overview['mrr'], 0, ',', '.')"
+            valueClass="text-emerald-600 text-lg! sm:text-3xl!"
+            icon="trending-up"
+            description="Dari langganan bulanan aktif"
+        />
+        <x-stat-card
+            label="Total Order Servis"
+            :value="number_format($overview['total_orders'])"
+            valueClass="text-indigo-600"
+            icon="wrench"
+            description="Volume agregat se-platform"
+        />
+        <x-stat-card
+            label="Total Pengguna"
+            :value="number_format($overview['total_users'])"
+            icon="users"
+            description="Owner & Teknisi"
+        />
     </div>
 
     <!-- Filters & Search -->
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-        <div class="flex flex-col sm:flex-row gap-3">
+    <x-card rounded="rounded-2xl">
+        <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
             <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                 <input
-                    type="text"
+                    type="search"
                     wire:model.live.debounce.300ms="search"
                     placeholder="Cari nama toko, slug, nama owner, email..."
-                    class="w-full pl-10 pr-4 py-2 rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 placeholder:text-slate-400"
+                    class="w-full pl-10 pr-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden placeholder:text-slate-400"
                 />
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="grid grid-cols-2 sm:flex items-center gap-2">
                 <select
                     wire:model.live="planFilter"
-                    class="rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 text-slate-700"
+                    class="w-full sm:w-auto rounded-xl border border-slate-200 px-3 py-2.5 sm:py-2 text-xs focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden text-slate-700"
                 >
                     <option value="">Semua Paket</option>
                     <option value="starter">Starter</option>
@@ -95,7 +68,7 @@
 
                 <select
                     wire:model.live="statusFilter"
-                    class="rounded-xl border-slate-200 text-xs focus:border-primary-500 focus:ring-primary-500 text-slate-700"
+                    class="w-full sm:w-auto rounded-xl border border-slate-200 px-3 py-2.5 sm:py-2 text-xs focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden text-slate-700"
                 >
                     <option value="">Semua Status</option>
                     <option value="active">Aktif Saja</option>
@@ -103,11 +76,12 @@
                 </select>
             </div>
         </div>
-    </div>
+    </x-card>
 
-    <!-- Tenants Table -->
+    <!-- Tenants List -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- Desktop Table -->
+        <div class="hidden sm:block overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 uppercase text-2xs tracking-wider border-b border-slate-200/80">
                     <tr>
@@ -167,25 +141,27 @@
 
                             <td class="py-3 px-4 text-right">
                                 @if ($t->status === 'suspended')
-                                    <button
+                                    <x-button
                                         type="button"
+                                        variant="success"
+                                        size="sm"
+                                        icon="check"
                                         wire:click="toggleSuspend('{{ $t->id }}')"
                                         wire:confirm="Aktifkan kembali toko '{{ $t->name }}'?"
-                                        class="inline-flex items-center px-3 py-1 text-2xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
                                     >
-                                        <i data-lucide="check" class="w-3 h-3 mr-1"></i>
                                         Aktifkan
-                                    </button>
+                                    </x-button>
                                 @else
-                                    <button
+                                    <x-button
                                         type="button"
+                                        variant="danger"
+                                        size="sm"
+                                        icon="slash"
                                         wire:click="toggleSuspend('{{ $t->id }}')"
                                         wire:confirm="Yakin ingin menangguhkan (suspend) toko '{{ $t->name }}'? Owner dan teknisi tidak akan dapat mengakses sistem."
-                                        class="inline-flex items-center px-3 py-1 text-2xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-colors"
                                     >
-                                        <i data-lucide="slash" class="w-3 h-3 mr-1"></i>
                                         Tangguhkan
-                                    </button>
+                                    </x-button>
                                 @endif
                             </td>
                         </tr>
@@ -198,6 +174,77 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="sm:hidden divide-y divide-slate-100">
+            @forelse ($tenants as $t)
+                @php
+                    $planBadges = [
+                        'starter' => 'bg-slate-100 text-slate-700',
+                        'business' => 'bg-primary-50 text-primary-700 border border-primary-200',
+                        'pro' => 'bg-purple-50 text-purple-700 border border-purple-200',
+                    ];
+                @endphp
+                <div class="p-4 space-y-3 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="font-bold text-slate-900 text-sm block truncate">{{ $t->name }}</span>
+                            <span class="text-slate-400 block truncate">/{{ $t->slug }}</span>
+                        </div>
+                        @if ($t->status === 'active')
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 shrink-0">Aktif</span>
+                        @elseif ($t->status === 'suspended')
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 shrink-0">Ditangguhkan</span>
+                        @else
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">{{ ucfirst($t->status) }}</span>
+                        @endif
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 text-slate-600">
+                        <div class="min-w-0">
+                            <span class="font-medium text-slate-800 block truncate">{{ $t->owner?->name ?? '-' }}</span>
+                            <span class="text-[11px] text-slate-400 block truncate">{{ $t->owner?->email ?? '-' }}</span>
+                        </div>
+                        <div class="text-right shrink-0 space-y-1">
+                            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $planBadges[$t->plan] ?? 'bg-slate-100 text-slate-700' }}">{{ $t->plan }}</span>
+                            <span class="text-[11px] text-slate-400 block tabular-nums">{{ $t->created_at->format('d/m/Y') }}</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-100">
+                        @if ($t->status === 'suspended')
+                            <x-button
+                                type="button"
+                                variant="success"
+                                size="sm"
+                                icon="check"
+                                wire:click="toggleSuspend('{{ $t->id }}')"
+                                wire:confirm="Aktifkan kembali toko '{{ $t->name }}'?"
+                                class="w-full"
+                            >
+                                Aktifkan Toko
+                            </x-button>
+                        @else
+                            <x-button
+                                type="button"
+                                variant="danger"
+                                size="sm"
+                                icon="slash"
+                                wire:click="toggleSuspend('{{ $t->id }}')"
+                                wire:confirm="Yakin ingin menangguhkan (suspend) toko '{{ $t->name }}'? Owner dan teknisi tidak akan dapat mengakses sistem."
+                                class="w-full"
+                            >
+                                Tangguhkan Toko
+                            </x-button>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="py-10 px-4 text-center text-xs text-slate-400">
+                    Tidak ada data tenant yang cocok dengan kriteria pencarian.
+                </div>
+            @endforelse
         </div>
 
         @if ($tenants->hasPages())

@@ -63,7 +63,11 @@ class PrintReceipt extends Component
             : "Nota Servis {$this->order->order_number}";
 
         $trackingUrl = route('tracking.show', $this->order->order_number);
-        $qrSizeClass = $this->format === 'a5' ? 'w-12 h-12 print:w-12 print:h-12' : 'w-14 h-14 print:w-14 print:h-14';
+        $qrSizeClass = match ($this->format) {
+            'thermal' => 'w-20 h-20 print:w-20 print:h-20',
+            'a5' => 'w-12 h-12 print:w-12 print:h-12',
+            default => 'w-14 h-14 print:w-14 print:h-14',
+        };
         $trackingQrSvg = QrCodeGenerator::toSvg($trackingUrl, $qrSizeClass);
 
         return view('livewire.order.print-receipt', [
