@@ -165,7 +165,6 @@ class DemoDataSeeder extends Seeder
             [
                 'category_id' => $catHardware->id,
                 'price' => 150000,
-                'estimated_duration_minutes' => 60,
                 'description' => 'Jasa pemasangan LCD baru rapi dan presisi.',
             ]
         );
@@ -175,7 +174,6 @@ class DemoDataSeeder extends Seeder
             [
                 'category_id' => $catHardware->id,
                 'price' => 100000,
-                'estimated_duration_minutes' => 45,
                 'description' => 'Perbaikan konektor cas longgar atau tidak mengisi daya.',
             ]
         );

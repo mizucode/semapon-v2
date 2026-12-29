@@ -329,7 +329,6 @@ test('technician can view services and inventory in read-only mode without crud 
         'store_id' => $store->id,
         'name' => 'Jasa Ganti Baterai Tanam',
         'price' => 75000,
-        'estimated_duration_minutes' => 45,
         'warranty_days' => 14,
         'is_active' => true,
     ]);

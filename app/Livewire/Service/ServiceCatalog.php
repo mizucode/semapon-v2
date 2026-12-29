@@ -35,8 +35,6 @@ class ServiceCatalog extends Component
 
     public float $price = 0;
 
-    public int $estimated_duration_minutes = 60;
-
     public int $warranty_days = 30;
 
     public bool $is_active = true;
@@ -65,7 +63,6 @@ class ServiceCatalog extends Component
 
         $store = $tenantContext->getStore();
         $this->reset(['name', 'description', 'price', 'editingServiceId', 'category_id']);
-        $this->estimated_duration_minutes = 60;
         $this->warranty_days = (int) ($store ? $store->getSetting('default_warranty_days', 30) : 30);
         $this->is_active = true;
         $this->resetValidation();
@@ -81,7 +78,6 @@ class ServiceCatalog extends Component
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'numeric', 'min:0'],
-            'estimated_duration_minutes' => ['required', 'integer', 'min:5'],
             'warranty_days' => ['required', 'integer', 'min:0'],
             'is_active' => ['boolean'],
         ]);
@@ -114,7 +110,6 @@ class ServiceCatalog extends Component
         $this->name = $service->name;
         $this->description = $service->description ?? '';
         $this->price = (float) $service->price;
-        $this->estimated_duration_minutes = $service->estimated_duration_minutes;
         $this->warranty_days = $service->warranty_days;
         $this->is_active = $service->is_active;
 

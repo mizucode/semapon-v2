@@ -131,7 +131,7 @@
         @endpersist
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto no-scrollbar pb-16 lg:pb-0">
+        <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto no-scrollbar pb-20 lg:pb-0">
             <!-- Top Header (Desktop only; hidden in mobile / Android mode) -->
             <header class="hidden lg:flex h-16 shrink-0 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-6 items-center justify-between sticky top-0 z-30">
                 <div class="flex items-center space-x-3 min-w-0">
@@ -327,53 +327,91 @@
                 x-data="{ path: @js('/' . ltrim(request()->path(), '/')) }"
                 x-on:livewire:navigated.document="path = window.location.pathname"
                 x-on:popstate.window="path = window.location.pathname"
-                class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 px-2 py-1 shadow-lg"
+                class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-xs border-t border-slate-200/80 z-30 px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-4px_rgba(15,23,42,0.06)]"
             >
-                <div class="grid {{ $currentRole === 'technician' ? 'grid-cols-3' : 'grid-cols-4' }} items-center justify-around text-center">
-                    <!-- 1. Home / Dashboard -->
+                <div class="grid {{ $currentRole === 'technician' ? 'grid-cols-3' : 'grid-cols-5' }} items-center text-center">
+                    <!-- 1. Beranda -->
                     <a
                         href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}"
                         wire:navigate
-                        class="flex flex-col items-center py-1"
-                        :class="path === '/dashboard' ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
+                        class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                        :class="path === '/dashboard' ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
                     >
-                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-                        <span class="text-3xs font-medium mt-1">Beranda</span>
-                    </a>
-
-                    <!-- 2. Orders -->
-                    <a
-                        href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}"
-                        wire:navigate
-                        class="flex flex-col items-center py-1"
-                        :class="path.startsWith('/orders') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
-                    >
-                        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
-                        <span class="text-3xs font-medium mt-1">Order</span>
+                        <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path === '/dashboard' ? 'bg-primary-50' : ''">
+                            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                        </span>
+                        <span class="text-[11px] leading-tight">Beranda</span>
                     </a>
 
                     @if($currentRole !== 'technician')
-                        <!-- 3. Pelanggan (Owner & Admin Only) -->
+                        <!-- 2. Produk / Inventaris -->
                         <a
-                            href="{{ Route::has('customers.index') ? route('customers.index') : '#' }}"
+                            href="{{ Route::has('inventory.index') ? route('inventory.index') : '#' }}"
                             wire:navigate
-                            class="flex flex-col items-center py-1"
-                            :class="path.startsWith('/customers') ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
+                            class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                            :class="path.startsWith('/inventory') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
                         >
-                            <i data-lucide="users" class="w-5 h-5"></i>
-                            <span class="text-3xs font-medium mt-1">Pelanggan</span>
+                            <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/inventory') ? 'bg-primary-50' : ''">
+                                <i data-lucide="cpu" class="w-5 h-5"></i>
+                            </span>
+                            <span class="text-[11px] leading-tight">Produk</span>
                         </a>
                     @endif
 
-                    <!-- 4. Halaman Menu / Lainnya -->
+                    <!-- 3. Order (Center) -->
+                    <a
+                        href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}"
+                        wire:navigate
+                        class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                        :class="path.startsWith('/orders') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                    >
+                        <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/orders') ? 'bg-primary-50' : ''">
+                            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                        </span>
+                        <span class="text-[11px] leading-tight">Order</span>
+                    </a>
+
+                    @if($currentRole !== 'technician')
+                        @if($currentRole === 'owner')
+                            <!-- 4. Kas / Keuangan (Owner) -->
+                            <a
+                                href="{{ Route::has('finances.index') ? route('finances.index') : '#' }}"
+                                wire:navigate
+                                class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                                :class="path.startsWith('/finances') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                            >
+                                <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/finances') ? 'bg-primary-50' : ''">
+                                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                                </span>
+                                <span class="text-[11px] leading-tight">Kas</span>
+                            </a>
+                        @else
+                            <!-- 4. Pelanggan (Admin) -->
+                            <a
+                                href="{{ Route::has('customers.index') ? route('customers.index') : '#' }}"
+                                wire:navigate
+                                class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                                :class="path.startsWith('/customers') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                            >
+                                <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/customers') ? 'bg-primary-50' : ''">
+                                    <i data-lucide="users" class="w-5 h-5"></i>
+                                </span>
+                                <span class="text-[11px] leading-tight">Pelanggan</span>
+                            </a>
+                        @endif
+                    @endif
+
+                    <!-- 5. Lainnya -->
                     <a
                         href="{{ Route::has('menu') ? route('menu') : '#' }}"
                         wire:navigate
-                        class="flex flex-col items-center py-1"
-                        :class="path === '/menu' ? 'text-primary-600 font-semibold' : 'text-slate-600 hover:text-primary-600'"
+                        class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                        :class="path === '/menu' ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
                     >
-                        <i data-lucide="menu" class="w-5 h-5"></i>
-                        <span class="text-3xs font-medium mt-1">Lainnya</span>
+                        <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path === '/menu' ? 'bg-primary-50' : ''">
+                            <i data-lucide="ellipsis" class="w-5 h-5"></i>
+                        </span>
+                        <span class="text-[11px] leading-tight">Lainnya</span>
                     </a>
                 </div>
             </nav>

@@ -778,12 +778,12 @@
                             <div class="space-y-2 pb-3 border-b border-slate-200/70 text-slate-600">
                                 <div class="flex justify-between items-center gap-4">
                                     <span>Subtotal Layanan / Jasa</span>
-                                    <span class="font-medium text-slate-800">Rp
+                                    <span class="font-medium text-slate-800 whitespace-nowrap shrink-0">Rp
                                         {{ number_format($serviceItems->sum('price'), 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between items-center gap-4">
                                     <span>Subtotal Sparepart</span>
-                                    <span class="font-medium text-slate-800">Rp
+                                    <span class="font-medium text-slate-800 whitespace-nowrap shrink-0">Rp
                                         {{ number_format($sparepartItems->sum('price'), 0, ',', '.') }}</span>
                                 </div>
                             </div>
@@ -791,7 +791,7 @@
 
                         <div class="flex justify-between items-center gap-4 text-slate-700">
                             <span class="font-medium">Total Biaya Servis</span>
-                            <span class="font-semibold text-slate-900 text-base">
+                            <span class="font-semibold text-slate-900 text-base whitespace-nowrap shrink-0">
                                 Rp {{ number_format($order->total_cost, 0, ',', '.') }}
                             </span>
                         </div>
@@ -800,7 +800,7 @@
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center gap-4 text-slate-700">
                                     <span class="font-medium">Pembayaran Diterima</span>
-                                    <span class="font-semibold text-emerald-700">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                                    <span class="font-semibold text-emerald-700 whitespace-nowrap shrink-0">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                                 </div>
                                 @if ($order->payments->isNotEmpty())
                                     <div class="bg-white border border-slate-200/70 rounded-lg p-3 space-y-1.5 text-xs">
@@ -884,7 +884,7 @@
                             class="flex justify-between items-center gap-4 text-slate-900 pt-3 border-t border-slate-200/80">
                             <span class="font-bold">Sisa Tagihan</span>
                             <span
-                                class="font-bold text-base {{ $order->remaining_balance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
+                                class="font-bold text-base whitespace-nowrap shrink-0 {{ $order->remaining_balance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
                                 {{ $order->remaining_balance > 0 ? 'Rp ' . number_format($order->remaining_balance, 0, ',', '.') : 'Lunas (Rp 0)' }}
                             </span>
                         </div>
@@ -893,7 +893,7 @@
                             <div
                                 class="flex justify-between items-center gap-4 text-slate-800 pt-3 border-t border-slate-200/80">
                                 <span class="font-bold text-amber-700">Kembalian</span>
-                                <span class="font-bold text-base text-amber-700">
+                                <span class="font-bold text-base text-amber-700 whitespace-nowrap shrink-0">
                                     Rp {{ number_format($order->overpaid_amount, 0, ',', '.') }}
                                 </span>
                             </div>
@@ -1850,22 +1850,22 @@
             x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/60 transition-opacity"
             @click="showPrintBlockedModal = false"></div>
 
-        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-6">
             <div x-show="showPrintBlockedModal" x-transition:enter="ease-out duration-200"
                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave="ease-in duration-150"
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4">
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all w-full sm:my-8 sm:max-w-xl p-4 sm:p-6 border border-slate-200 space-y-3.5 sm:space-y-4">
                 <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3.5">
+                    <div class="flex items-start gap-3 min-w-0">
                         <div
-                            class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                             <i data-lucide="file-warning" class="w-5 h-5"></i>
                         </div>
-                        <div>
-                            <h3 class="text-lg font-bold text-slate-900">Rincian Jasa & Sparepart Masih Kosong</h3>
+                        <div class="min-w-0">
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Rincian Jasa & Sparepart Masih Kosong</h3>
                         </div>
                     </div>
                     <button type="button" @click="showPrintBlockedModal = false"
@@ -1876,13 +1876,13 @@
                 </div>
 
                 <div
-                    class="bg-amber-50/70 border border-amber-200/80 rounded-lg p-4 text-sm text-amber-950 leading-relaxed">
+                    class="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-amber-950 leading-relaxed">
                     Nota servis membutuhkan minimal <strong>satu item jasa atau sparepart</strong> pada bagian
                     <strong>Rincian Biaya</strong> agar total biaya dan garansi tercatat jelas bagi pelanggan.
                 </div>
 
                 <div
-                    class="bg-slate-50 border border-slate-200/80 rounded-lg p-4 text-sm text-slate-700 leading-relaxed flex items-start gap-2.5">
+                    class="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-slate-700 leading-relaxed flex items-start gap-2.5">
                     <i data-lucide="info" class="w-4 h-4 text-primary-600 shrink-0 mt-0.5"></i>
                     <div>
                         <span class="font-semibold text-slate-900">Ingin mencetak bukti serah terima unit?</span>
@@ -1914,23 +1914,23 @@
                 x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/60 transition-opacity"
                 @click="showEditWarningModal = false"></div>
 
-            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-6">
                 <div x-show="showEditWarningModal" x-transition:enter="ease-out duration-200"
                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
                     x-transition:leave="ease-in duration-150"
                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                    class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4">
+                    class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all w-full sm:my-8 sm:max-w-xl p-4 sm:p-6 border border-slate-200 space-y-3.5 sm:space-y-4">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3.5">
+                        <div class="flex items-start gap-3 min-w-0">
                             <div
-                                class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                                 <i data-lucide="alert-triangle" class="w-5 h-5"></i>
                             </div>
-                            <div>
-                                <h3 class="text-lg font-bold text-slate-900">Perhatian: Edit Data Order</h3>
-                                <p class="text-xs text-slate-500">Order {{ $order->order_number }}</p>
+                            <div class="min-w-0">
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Perhatian: Edit Data Order</h3>
+                                <p class="mt-0.5 text-xs text-slate-500 truncate">Order {{ $order->order_number }}</p>
                             </div>
                         </div>
                         <button type="button" @click="showEditWarningModal = false"
@@ -1941,11 +1941,11 @@
                     </div>
 
                     <div
-                        class="bg-amber-50/70 border border-amber-200/80 rounded-lg p-4 text-sm text-amber-950 leading-relaxed space-y-2">
+                        class="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-amber-950 leading-relaxed space-y-2">
                         <p class="font-semibold">
                             Perubahan pada order ini akan memperbarui data terkait secara langsung:
                         </p>
-                        <ul class="space-y-1.5 list-disc list-inside text-amber-900">
+                        <ul class="space-y-1.5 list-disc list-outside pl-4 text-amber-900">
                             <li><strong>Data Pelanggan & Perangkat:</strong> Nama, kontak, dan spesifikasi unit akan ikut
                                 diperbarui.</li>
                             <li><strong>Dokumen Cetak:</strong> Nota servis, tanda terima, dan garansi otomatis menggunakan
@@ -1955,7 +1955,7 @@
                         </ul>
                     </div>
 
-                    <p class="text-sm text-slate-600 leading-relaxed">
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                         Pastikan perubahan sudah sesuai dengan kondisi fisik unit atau konfirmasi pelanggan.
                     </p>
 
@@ -1985,24 +1985,24 @@
                 x-transition:leave-end="opacity-0" class="fixed inset-0 bg-slate-900/60 transition-opacity"
                 @click="showDeleteOrderModal = false"></div>
 
-            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-6">
                 <div x-show="showDeleteOrderModal" x-transition:enter="ease-out duration-200"
                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
                     x-transition:leave="ease-in duration-150"
                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                    class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 border border-slate-200 space-y-4"
+                    class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all w-full sm:my-8 sm:max-w-xl p-4 sm:p-6 border border-slate-200 space-y-3.5 sm:space-y-4"
                     @click.away="showDeleteOrderModal = false">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3.5">
+                        <div class="flex items-start gap-3 min-w-0">
                             <div
-                                class="w-10 h-10 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                                class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
                                 <i data-lucide="alert-octagon" class="w-5 h-5 text-rose-600"></i>
                             </div>
-                            <div>
-                                <h3 class="text-lg font-bold text-slate-900">Konfirmasi Penghapusan Order</h3>
-                                <p class="text-xs text-slate-500">Order {{ $order->order_number }}</p>
+                            <div class="min-w-0">
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Konfirmasi Penghapusan Order</h3>
+                                <p class="mt-0.5 text-xs text-slate-500 truncate">Order {{ $order->order_number }}</p>
                             </div>
                         </div>
                         <button type="button" @click="showDeleteOrderModal = false"
@@ -2013,11 +2013,11 @@
                     </div>
 
                     <div
-                        class="bg-rose-50/70 border border-rose-200/80 rounded-lg p-4 text-sm text-rose-950 leading-relaxed space-y-2">
+                        class="bg-rose-50/70 border border-rose-200/80 rounded-lg p-3.5 sm:p-4 text-xs sm:text-sm text-rose-950 leading-relaxed space-y-2">
                         <p class="font-semibold">
                             Peringatan: Tindakan ini bersifat permanen dan tidak dapat dibatalkan.
                         </p>
-                        <ul class="space-y-1.5 list-disc list-inside text-rose-900">
+                        <ul class="space-y-1.5 list-disc list-outside pl-4 text-rose-900">
                             <li><strong>Pencatatan Transaksi:</strong> Order ini akan dihapus dari daftar servis, laporan
                                 keuangan, dan mutasi kas toko.</li>
                             <li><strong>Riwayat & Dokumentasi:</strong> Seluruh log aktivitas, checklist kondisi fisik, dan
@@ -2027,7 +2027,7 @@
                         </ul>
                     </div>
 
-                    <p class="text-sm text-slate-600 leading-relaxed">
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                         Apakah Anda yakin ingin menghapus order servis ini secara permanen?
                     </p>
 

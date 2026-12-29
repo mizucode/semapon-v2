@@ -1,11 +1,24 @@
 <div class="space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Katalog Jasa Servis</h1>
+    <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Katalog Jasa Servis</h1>
         </div>
         @if(!$isTechnician)
-            <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Mobile: Kelola Kategori only (Tambah Layanan uses FAB) -->
+            <div class="lg:hidden shrink-0">
+                <x-button
+                    href="{{ route('services.categories') }}"
+                    variant="outline"
+                    size="sm"
+                    icon="folder-cog"
+                >
+                    Kategori
+                </x-button>
+            </div>
+
+            <!-- Desktop: Both buttons -->
+            <div class="hidden lg:flex items-center gap-2.5 shrink-0">
                 <x-button
                     href="{{ route('services.categories') }}"
                     variant="outline"
@@ -24,6 +37,19 @@
             </div>
         @endif
     </div>
+
+    <!-- Floating Action Button (Mobile) -->
+    @if(!$isTechnician)
+        <button
+            type="button"
+            wire:click="openCreateServiceModal"
+            class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-600/30 active:scale-95 transition-all cursor-pointer"
+            aria-label="Tambah Layanan"
+            title="Tambah Layanan"
+        >
+            <i data-lucide="plus" class="w-6 h-6"></i>
+        </button>
+    @endif
 
     <!-- Quick Stats -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -210,7 +236,7 @@
                         <tr>
                             <th class="py-3 px-5">Layanan & Deskripsi</th>
                             <th class="py-3 px-5">Kategori</th>
-                            <th class="py-3 px-5">Estimasi & Garansi</th>
+                            <th class="py-3 px-5">Garansi</th>
                             <th class="py-3 px-5 text-right">Ongkos Kerja</th>
                             <th class="py-3 px-5">Status</th>
                             @if(!$isTechnician)
@@ -237,17 +263,10 @@
                                     </x-badge>
                                 </td>
                                 <td class="py-3.5 px-5 whitespace-nowrap text-xs text-slate-600 font-normal">
-                                    <div class="flex items-center gap-3">
-                                        <span class="inline-flex items-center gap-1">
-                                            <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
-                                            {{ $service->estimated_duration_minutes }} Menit
-                                        </span>
-                                        <span class="text-slate-300">•</span>
-                                        <span class="inline-flex items-center gap-1">
-                                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i>
-                                            Garansi {{ $service->warranty_days }} Hari
-                                        </span>
-                                    </div>
+                                    <span class="inline-flex items-center gap-1">
+                                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i>
+                                        Garansi {{ $service->warranty_days }} Hari
+                                    </span>
                                 </td>
                                 <td class="py-3.5 px-5 whitespace-nowrap text-right font-bold text-slate-900 text-sm">
                                     Rp {{ number_format($service->price, 0, ',', '.') }}
@@ -277,58 +296,65 @@
             </div>
         </div>
 
-        <!-- Mobile Cards List (Menggunakan x-card) -->
+        <!-- Mobile Cards List (Referensi Order Index) -->
         <div class="sm:hidden space-y-3">
             @foreach($services as $service)
-                <x-card wire:key="service-card-{{ $service->id }}" class="space-y-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <x-badge :variant="$service->category?->badge_color ?: 'primary'" size="sm">
-                            {{ $service->category?->name ?: 'Umum' }}
-                        </x-badge>
-                        <x-badge :variant="$service->is_active ? 'success' : 'slate'" size="sm">
-                            {{ $service->is_active ? 'Aktif' : 'Nonaktif' }}
-                        </x-badge>
-                    </div>
+                <x-card wire:key="service-card-{{ $service->id }}">
+                    <div class="space-y-3.5">
+                        <!-- 1. Header: Category Badge + Dot Status -->
+                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <x-badge :variant="$service->category?->badge_color ?: 'primary'" size="sm">
+                                {{ $service->category?->name ?: 'Umum' }}
+                            </x-badge>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0">
+                                <span class="w-2 h-2 rounded-full shrink-0 {{ $service->is_active ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                                <span>{{ $service->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                            </span>
+                        </div>
 
-                    <div class="mt-2">
-                        <h3 class="text-sm font-semibold text-slate-900">{{ $service->name }}</h3>
-                        @if($service->description)
-                            <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ $service->description }}</p>
+                        <!-- 2. Service Name & Description -->
+                        <div class="space-y-1 min-w-0">
+                            <h3 class="text-[15px] font-bold text-slate-900 leading-snug">
+                                {{ $service->name }}
+                            </h3>
+                            @if($service->description)
+                                <p class="text-xs text-slate-600 line-clamp-2 break-words leading-relaxed">
+                                    {{ $service->description }}
+                                </p>
+                            @endif
+                        </div>
+
+                        <!-- 3. Price & Meta -->
+                        <div class="space-y-1.5 tabular-nums">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <span class="text-xs text-slate-500">Ongkos Kerja</span>
+                                <span class="text-base font-bold text-slate-900 whitespace-nowrap shrink-0">
+                                    Rp {{ number_format($service->price, 0, ',', '.') }}
+                                </span>
+                            </div>
+                            <div class="flex items-center text-xs text-slate-500">
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i>
+                                    Garansi {{ $service->warranty_days }} Hari
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 4. Action Button -->
+                        @if(!$isTechnician)
+                            <div class="pt-3.5 border-t border-slate-100">
+                                <x-button
+                                    type="button"
+                                    variant="primary"
+                                    icon="edit-3"
+                                    wire:click="editService('{{ $service->id }}')"
+                                    class="w-full"
+                                >
+                                    Edit Layanan
+                                </x-button>
+                            </div>
                         @endif
                     </div>
-
-                    <div class="mt-3 pt-3 border-t border-slate-100 space-y-2 tabular-nums">
-                        <div class="flex items-baseline justify-between">
-                            <span class="text-xs text-slate-500">Ongkos Kerja</span>
-                            <span class="text-base font-bold text-slate-900">
-                                Rp {{ number_format($service->price, 0, ',', '.') }}
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between text-xs text-slate-500">
-                            <span class="inline-flex items-center gap-1">
-                                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
-                                {{ $service->estimated_duration_minutes }} Menit
-                            </span>
-                            <span class="inline-flex items-center gap-1">
-                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i>
-                                Garansi {{ $service->warranty_days }} Hari
-                            </span>
-                        </div>
-                    </div>
-
-                    @if(!$isTechnician)
-                        <div class="mt-3 pt-3 border-t border-slate-100">
-                            <x-button
-                                type="button"
-                                variant="primary"
-                                icon="edit-3"
-                                wire:click="editService('{{ $service->id }}')"
-                                class="w-full"
-                            >
-                                Edit Layanan
-                            </x-button>
-                        </div>
-                    @endif
                 </x-card>
             @endforeach
         </div>
@@ -350,9 +376,9 @@
         >
             <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showServiceModal = false"></div>
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-5">
-                    <div class="pb-3.5 border-b border-slate-100">
-                        <h3 class="text-lg font-bold text-slate-900">{{ $editingServiceId ? 'Ubah Layanan Servis' : 'Tambah Layanan Baru' }}</h3>
+                <div class="relative transform rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-4 sm:space-y-5">
+                    <div class="pb-3 border-b border-slate-100">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">{{ $editingServiceId ? 'Ubah Layanan Servis' : 'Tambah Layanan Baru' }}</h3>
                     </div>
 
                     <form wire:submit="saveService" class="space-y-4">
@@ -440,7 +466,7 @@
                             ></textarea>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label for="s_price" class="block text-sm font-semibold text-slate-800 mb-2">
                                     Tarif Ongkos <span class="text-rose-500">*</span>
@@ -483,18 +509,6 @@
                             </div>
 
                             <div>
-                                <label for="s_duration" class="block text-sm font-semibold text-slate-800 mb-2">Estimasi (Menit)</label>
-                                <input
-                                    wire:model="estimated_duration_minutes"
-                                    type="number"
-                                    id="s_duration"
-                                    required
-                                    min="5"
-                                    class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                                >
-                            </div>
-
-                            <div>
                                 <label for="s_warranty" class="block text-sm font-semibold text-slate-800 mb-2">Garansi (Hari)</label>
                                 <input
                                     wire:model="warranty_days"
@@ -525,11 +539,11 @@
                             </div>
                         @endif
 
-                        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                            <x-button type="button" variant="secondary" @click="$wire.showServiceModal = false">
+                        <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                            <x-button type="button" variant="secondary" @click="$wire.showServiceModal = false" class="w-full sm:w-auto">
                                 Batal
                             </x-button>
-                            <x-button type="submit" variant="primary" loading="saveService">
+                            <x-button type="submit" variant="primary" loading="saveService" class="w-full sm:w-auto">
                                 Simpan Layanan
                             </x-button>
                         </div>
@@ -549,9 +563,9 @@
         >
             <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCategoryModal = false"></div>
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-5">
-                    <div class="pb-3.5 border-b border-slate-100">
-                        <h3 class="text-lg font-bold text-slate-900">Tambah Kategori Baru</h3>
+                <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-4 sm:space-y-5">
+                    <div class="pb-3 border-b border-slate-100">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Tambah Kategori Baru</h3>
                     </div>
 
                     <form wire:submit="createCategory" class="space-y-4">
@@ -570,11 +584,11 @@
                             @error('new_category_name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                            <x-button type="button" variant="secondary" @click="$wire.showCategoryModal = false">
+                        <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                            <x-button type="button" variant="secondary" @click="$wire.showCategoryModal = false" class="w-full sm:w-auto">
                                 Batal
                             </x-button>
-                            <x-button type="submit" variant="primary" loading="createCategory">
+                            <x-button type="submit" variant="primary" loading="createCategory" class="w-full sm:w-auto">
                                 Tambah Kategori
                             </x-button>
                         </div>

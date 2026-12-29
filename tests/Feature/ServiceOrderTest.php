@@ -726,7 +726,6 @@ test('tambah biaya supports separate jasa and sparepart tabs, deducts stock, and
         'store_id' => $this->store->id,
         'name' => 'Jasa Ganti Baterai',
         'price' => 50000,
-        'estimated_duration_minutes' => 45,
         'warranty_days' => 14,
         'is_active' => true,
     ]);

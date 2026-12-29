@@ -66,7 +66,6 @@ test('user can create category and service in catalog', function () {
     $component->set('category_id', $category->id)
         ->set('name', 'Jasa Ganti LCD OLED')
         ->set('price', 150000)
-        ->set('estimated_duration_minutes', 90)
         ->set('warranty_days', 45)
         ->set('is_active', true)
         ->call('saveService')
@@ -98,7 +97,6 @@ test('user can search services and toggle active status', function () {
         'store_id' => $store->id,
         'name' => 'Bypass Akun Google FRP',
         'price' => 100000,
-        'estimated_duration_minutes' => 30,
         'warranty_days' => 7,
         'is_active' => true,
     ]);
@@ -107,7 +105,6 @@ test('user can search services and toggle active status', function () {
         'store_id' => $store->id,
         'name' => 'Ganti Konektor Charger',
         'price' => 75000,
-        'estimated_duration_minutes' => 45,
         'warranty_days' => 14,
         'is_active' => true,
     ]);

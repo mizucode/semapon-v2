@@ -15,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'name',
     'description',
     'price',
-    'estimated_duration_minutes',
     'warranty_days',
     'is_active',
 ])]
@@ -27,7 +26,6 @@ class Service extends Model
     {
         return [
             'price' => 'decimal:2',
-            'estimated_duration_minutes' => 'integer',
             'warranty_days' => 'integer',
             'is_active' => 'boolean',
         ];
