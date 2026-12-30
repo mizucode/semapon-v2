@@ -296,6 +296,7 @@
     @if(!$isTechnician)
         <!-- Add/Edit Service Modal -->
         <x-modal
+            wire:key="modal-service-form"
             show="$wire.showServiceModal"
             close="$wire.showServiceModal = false"
             :title="$editingServiceId ? 'Ubah Layanan Servis' : 'Tambah Layanan Baru'"
@@ -409,6 +410,7 @@
 
         <!-- Category Modal -->
         <x-modal
+            wire:key="modal-service-category"
             show="$wire.showCategoryModal"
             close="$wire.showCategoryModal = false"
             title="Tambah Kategori Baru"

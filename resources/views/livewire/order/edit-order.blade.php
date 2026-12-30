@@ -264,166 +264,9 @@
         <x-card title="Identitas Perangkat Smartphone" subtitle="Pilih dari katalog database atau isi secara manual">
             <div
                 class="space-y-5 sm:space-y-6"
-                x-data="{
-                    open: false,
-                    activeIndex: -1,
-                    search: $wire.entangle('device_catalog_search'),
-                    selectedCatalogId: $wire.entangle('selected_catalog_id'),
-                    suggestedColors: $wire.entangle('suggested_colors'),
-                    suggestedVariants: $wire.entangle('suggested_variants'),
-                    deviceColor: $wire.entangle('device_color'),
-                    deviceVariant: $wire.entangle('device_variant'),
-                    get results() {
-                        return this.search.trim().length >= 2 ? $wire.catalogSuggestions : [];
-                    },
-                    select(item) {
-                        this.open = false;
-                        this.activeIndex = -1;
-                        this.search = item.brand + ' ' + item.model_name;
-                        this.selectedCatalogId = item.id;
-                        this.suggestedColors = item.default_colors || [];
-                        this.suggestedVariants = item.default_variants || [];
-
-                        let brandEl = document.getElementById('d_brand');
-                        if (brandEl) {
-                            brandEl.value = item.brand;
-                            brandEl.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        let modelEl = document.getElementById('d_model');
-                        if (modelEl) {
-                            modelEl.value = item.model_name;
-                            modelEl.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        let specsEl = document.getElementById('device_specs');
-                        let specsVal = item.specs_summary || (item.chipset ? 'Chipset: ' + item.chipset : '');
-                        if (specsEl) {
-                            specsEl.value = specsVal;
-                            specsEl.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-
-                        $wire.selectCatalogDevice(item.id);
-                    },
-                    pickColor(c) {
-                        let el = document.getElementById('d_color');
-                        if (el) {
-                            el.value = c;
-                            el.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        $wire.pickSuggestedColor(c);
-                    },
-                    pickVariant(v) {
-                        let el = document.getElementById('d_variant');
-                        if (el) {
-                            el.value = v;
-                            el.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        $wire.pickSuggestedVariant(v);
-                    },
-                    clear() {
-                        this.open = false;
-                        this.activeIndex = -1;
-                        this.search = '';
-                        this.selectedCatalogId = null;
-                        this.suggestedColors = [];
-                        this.suggestedVariants = [];
-                        $wire.clearCatalogSelection();
-                    }
-                }"
+                x-data
             >
-                <!-- Search & Autocomplete dari Katalog Smartphone -->
-                <div
-                    class="relative"
-                    @click.outside="open = false; activeIndex = -1"
-                >
-                    <label class="block text-sm font-semibold text-slate-800 mb-2">
-                        Pencarian Cepat Katalog HP
-                    </label>
-
-                    <div class="relative">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input
-                            x-model="search"
-                            @focus="open = true"
-                            @input="open = true; activeIndex = -1"
-                            @input.debounce.300ms="if (open) $wire.$set('device_catalog_search', search)"
-                            @keydown.arrow-down.prevent="if (results.length) { open = true; activeIndex = (activeIndex + 1) % results.length }"
-                            @keydown.arrow-up.prevent="if (results.length) { open = true; activeIndex = activeIndex <= 0 ? results.length - 1 : activeIndex - 1 }"
-                            @keydown.enter.prevent="if (open && activeIndex >= 0 && results[activeIndex]) { select(results[activeIndex]) }"
-                            @keydown.escape="open = false; activeIndex = -1"
-                            type="text"
-                            placeholder="Ketik model atau merek... contoh: iPhone 13, Redmi Note 12, Galaxy A54"
-                            class="block w-full pl-10 pr-36 py-3 text-sm rounded-lg border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        >
-                        <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                            <span
-                                x-show="selectedCatalogId"
-                                x-cloak
-                                class="inline-flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full text-xs font-semibold"
-                            >
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Terhubung
-                            </span>
-                            <button
-                                type="button"
-                                x-show="search && search.length > 0"
-                                x-cloak
-                                @click="clear()"
-                                title="Hapus pencarian"
-                                class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                            >
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Dropdown Hasil Pencarian (Instant Client-Side) -->
-                    <div
-                        x-show="open && search && search.trim().length >= 2"
-                        x-cloak
-                        class="absolute z-30 mt-1.5 w-full bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden"
-                    >
-                        <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                            <template x-for="(item, idx) in results" :key="item.id">
-                                <button
-                                    type="button"
-                                    @click="select(item)"
-                                    @mouseenter="activeIndex = idx"
-                                    class="w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 group cursor-pointer"
-                                    :class="activeIndex === idx ? 'bg-primary-50/70' : 'hover:bg-slate-50'"
-                                >
-                                    <div class="min-w-0">
-                                        <div class="text-sm font-semibold text-slate-800 group-hover:text-primary-600 flex items-center gap-2">
-                                            <span class="text-2xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded shrink-0" x-text="item.brand"></span>
-                                            <span class="truncate" x-text="item.model_name"></span>
-                                        </div>
-                                    </div>
-                                    <span
-                                        class="text-xs text-primary-600 font-medium transition-opacity flex items-center gap-1 shrink-0"
-                                        :class="activeIndex === idx ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
-                                    >
-                                        Pilih <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                                    </span>
-                                </button>
-                            </template>
-
-                            <div x-show="results.length === 0" class="px-4 py-3 text-xs text-slate-500 text-center">
-                                Tidak ada di katalog referensi. Silakan isi form di bawah secara manual.
-                            </div>
-                        </div>
-
-                        <div x-show="results.length > 0" class="px-4 py-1.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-3xs text-slate-400">
-                            <span x-text="'Menampilkan ' + results.length + ' hasil'"></span>
-                            <span class="hidden sm:inline">Gunakan ↑ ↓ dan Enter untuk memilih</span>
-                        </div>
-                    </div>
-
-                    @if($catalogSuggestions)
-                        <div class="hidden">
-                            @foreach($catalogSuggestions as $item)
-                                <span>{{ $item['brand'] }} {{ $item['model_name'] }}</span>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
+                <x-device-catalog-search />
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5 sm:gap-y-6 pt-5 border-t border-slate-100">
                     <div>
@@ -485,14 +328,14 @@
                             placeholder="Hitam, Biru, dll."
                             class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        <div x-show="suggestedColors && suggestedColors.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <div x-show="$wire.suggested_colors && $wire.suggested_colors.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="text-3xs text-slate-400 font-medium">Saran:</span>
-                            <template x-for="c in suggestedColors" :key="c">
+                            <template x-for="c in $wire.suggested_colors" :key="c">
                                 <button
                                     type="button"
-                                    @click="pickColor(c)"
+                                    @click="$wire.pickSuggestedColor(c)"
                                     class="text-2xs px-2 py-0.5 rounded-md border transition cursor-pointer"
-                                    :class="deviceColor === c ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
+                                    :class="$wire.device_color === c ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
                                     x-text="c"
                                 ></button>
                             </template>
@@ -507,14 +350,14 @@
                             placeholder="Contoh: 12/512, 8/256, dll."
                             class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        <div x-show="suggestedVariants && suggestedVariants.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <div x-show="$wire.suggested_variants && $wire.suggested_variants.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="text-3xs text-slate-400 font-medium">Saran:</span>
-                            <template x-for="v in suggestedVariants" :key="v">
+                            <template x-for="v in $wire.suggested_variants" :key="v">
                                 <button
                                     type="button"
-                                    @click="pickVariant(v)"
+                                    @click="$wire.pickSuggestedVariant(v)"
                                     class="text-2xs px-2 py-0.5 rounded-md border transition cursor-pointer"
-                                    :class="deviceVariant === v ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
+                                    :class="$wire.device_variant === v ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
                                     x-text="v"
                                 ></button>
                             </template>

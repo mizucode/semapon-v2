@@ -45,36 +45,40 @@
                             <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
                         </span>
                         @if ($activeTab === 'overview')
-                            <select
+                            <x-custom-select
                                 wire:model.live="orderStatus"
-                                aria-label="Filter status servis"
-                                class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                            >
-                                <option value="">Semua Status</option>
-                                <option value="received">Menunggu Diagnosa</option>
-                                <option value="diagnosing">Sedang Diagnosa</option>
-                                <option value="waiting_approval">Tunggu Konfirmasi</option>
-                                <option value="in_progress">Dalam Pengerjaan</option>
-                                <option value="waiting_parts">Menunggu Sparepart</option>
-                                <option value="testing">Pengujian (QC)</option>
-                                <option value="ready_for_pickup">Siap Diambil</option>
-                                <option value="completed">Selesai</option>
-                                <option value="picked_up">Sudah Diambil</option>
-                                <option value="unrepairable">Tidak Bisa Diperbaiki</option>
-                                <option value="cancelled">Dibatalkan</option>
-                                <option value="pending">Menunggu</option>
-                            </select>
+                                :options="[
+                                    '' => 'Semua Status',
+                                    'received' => 'Menunggu Diagnosa',
+                                    'diagnosing' => 'Sedang Diagnosa',
+                                    'waiting_approval' => 'Tunggu Konfirmasi',
+                                    'in_progress' => 'Dalam Pengerjaan',
+                                    'waiting_parts' => 'Menunggu Sparepart',
+                                    'testing' => 'Pengujian (QC)',
+                                    'ready_for_pickup' => 'Siap Diambil',
+                                    'completed' => 'Selesai',
+                                    'picked_up' => 'Sudah Diambil',
+                                    'unrepairable' => 'Tidak Bisa Diperbaiki',
+                                    'cancelled' => 'Dibatalkan',
+                                    'pending' => 'Menunggu',
+                                ]"
+                                placeholder="Semua Status"
+                                header="Filter Status Servis"
+                                class="w-full sm:w-52"
+                            />
                         @endif
                         @if ($activeTab === 'technicians')
-                            <select
+                            <x-custom-select
                                 wire:model.live="technicianStatus"
-                                aria-label="Filter status karyawan"
-                                class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                            >
-                                <option value="all">Semua Karyawan</option>
-                                <option value="active">Karyawan Aktif</option>
-                                <option value="inactive">Tidak Aktif</option>
-                            </select>
+                                :options="[
+                                    'all' => 'Semua Karyawan',
+                                    'active' => 'Karyawan Aktif',
+                                    'inactive' => 'Tidak Aktif',
+                                ]"
+                                placeholder="Semua Karyawan"
+                                header="Filter Status Karyawan"
+                                class="w-full sm:w-48"
+                            />
                         @endif
                     </div>
                     <div class="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2">
@@ -82,13 +86,13 @@
                         <input
                             type="date"
                             wire:model.live="startDate"
-                            class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-3 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                         >
                         <span class="text-xs text-slate-400 shrink-0">s/d</span>
                         <input
                             type="date"
                             wire:model.live="endDate"
-                            class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2.5 text-xs text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            class="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3.5 py-3 text-sm text-slate-700 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                         >
                     </div>
                 </div>
@@ -143,88 +147,85 @@
                         return 'Rp ' . number_format($val, 0, ',', '.');
                     };
                 @endphp
-                <div
-                    x-data="{ active: null }"
-                    class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4 tabular-nums"
-                >
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-bold text-slate-900">Grafik Tren Omset & Order Harian</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">
+                <x-card title="Grafik Tren Omset & Order Harian" x-data="{ active: null }" class="tabular-nums">
+                    <div class="space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <p class="text-xs text-slate-500">
                                 Total omset: <span class="font-semibold text-emerald-600">Rp {{ number_format($serviceTrend['total_revenue'], 0, ',', '.') }}</span>
                                 · Total order: <span class="font-medium text-slate-700">{{ number_format($serviceTrend['total_orders']) }} unit</span>
                             </p>
-                        </div>
 
-                        <div class="min-h-6 flex items-center">
-                            <template x-if="active">
-                                <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200/70">
-                                    <span x-text="active.full_date" class="font-semibold"></span>
-                                    <span>·</span>
-                                    <span x-text="'Rp ' + Number(active.revenue).toLocaleString('id-ID')" class="font-bold"></span>
-                                    <span class="text-[11px] opacity-80" x-text="'(' + active.orders + ' order)'"></span>
-                                </div>
-                            </template>
-                            <template x-if="!active">
-                                <span class="text-[11px] text-slate-400">Arahkan kursor / tap batang untuk detail</span>
-                            </template>
-                        </div>
-                    </div>
-
-                    @if ($serviceTrend['total_orders'] <= 0)
-                        <div class="h-44 rounded-lg bg-slate-50/80 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center px-4">
-                            <i data-lucide="bar-chart-3" class="w-7 h-7 text-slate-300 mb-2"></i>
-                            <p class="text-xs font-medium text-slate-500">Belum ada data order servis pada periode ini.</p>
-                        </div>
-                    @else
-                        <div class="flex items-stretch gap-3">
-                            <div class="hidden sm:flex flex-col justify-between text-[10px] text-slate-400 font-medium text-right w-16 pb-6 shrink-0">
-                                @if ($useRevenueScale)
-                                    <span>{{ $formatCompactService($serviceTrend['max_revenue']) }}</span>
-                                    <span>{{ $formatCompactService($serviceTrend['max_revenue'] / 2) }}</span>
-                                    <span>Rp 0</span>
-                                @else
-                                    <span>{{ $serviceTrend['max_orders'] }} ord</span>
-                                    <span>{{ (int) ceil($serviceTrend['max_orders'] / 2) }} ord</span>
-                                    <span>0</span>
-                                @endif
-                            </div>
-
-                            <div class="flex-1 overflow-x-auto no-scrollbar">
-                                <div class="relative min-w-full" style="min-width: {{ max(count($serviceTrend['points']) * 28, 320) }}px;">
-                                    <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
-                                        <div class="border-t border-dashed border-slate-100"></div>
-                                        <div class="border-t border-dashed border-slate-100"></div>
-                                        <div class="border-t border-slate-200/80"></div>
+                            <div class="min-h-6 flex items-center">
+                                <template x-if="active">
+                                    <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-primary-50 text-primary-700 border border-primary-200/70">
+                                        <span x-text="active.full_date" class="font-semibold"></span>
+                                        <span>·</span>
+                                        <span x-text="'Rp ' + Number(active.revenue).toLocaleString('id-ID')" class="font-bold"></span>
+                                        <span class="text-[11px] opacity-80" x-text="'(' + active.orders + ' order)'"></span>
                                     </div>
+                                </template>
+                                <template x-if="!active">
+                                    <span class="text-[11px] text-slate-400">Arahkan kursor / tap batang untuk detail</span>
+                                </template>
+                            </div>
+                        </div>
 
-                                    <div class="relative z-10 flex items-end justify-between gap-1.5 h-44 pt-2">
-                                        @foreach ($serviceTrend['points'] as $pt)
-                                            @php $hasValue = $useRevenueScale ? $pt['revenue'] > 0 : $pt['orders'] > 0; @endphp
-                                            <div
-                                                wire:key="service-chart-bar-{{ $pt['date'] }}"
-                                                @mouseenter="active = @js($pt)"
-                                                @mouseleave="active = null"
-                                                @click="active = @js($pt)"
-                                                class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
-                                            >
-                                                <div class="w-full max-w-8 flex-1 flex items-end justify-center">
-                                                    <div
-                                                        class="w-full rounded-t-md transition-all duration-200 {{ $hasValue ? 'bg-primary-500 group-hover:bg-primary-600' : 'bg-slate-200/60' }}"
-                                                        style="height: {{ $hasValue ? max($pt['percent'], 4) : 2 }}%;"
-                                                    ></div>
+                        @if ($serviceTrend['total_orders'] <= 0)
+                            <x-empty-state
+                                icon="bar-chart-3"
+                                title="Belum ada data order servis"
+                                description="Belum ada data order servis pada periode ini."
+                            />
+                        @else
+                            <div class="flex items-stretch gap-3">
+                                <div class="hidden sm:flex flex-col justify-between text-[10px] text-slate-400 font-medium text-right w-16 pb-6 shrink-0">
+                                    @if ($useRevenueScale)
+                                        <span>{{ $formatCompactService($serviceTrend['max_revenue']) }}</span>
+                                        <span>{{ $formatCompactService($serviceTrend['max_revenue'] / 2) }}</span>
+                                        <span>Rp 0</span>
+                                    @else
+                                        <span>{{ $serviceTrend['max_orders'] }} ord</span>
+                                        <span>{{ (int) ceil($serviceTrend['max_orders'] / 2) }} ord</span>
+                                        <span>0</span>
+                                    @endif
+                                </div>
+
+                                <div class="flex-1 overflow-x-auto no-scrollbar">
+                                    <div class="relative min-w-full" style="min-width: {{ max(count($serviceTrend['points']) * 28, 320) }}px;">
+                                        <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                                            <div class="border-t border-dashed border-slate-100"></div>
+                                            <div class="border-t border-dashed border-slate-100"></div>
+                                            <div class="border-t border-slate-200/80"></div>
+                                        </div>
+
+                                        <div class="relative z-10 flex items-end justify-between gap-1.5 h-44 pt-2">
+                                            @foreach ($serviceTrend['points'] as $pt)
+                                                @php $hasValue = $useRevenueScale ? $pt['revenue'] > 0 : $pt['orders'] > 0; @endphp
+                                                <div
+                                                    wire:key="service-chart-bar-{{ $pt['date'] }}"
+                                                    @mouseenter="active = @js($pt)"
+                                                    @mouseleave="active = null"
+                                                    @click="active = @js($pt)"
+                                                    class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
+                                                >
+                                                    <div class="w-full max-w-8 flex-1 flex items-end justify-center">
+                                                        <div
+                                                            class="w-full rounded-t-md transition-all duration-200 {{ $hasValue ? 'bg-primary-500 group-hover:bg-primary-600' : 'bg-slate-200/60' }}"
+                                                            style="height: {{ $hasValue ? max($pt['percent'], 4) : 2 }}%;"
+                                                        ></div>
+                                                    </div>
+                                                    <span class="mt-1.5 text-[10px] text-slate-400 group-hover:text-slate-700 font-medium whitespace-nowrap">
+                                                        {{ $pt['label'] }}
+                                                    </span>
                                                 </div>
-                                                <span class="mt-1.5 text-[10px] text-slate-400 group-hover:text-slate-700 font-medium whitespace-nowrap">
-                                                    {{ $pt['label'] }}
-                                                </span>
-                                            </div>
-                                        @endforeach
+                                            @endforeach
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    @endif
-                </div>
+                        @endif
+                    </div>
+                </x-card>
             @endif
 
             <x-card title="Layanan & Jasa Paling Sering Dilakukan">
@@ -258,7 +259,7 @@
                 <x-empty-state
                     icon="users"
                     title="Belum ada data teknisi"
-                    description="Tambahkan teknisi di menu Teknisi & Komisi untuk melihat rekap produktivitas."
+                    description="Tambahkan teknisi di menu Manajemen Teknisi untuk melihat rekap produktivitas."
                 />
             </x-card>
         @else
@@ -384,6 +385,7 @@
                 <x-stat-card
                     label="Stok Menipis"
                     :value="number_format($inventoryStats['low_stock_count']) . ' Item'"
+                    :valueClass="$inventoryStats['low_stock_count'] > 0 ? 'text-amber-600' : 'text-slate-900'"
                     description="Di bawah batas minimum"
                 />
             </div>
@@ -415,12 +417,13 @@
     <!-- Tab 4: KEUANGAN & ARUS KAS -->
     @if ($activeTab === 'financial' && $financialSummary)
         <div class="space-y-4 sm:space-y-6">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 tabular-nums">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 tabular-nums">
                 <x-stat-card
                     label="Pemasukan Kas"
                     :value="'Rp ' . number_format($financialSummary['total_income'], 0, ',', '.')"
                     valueClass="text-emerald-600"
                     description="Total penerimaan uang"
+                    class="col-span-2 lg:col-span-1"
                 />
                 <x-stat-card
                     label="Pengeluaran Toko"
@@ -431,11 +434,13 @@
                 <x-stat-card
                     label="Saldo Kas Bersih"
                     :value="'Rp ' . number_format($financialSummary['net_profit'], 0, ',', '.')"
+                    :valueClass="$financialSummary['net_profit'] >= 0 ? 'text-emerald-600' : 'text-rose-600'"
                     description="Selisih arus kas"
                 />
                 <x-stat-card
                     label="Piutang Pelanggan"
                     :value="'Rp ' . number_format($financialSummary['total_receivables'], 0, ',', '.')"
+                    :valueClass="$financialSummary['total_receivables'] > 0 ? 'text-amber-600' : 'text-slate-900'"
                     description="Tagihan servis belum lunas"
                 />
             </div>
@@ -453,14 +458,10 @@
                         return 'Rp ' . number_format($val, 0, ',', '.');
                     };
                 @endphp
-                <div
-                    x-data="{ active: null }"
-                    class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4 tabular-nums"
-                >
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-bold text-slate-900">Grafik Arus Kas Harian</h2>
-                            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                <x-card title="Grafik Arus Kas Harian" x-data="{ active: null }" class="tabular-nums">
+                    <div class="space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                                 <span class="inline-flex items-center gap-1.5">
                                     <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>
                                     Masuk: <span class="font-semibold text-emerald-600">Rp {{ number_format($cashFlowTrend['total_income'], 0, ',', '.') }}</span>
@@ -470,75 +471,76 @@
                                     Keluar: <span class="font-semibold text-rose-600">Rp {{ number_format($cashFlowTrend['total_expense'], 0, ',', '.') }}</span>
                                 </span>
                             </div>
-                        </div>
 
-                        <div class="min-h-6 flex items-center">
-                            <template x-if="active">
-                                <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200/80">
-                                    <span x-text="active.full_date" class="font-semibold text-slate-900"></span>
-                                    <span>·</span>
-                                    <span class="text-emerald-600 font-semibold" x-text="'+Rp ' + Number(active.income).toLocaleString('id-ID')"></span>
-                                    <span>/</span>
-                                    <span class="text-rose-600 font-semibold" x-text="'-Rp ' + Number(active.expense).toLocaleString('id-ID')"></span>
-                                </div>
-                            </template>
-                            <template x-if="!active">
-                                <span class="text-[11px] text-slate-400">Arahkan kursor / tap batang untuk detail</span>
-                            </template>
-                        </div>
-                    </div>
-
-                    @if ($cashFlowTrend['max'] <= 0)
-                        <div class="h-44 rounded-lg bg-slate-50/80 border border-dashed border-slate-200 flex flex-col items-center justify-center text-center px-4">
-                            <i data-lucide="bar-chart-3" class="w-7 h-7 text-slate-300 mb-2"></i>
-                            <p class="text-xs font-medium text-slate-500">Belum ada data arus kas pada periode ini.</p>
-                        </div>
-                    @else
-                        <div class="flex items-stretch gap-3">
-                            <div class="hidden sm:flex flex-col justify-between text-[10px] text-slate-400 font-medium text-right w-16 pb-6 shrink-0">
-                                <span>{{ $formatCompactCash($cashFlowTrend['max']) }}</span>
-                                <span>{{ $formatCompactCash($cashFlowTrend['max'] / 2) }}</span>
-                                <span>Rp 0</span>
-                            </div>
-
-                            <div class="flex-1 overflow-x-auto no-scrollbar">
-                                <div class="relative min-w-full" style="min-width: {{ max(count($cashFlowTrend['points']) * 34, 340) }}px;">
-                                    <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
-                                        <div class="border-t border-dashed border-slate-100"></div>
-                                        <div class="border-t border-dashed border-slate-100"></div>
-                                        <div class="border-t border-slate-200/80"></div>
+                            <div class="min-h-6 flex items-center">
+                                <template x-if="active">
+                                    <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200/80">
+                                        <span x-text="active.full_date" class="font-semibold text-slate-900"></span>
+                                        <span>·</span>
+                                        <span class="text-emerald-600 font-semibold" x-text="'+Rp ' + Number(active.income).toLocaleString('id-ID')"></span>
+                                        <span>/</span>
+                                        <span class="text-rose-600 font-semibold" x-text="'-Rp ' + Number(active.expense).toLocaleString('id-ID')"></span>
                                     </div>
+                                </template>
+                                <template x-if="!active">
+                                    <span class="text-[11px] text-slate-400">Arahkan kursor / tap batang untuk detail</span>
+                                </template>
+                            </div>
+                        </div>
 
-                                    <div class="relative z-10 flex items-end justify-between gap-2 h-44 pt-2">
-                                        @foreach ($cashFlowTrend['points'] as $pt)
-                                            <div
-                                                wire:key="report-cash-bar-{{ $pt['date'] }}"
-                                                @mouseenter="active = @js($pt)"
-                                                @mouseleave="active = null"
-                                                @click="active = @js($pt)"
-                                                class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
-                                            >
-                                                <div class="w-full max-w-10 flex-1 flex items-end justify-center gap-0.5">
-                                                    <div
-                                                        class="w-1/2 rounded-t-xs transition-all duration-200 {{ $pt['income'] > 0 ? 'bg-emerald-500 group-hover:bg-emerald-600' : 'bg-slate-200/60' }}"
-                                                        style="height: {{ $pt['income'] > 0 ? max($pt['income_percent'], 4) : 2 }}%;"
-                                                    ></div>
-                                                    <div
-                                                        class="w-1/2 rounded-t-xs transition-all duration-200 {{ $pt['expense'] > 0 ? 'bg-rose-500 group-hover:bg-rose-600' : 'bg-slate-200/60' }}"
-                                                        style="height: {{ $pt['expense'] > 0 ? max($pt['expense_percent'], 4) : 2 }}%;"
-                                                    ></div>
+                        @if ($cashFlowTrend['max'] <= 0)
+                            <x-empty-state
+                                icon="bar-chart-3"
+                                title="Belum ada data arus kas"
+                                description="Belum ada data arus kas pada periode ini."
+                            />
+                        @else
+                            <div class="flex items-stretch gap-3">
+                                <div class="hidden sm:flex flex-col justify-between text-[10px] text-slate-400 font-medium text-right w-16 pb-6 shrink-0">
+                                    <span>{{ $formatCompactCash($cashFlowTrend['max']) }}</span>
+                                    <span>{{ $formatCompactCash($cashFlowTrend['max'] / 2) }}</span>
+                                    <span>Rp 0</span>
+                                </div>
+
+                                <div class="flex-1 overflow-x-auto no-scrollbar">
+                                    <div class="relative min-w-full" style="min-width: {{ max(count($cashFlowTrend['points']) * 34, 340) }}px;">
+                                        <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                                            <div class="border-t border-dashed border-slate-100"></div>
+                                            <div class="border-t border-dashed border-slate-100"></div>
+                                            <div class="border-t border-slate-200/80"></div>
+                                        </div>
+
+                                        <div class="relative z-10 flex items-end justify-between gap-2 h-44 pt-2">
+                                            @foreach ($cashFlowTrend['points'] as $pt)
+                                                <div
+                                                    wire:key="report-cash-bar-{{ $pt['date'] }}"
+                                                    @mouseenter="active = @js($pt)"
+                                                    @mouseleave="active = null"
+                                                    @click="active = @js($pt)"
+                                                    class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
+                                                >
+                                                    <div class="w-full max-w-10 flex-1 flex items-end justify-center gap-0.5">
+                                                        <div
+                                                            class="w-1/2 rounded-t-xs transition-all duration-200 {{ $pt['income'] > 0 ? 'bg-emerald-500 group-hover:bg-emerald-600' : 'bg-slate-200/60' }}"
+                                                            style="height: {{ $pt['income'] > 0 ? max($pt['income_percent'], 4) : 2 }}%;"
+                                                        ></div>
+                                                        <div
+                                                            class="w-1/2 rounded-t-xs transition-all duration-200 {{ $pt['expense'] > 0 ? 'bg-rose-500 group-hover:bg-rose-600' : 'bg-slate-200/60' }}"
+                                                            style="height: {{ $pt['expense'] > 0 ? max($pt['expense_percent'], 4) : 2 }}%;"
+                                                        ></div>
+                                                    </div>
+                                                    <span class="mt-1.5 text-[10px] text-slate-400 group-hover:text-slate-700 font-medium whitespace-nowrap">
+                                                        {{ $pt['label'] }}
+                                                    </span>
                                                 </div>
-                                                <span class="mt-1.5 text-[10px] text-slate-400 group-hover:text-slate-700 font-medium whitespace-nowrap">
-                                                    {{ $pt['label'] }}
-                                                </span>
-                                            </div>
-                                        @endforeach
+                                            @endforeach
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    @endif
-                </div>
+                        @endif
+                    </div>
+                </x-card>
             @endif
 
             <!-- Breakdown Pengeluaran per Kategori -->

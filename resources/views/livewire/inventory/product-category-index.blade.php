@@ -235,6 +235,7 @@
 
     <!-- Add/Edit Category Modal -->
     <x-modal
+        wire:key="modal-product-category"
         show="$wire.showCategoryModal"
         close="$wire.showCategoryModal = false"
         :title="$editingCategoryId ? 'Ubah Kategori Produk' : 'Tambah Kategori Produk'"

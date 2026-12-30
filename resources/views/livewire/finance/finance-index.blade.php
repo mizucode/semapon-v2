@@ -425,6 +425,7 @@
     <!-- Modal: Record Expense -->
     @if ($showExpenseModal)
         <x-modal
+            wire:key="modal-finance-expense"
             close="$wire.set('showExpenseModal', false)"
             title="Catat Pengeluaran Toko"
             maxWidth="xl"
@@ -503,6 +504,7 @@
     <!-- Modal: Manual Cash-In -->
     @if ($showCashInModal)
         <x-modal
+            wire:key="modal-finance-cash-in"
             close="$wire.set('showCashInModal', false)"
             title="Tambah Saldo Kas Masuk"
             maxWidth="xl"

@@ -126,11 +126,12 @@ test('order intake form can autocomplete device from catalog and pick suggestion
         'is_verified' => true,
     ]);
 
-    Livewire::actingAs($this->ownerUser)
-        ->test(CreateOrder::class)
-        ->set('device_catalog_search', 'iPhone 13')
-        ->assertSee('iPhone 13')
-        ->call('selectCatalogDevice', $catalogDevice->id)
+    $form = Livewire::actingAs($this->ownerUser)->test(CreateOrder::class);
+    $form->call('searchCatalog', 'i')->assertReturned([]);
+    $form->call('searchCatalog', 'iPhone 13')
+        ->assertReturned([['id' => $catalogDevice->id, 'brand' => 'Apple', 'model_name' => 'iPhone 13']]);
+    expect($form->effects)->not->toHaveKey('html');
+    $form->call('selectCatalogDevice', $catalogDevice->id)
         ->assertSet('device_brand', 'Apple')
         ->assertSet('device_model', 'iPhone 13')
         ->assertSet('suggested_colors', ['Midnight', 'Starlight', 'Blue', 'Pink', 'Green'])

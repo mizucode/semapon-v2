@@ -323,6 +323,7 @@
     <!-- Modal: Add / Edit Product -->
     @if (!$isTechnician && $showProductModal)
         <x-modal
+            wire:key="modal-product-form"
             close="$wire.set('showProductModal', false)"
             :title="$isEditing ? 'Edit Data Produk' : 'Tambah Produk Baru'"
             maxWidth="2xl"
@@ -498,6 +499,7 @@
     <!-- Modal: Quick Stock Adjustment / Stock-In -->
     @if (!$isTechnician && $showStockAdjustModal && $selectedProductForStock)
         <x-modal
+            wire:key="modal-product-stock-adjust"
             close="$wire.set('showStockAdjustModal', false)"
             title="Atur Stok Barang"
             :subtitle="$selectedProductForStock->name"

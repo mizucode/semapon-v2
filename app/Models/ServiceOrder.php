@@ -5,12 +5,15 @@ namespace App\Models;
 use App\Services\InventoryService;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 #[Fillable([
@@ -63,6 +66,14 @@ class ServiceOrder extends Model
 
     protected static function booted(): void
     {
+        static::created(fn (ServiceOrder $order) => $order->invalidateStatistics());
+        static::updated(function (ServiceOrder $order): void {
+            if ($order->wasChanged(['status', 'technician_id', 'store_id', 'created_at', 'completed_at'])) {
+                $order->invalidateStatistics();
+            }
+        });
+        static::deleted(fn (ServiceOrder $order) => $order->invalidateStatistics());
+
         static::creating(function (ServiceOrder $order) {
             if (empty($order->tracking_token)) {
                 $order->tracking_token = bin2hex(random_bytes(32));
@@ -83,6 +94,59 @@ class ServiceOrder extends Model
                 ]);
             }
         });
+    }
+
+    private function invalidateStatistics(): void
+    {
+        $stores = array_unique(array_filter([$this->store_id, $this->getOriginal('store_id')]));
+        DB::afterCommit(static function () use ($stores): void {
+            foreach ($stores as $storeId) {
+                Cache::forget("order-stats-version:{$storeId}");
+            }
+        });
+    }
+
+    public static function orderListQuery(string $storeId, ?string $technicianId): Builder
+    {
+        return static::where('store_id', $storeId)
+            ->when($technicianId !== null, fn (Builder $query) => $query->where('technician_id', $technicianId));
+    }
+
+    /** @return array{total_active: int, waiting_pickup: int, completed_today: int, total_month: int, completed_growth: float, month_growth: float} */
+    public static function cachedStatistics(string $storeId, ?string $technicianId): array
+    {
+        $today = today();
+        $calculate = static function () use ($storeId, $technicianId, $today): array {
+            $month = $today->copy()->startOfMonth();
+            $counts = static::orderListQuery($storeId, $technicianId)->selectRaw("
+                COUNT(CASE WHEN status IN ('received','diagnosing','waiting_approval','in_progress','waiting_parts','testing','pending') THEN 1 END) AS active_count,
+                COUNT(CASE WHEN status = 'ready_for_pickup' THEN 1 END) AS pickup_count,
+                COUNT(CASE WHEN status = 'completed' AND completed_at >= ? AND completed_at < ? THEN 1 END) AS completed_count,
+                COUNT(CASE WHEN created_at >= ? AND created_at < ? THEN 1 END) AS month_count,
+                COUNT(CASE WHEN status = 'completed' AND completed_at >= ? AND completed_at < ? THEN 1 END) AS yesterday_count,
+                COUNT(CASE WHEN created_at >= ? AND created_at < ? THEN 1 END) AS previous_month_count
+            ", [$today, $today->copy()->addDay(), $month, $month->copy()->addMonth(), $today->copy()->subDay(), $today, $month->copy()->subMonth(), $month])->first();
+            $growth = static fn (int $current, int $previous): float => $previous > 0
+                ? round(($current - $previous) / $previous * 100, 1)
+                : ($current > 0 ? 100.0 : 0.0);
+
+            return [
+                'total_active' => (int) $counts->active_count,
+                'waiting_pickup' => (int) $counts->pickup_count,
+                'completed_today' => (int) $counts->completed_count,
+                'total_month' => (int) $counts->month_count,
+                'completed_growth' => $growth($counts->completed_count, $counts->yesterday_count),
+                'month_growth' => $growth($counts->month_count, $counts->previous_month_count),
+            ];
+        };
+        if (DB::transactionLevel() > 0) {
+            return $calculate();
+        }
+
+        $version = Cache::remember("order-stats-version:{$storeId}", 300, static fn (): string => (string) Str::ulid());
+        $key = implode(':', ['order-stats', $storeId, $technicianId ?? 'all', $today->toDateString(), $version]);
+
+        return Cache::remember($key, 30, $calculate);
     }
 
     /**

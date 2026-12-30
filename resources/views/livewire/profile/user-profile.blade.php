@@ -16,6 +16,51 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <!-- 1. Informasi Profil -->
         <div class="lg:col-span-2 space-y-4 sm:space-y-6">
+            <x-card rounded="rounded-lg" title="Foto Profil">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div class="relative w-20 h-20 rounded-full bg-primary-600 text-white overflow-hidden flex items-center justify-center font-bold text-2xl shrink-0 ring-2 ring-slate-100">
+                        @if ($current_avatar_path)
+                            <img src="{{ asset('storage/' . $current_avatar_path) }}" class="w-full h-full object-cover" alt="Foto Profil">
+                        @else
+                            {{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}
+                        @endif
+                    </div>
+
+                    <div class="flex-1 min-w-0 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                icon="camera"
+                                wire:click="$set('showAvatarModal', true)"
+                            >
+                                {{ $current_avatar_path ? 'Ganti Foto' : 'Unggah Foto' }}
+                            </x-button>
+
+                            @if ($current_avatar_path)
+                                <x-button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    icon="trash-2"
+                                    wire:click="removeAvatar"
+                                    loading="removeAvatar"
+                                    class="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                >
+                                    Hapus Foto
+                                </x-button>
+                            @endif
+                        </div>
+
+                        <p class="text-xs text-slate-400">JPG, PNG, atau WEBP. Maksimal 2MB (rasio 1:1).</p>
+                        @error('avatar')
+                            <p class="text-xs text-rose-600 font-medium">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            </x-card>
+
             <x-card rounded="rounded-lg" title="Informasi Akun">
                 <form wire:submit="updateProfile" class="space-y-4">
                     <div>
@@ -254,5 +299,237 @@
             </x-card>
         </div>
     </div>
+
+    <!-- Modal Ubah Foto Profil (Crop 1:1) -->
+    @if ($showAvatarModal)
+        <x-modal
+            wire:key="modal-user-avatar"
+            close="$wire.set('showAvatarModal', false)"
+            title="Ubah Foto Profil"
+            subtitle="Atur posisi & zoom untuk pratinjau rasio 1:1"
+            maxWidth="md"
+            x-data="{
+                src: null,
+                imgW: 0,
+                imgH: 0,
+                box: 256,
+                zoom: 1,
+                offsetX: 0,
+                offsetY: 0,
+                dragging: false,
+                startX: 0,
+                startY: 0,
+                saving: false,
+                localError: '',
+                get baseScale() {
+                    if (!this.imgW || !this.imgH) return 1;
+                    return Math.max(this.box / this.imgW, this.box / this.imgH);
+                },
+                get scale() {
+                    return this.baseScale * this.zoom;
+                },
+                clampOffsets() {
+                    const dispW = this.imgW * this.scale;
+                    const dispH = this.imgH * this.scale;
+                    const maxX = Math.max(0, (dispW - this.box) / 2);
+                    const maxY = Math.max(0, (dispH - this.box) / 2);
+                    this.offsetX = Math.max(-maxX, Math.min(maxX, this.offsetX));
+                    this.offsetY = Math.max(-maxY, Math.min(maxY, this.offsetY));
+                },
+                onFileChange(e) {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    if (!file.type.startsWith('image/')) {
+                        this.localError = 'File harus berupa gambar (PNG, JPG, atau WebP).';
+                        return;
+                    }
+                    if (file.size > 5 * 1024 * 1024) {
+                        this.localError = 'Ukuran file terlalu besar (maksimal 5MB sebelum crop).';
+                        return;
+                    }
+                    this.localError = '';
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            this.imgW = img.naturalWidth;
+                            this.imgH = img.naturalHeight;
+                            this.zoom = 1;
+                            this.offsetX = 0;
+                            this.offsetY = 0;
+                            this.src = ev.target.result;
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+                startDrag(e) {
+                    this.dragging = true;
+                    this.startX = e.clientX - this.offsetX;
+                    this.startY = e.clientY - this.offsetY;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                },
+                onDrag(e) {
+                    if (!this.dragging) return;
+                    this.offsetX = e.clientX - this.startX;
+                    this.offsetY = e.clientY - this.startY;
+                    this.clampOffsets();
+                },
+                endDrag() {
+                    this.dragging = false;
+                },
+                resetCrop() {
+                    this.src = null;
+                    this.zoom = 1;
+                    this.offsetX = 0;
+                    this.offsetY = 0;
+                    this.localError = '';
+                    if ($refs.avatarFileInput) $refs.avatarFileInput.value = '';
+                },
+                async saveCrop() {
+                    if (!this.src || this.saving) return;
+                    this.saving = true;
+                    this.localError = '';
+                    try {
+                        const img = new Image();
+                        await new Promise((resolve, reject) => {
+                            img.onload = resolve;
+                            img.onerror = reject;
+                            img.src = this.src;
+                        });
+                        const outSize = 512;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = outSize;
+                        canvas.height = outSize;
+                        const ctx = canvas.getContext('2d');
+                        const dispW = this.imgW * this.scale;
+                        const dispH = this.imgH * this.scale;
+                        const ratio = outSize / this.box;
+                        const drawW = dispW * ratio;
+                        const drawH = dispH * ratio;
+                        const drawX = (outSize - drawW) / 2 + (this.offsetX * ratio);
+                        const drawY = (outSize - drawH) / 2 + (this.offsetY * ratio);
+                        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+                        const dataUrl = canvas.toDataURL('image/png');
+                        await $wire.saveCroppedAvatar(dataUrl);
+                    } catch (err) {
+                        this.localError = 'Gagal memproses gambar. Silakan coba lagi.';
+                    } finally {
+                        this.saving = false;
+                    }
+                }
+            }"
+        >
+            <input
+                x-ref="avatarFileInput"
+                type="file"
+                id="avatar_modal_upload"
+                accept="image/png,image/jpeg,image/webp"
+                @change="onFileChange($event)"
+                class="sr-only"
+            >
+
+            <!-- Mode 1: Pilih dari Galeri -->
+            <div x-show="!src" class="space-y-4">
+                <label
+                    for="avatar_modal_upload"
+                    class="relative flex flex-col items-center justify-center gap-2 h-48 w-full rounded-lg border-2 border-dashed border-slate-200 hover:border-primary-400 hover:bg-slate-50/70 transition-colors cursor-pointer overflow-hidden"
+                >
+                    @if ($current_avatar_path)
+                        <img src="{{ asset('storage/' . $current_avatar_path) }}" alt="Foto Profil" class="w-24 h-24 rounded-full object-cover bg-white">
+                        <span class="text-xs font-medium text-slate-600">Pilih dari Galeri untuk Mengganti</span>
+                    @else
+                        <i data-lucide="image" class="w-10 h-10 text-slate-400"></i>
+                        <span class="text-sm font-medium text-slate-700">Pilih dari Galeri</span>
+                    @endif
+                </label>
+
+                @if ($current_avatar_path)
+                    <button
+                        type="button"
+                        wire:click="removeAvatar"
+                        wire:loading.attr="disabled"
+                        wire:target="removeAvatar"
+                        class="inline-flex items-center gap-2 text-sm font-semibold text-rose-600 hover:text-rose-700 cursor-pointer disabled:opacity-50"
+                    >
+                        <span wire:loading wire:target="removeAvatar">
+                            <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                        </span>
+                        <i data-lucide="trash-2" wire:loading.remove wire:target="removeAvatar" class="w-4 h-4"></i>
+                        <span>Hapus Foto Profil</span>
+                    </button>
+                @endif
+            </div>
+
+            <!-- Mode 2: Interactive 1:1 Cropper -->
+            <div x-show="src" x-cloak class="space-y-4">
+                <div class="flex flex-col items-center gap-2">
+                    <div
+                        @pointerdown="startDrag($event)"
+                        @pointermove="onDrag($event)"
+                        @pointerup="endDrag()"
+                        @pointercancel="endDrag()"
+                        class="relative w-64 h-64 rounded-full overflow-hidden border-2 border-primary-500 bg-slate-100 select-none touch-none cursor-grab active:cursor-grabbing"
+                    >
+                        <img
+                            :src="src"
+                            alt="Crop Preview"
+                            draggable="false"
+                            class="max-w-none pointer-events-none select-none absolute left-1/2 top-1/2"
+                            :style="'width:' + (imgW * scale) + 'px;height:' + (imgH * scale) + 'px;transform:translate(calc(-50% + ' + offsetX + 'px), calc(-50% + ' + offsetY + 'px));'"
+                        >
+                        <!-- Grid Guide -->
+                        <div class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+                            <div class="border-r border-b border-white/40"></div>
+                            <div class="border-r border-b border-white/40"></div>
+                            <div class="border-b border-white/40"></div>
+                            <div class="border-r border-b border-white/40"></div>
+                            <div class="border-r border-b border-white/40"></div>
+                            <div class="border-b border-white/40"></div>
+                            <div class="border-r border-white/40"></div>
+                            <div class="border-r border-white/40"></div>
+                            <div></div>
+                        </div>
+                    </div>
+                    <span class="text-2xs text-slate-400">Geser gambar & atur zoom untuk memposisikan crop 1:1</span>
+                </div>
+
+                <!-- Zoom Slider -->
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-medium text-slate-500 shrink-0">Zoom</span>
+                    <input
+                        type="range"
+                        min="1"
+                        max="3"
+                        step="0.05"
+                        x-model.number="zoom"
+                        @input="clampOffsets()"
+                        class="flex-1 accent-primary-600 cursor-pointer"
+                    >
+                    <span class="text-xs font-semibold text-slate-700 w-10 text-right tabular-nums" x-text="zoom.toFixed(1) + 'x'"></span>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <x-button type="button" variant="outline" size="sm" @click="resetCrop()">
+                        Ganti Gambar
+                    </x-button>
+                    <button
+                        type="button"
+                        @click="saveCrop()"
+                        :disabled="saving"
+                        class="h-10 px-4 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-xs transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                        <svg x-show="saving" x-cloak class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                        <span x-text="saving ? 'Menyimpan...' : 'Simpan Foto (1:1)'">Simpan Foto (1:1)</span>
+                    </button>
+                </div>
+            </div>
+
+            <p x-show="localError" x-cloak class="text-xs text-rose-600 font-medium" x-text="localError"></p>
+            @error('avatar')
+                <p class="text-xs text-rose-600 font-medium">{{ $message }}</p>
+            @enderror
+        </x-modal>
+    @endif
 </div>
 

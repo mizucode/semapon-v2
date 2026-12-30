@@ -78,6 +78,16 @@ test('owner can view and filter unified activity logs across orders, finance, an
         'notes' => 'Restock gudang',
     ]);
 
+    StockMovement::create([
+        'store_id' => $store->id,
+        'product_id' => $product->id,
+        'user_id' => $owner->id,
+        'type' => 'out',
+        'quantity' => 1,
+        'stock_before' => 5,
+        'stock_after' => 4,
+    ]);
+
     $this->actingAs($owner)
         ->withSession(['active_store_id' => $store->id])
         ->get(route('activity-logs.index'))
@@ -91,7 +101,12 @@ test('owner can view and filter unified activity logs across orders, finance, an
         ->test(ActivityLogIndex::class)
         ->set('category', 'inventory')
         ->assertSee('Baterai iPhone 13 Original')
-        ->assertDontSee('Pemasukan Kas');
+        ->assertSee('Hari ini')
+        ->assertSee('Stok +5')
+        ->assertSee('Stok -1')
+        ->assertDontSee('Pemasukan Kas')
+        ->set('search', 'tidak-ada-hasil')
+        ->assertSee('Aktivitas tidak ditemukan');
 });
 
 test('technician cannot access activity logs', function () {

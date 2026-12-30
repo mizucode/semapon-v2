@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -88,7 +89,7 @@ class TechnicianIndex extends Component
 
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
             'phone' => ['required', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:8'],
             'specialization' => ['required', 'string', 'max:100'],
@@ -100,6 +101,16 @@ class TechnicianIndex extends Component
                 ? ['nullable', 'numeric', 'min:0']
                 : ['required', 'numeric', 'gt:0'],
             'notes' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'email.unique' => 'Email sudah terdaftar di sistem. Gunakan alamat email lain.',
         ];
     }
 
@@ -140,18 +151,13 @@ class TechnicianIndex extends Component
         $validated = $this->validate();
 
         DB::transaction(function () use ($store, $validated) {
-            // Find or create user
-            $user = User::where('email', $validated['email'])->first();
-
-            if (! $user) {
-                $user = User::create([
-                    'name' => $validated['name'],
-                    'email' => $validated['email'],
-                    'phone' => $validated['phone'],
-                    'password' => $validated['password'],
-                    'status' => 'active',
-                ]);
-            }
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'password' => $validated['password'],
+                'status' => 'active',
+            ]);
 
             // Verify membership in this store
             $membership = StoreMembership::firstOrCreate(
@@ -219,6 +225,7 @@ class TechnicianIndex extends Component
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($tech->user_id)],
             'phone' => ['required', 'string', 'max:20'],
             'specialization' => ['required', 'string', 'max:100'],
             'employment_type' => ['required', 'in:salary,commission'],
@@ -236,6 +243,7 @@ class TechnicianIndex extends Component
 
         $tech->user->update([
             'name' => $validated['name'],
+            'email' => $validated['email'],
             'phone' => $validated['phone'],
         ]);
 

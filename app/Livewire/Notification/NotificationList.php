@@ -16,6 +16,11 @@ class NotificationList extends Component
 
     public bool $onlyUnread = true;
 
+    public function updatedOnlyUnread(): void
+    {
+        $this->resetPage();
+    }
+
     public function markAsRead(string $id): void
     {
         $reminder = Reminder::findOrFail($id);

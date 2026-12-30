@@ -113,12 +113,12 @@ class OrderDetail extends Component
         'in_progress',
         'waiting_parts',
         'testing',
+        'unrepairable',
         'ready_for_pickup',
     ];
 
     public const TERMINAL_STATUSES = [
         'completed',
-        'unrepairable',
         'cancelled',
     ];
 
@@ -265,10 +265,6 @@ class OrderDetail extends Component
 
     public function advanceStatus(string $newStatus, ?string $notes = null): void
     {
-        if (app(TenantContext::class)->isTechnician() && $this->isTerminalStatus()) {
-            abort(403, 'Order dengan status akhir hanya dapat diubah kembali oleh Owner atau Admin.');
-        }
-
         $this->order->updateStatus($newStatus, $notes, Auth::id());
         $this->order->load([
             'customer',
@@ -290,10 +286,6 @@ class OrderDetail extends Component
 
     public function openUpdateStatusModal(?string $targetStatus = null): void
     {
-        if (app(TenantContext::class)->isTechnician() && $this->isTerminalStatus()) {
-            abort(403, 'Order dengan status akhir hanya dapat diubah kembali oleh Owner atau Admin.');
-        }
-
         $this->new_status = $targetStatus ?? $this->order->status;
         $this->status_notes = '';
         $this->resetValidation();
@@ -302,10 +294,6 @@ class OrderDetail extends Component
 
     public function updateStatusWithNotes(): void
     {
-        if (app(TenantContext::class)->isTechnician() && $this->isTerminalStatus()) {
-            abort(403, 'Order dengan status akhir hanya dapat diubah kembali oleh Owner atau Admin.');
-        }
-
         $isBackwardOrReopen = $this->isBackwardStatusChange($this->order->status, $this->new_status);
 
         $this->validate([
@@ -777,6 +765,8 @@ class OrderDetail extends Component
         ]);
 
         $isTechnician = app(TenantContext::class)->isTechnician();
+        $canPrint = ! $isTechnician
+            || (TechnicianProfile::where('user_id', Auth::id())->first()?->canAccessMenu('print_receipt') ?? false);
 
         $availableServices = $this->showAddItemModal && $this->add_item_tab === 'service'
             ? Service::where('is_active', true)->get()
@@ -813,6 +803,7 @@ class OrderDetail extends Component
 
         return view('livewire.order.order-detail', [
             'isTechnician' => $isTechnician,
+            'canPrint' => $canPrint,
             'isCurrentStatusTerminal' => $isCurrentStatusTerminal,
             'isBackwardOrReopen' => $isBackwardOrReopen,
             'activeStatusKeys' => self::ACTIVE_STATUSES,

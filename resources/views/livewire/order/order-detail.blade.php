@@ -100,7 +100,7 @@
             @endif
 
             <!-- Print Intake / Tanda Terima Link -->
-            @if (Route::has('orders.print'))
+            @if (Route::has('orders.print') && $canPrint)
                 <a href="{{ route('orders.print', ['id' => $order->id, 'type' => 'intake']) }}" target="_blank"
                     class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors shadow-2xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                     title="Cetak tanda terima penyerahan unit untuk pelanggan">
@@ -110,7 +110,7 @@
             @endif
 
             <!-- Print Receipt Link -->
-            @if (Route::has('orders.print'))
+            @if (Route::has('orders.print') && $canPrint)
                 @php
                     $isWaPresent = $order->customer && !empty($order->customer->whatsapp_number);
                     $colSpanClass = $isWaPresent ? 'col-span-1' : 'col-span-2 sm:col-span-1';
@@ -169,19 +169,11 @@
         </div>
 
         <div class="pt-3.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 flex items-center gap-2 w-full sm:w-auto">
-            @if ($isTechnician && $isCurrentStatusTerminal)
-                <span
-                    class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-10 px-3.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 rounded-lg">
-                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                    <span>Status akhir (terkunci)</span>
-                </span>
-            @else
-                <button type="button" wire:click="openUpdateStatusModal"
-                    class="w-full sm:w-auto h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-2xs transition-all active:scale-95 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 gap-1.5">
-                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                    <span>Perbarui Status</span>
-                </button>
-            @endif
+            <button type="button" wire:click="openUpdateStatusModal"
+                class="w-full sm:w-auto h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-2xs transition-all active:scale-95 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 gap-1.5">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>Perbarui Status</span>
+            </button>
         </div>
     </div>
 
@@ -401,16 +393,14 @@
                         <dl class="space-y-3.5">
                             @if ($isAssoc)
                                 @foreach ($physicalCond as $itemKey => $itemVal)
-                                    @if (!empty($itemVal))
-                                        <div>
-                                            <dt class="text-xs font-normal text-slate-500">
-                                                {{ $physicalLabels[$itemKey] ?? ucwords(str_replace('_', ' ', $itemKey)) }}
-                                            </dt>
-                                            <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words leading-relaxed">
-                                                {{ $itemVal }}
-                                            </dd>
-                                        </div>
-                                    @endif
+                                    <div>
+                                        <dt class="text-xs font-normal text-slate-500">
+                                            {{ $physicalLabels[$itemKey] ?? ucwords(str_replace('_', ' ', $itemKey)) }}
+                                        </dt>
+                                        <dd class="mt-0.5 text-sm break-words leading-relaxed {{ !empty($itemVal) ? 'font-medium text-slate-900' : 'text-slate-400 italic' }}">
+                                            {{ !empty($itemVal) ? $itemVal : 'Tidak Dicek' }}
+                                        </dd>
+                                    </div>
                                 @endforeach
                             @else
                                 @foreach ($physicalCond as $idx => $itemVal)
@@ -655,6 +645,7 @@
                 <!-- Items Tables (Separated: Layanan & Sparepart) -->
                 @if (!$hasItems)
                     <div
+                        wire:key="order-items-empty"
                         class="py-10 px-4 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
                         <div
                             class="w-10 h-10 rounded-lg bg-white border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto shadow-2xs">
@@ -667,9 +658,9 @@
                         </p>
                     </div>
                 @else
-                    <div class="space-y-4 sm:space-y-6">
+                    <div wire:key="order-items-list" class="space-y-4 sm:space-y-6">
                         @foreach ($itemGroups as $group)
-                            <div class="space-y-2 sm:space-y-2.5">
+                            <div wire:key="order-item-group-{{ $group['isSparepart'] ? 'sparepart' : 'service' }}" class="space-y-2 sm:space-y-2.5">
                                 <div class="flex items-center gap-2">
                                     <h3 class="text-xs sm:text-sm font-semibold text-slate-800">{{ $group['title'] }}</h3>
                                     <span
@@ -858,6 +849,7 @@
                 : null;
         @endphp
         <x-modal
+            wire:key="modal-add-item"
             close="$wire.set('showAddItemModal', false)"
             title="Tambah Biaya"
             maxWidth="xl"
@@ -878,11 +870,31 @@
             </div>
                     @if ($add_item_tab === 'service')
                         @if ($availableServices->isNotEmpty())
-                            <div x-data="{ openCatalog: false }" @click.outside="openCatalog = false" class="relative">
+                            <div
+                                x-data="{
+                                    openCatalog: false,
+                                    panelStyle: '',
+                                    positionPanel() {
+                                        const rect = this.$refs.trigger?.getBoundingClientRect();
+                                        if (!rect) return;
+                                        const spaceBelow = window.innerHeight - rect.bottom - 16;
+                                        const spaceAbove = rect.top - 16;
+                                        const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+                                        const maxH = Math.min(340, Math.max(160, openUp ? spaceAbove : spaceBelow));
+                                        this.panelStyle = openUp
+                                            ? `left:${rect.left}px;width:${rect.width}px;bottom:${window.innerHeight - rect.top + 6}px;max-height:${maxH}px;`
+                                            : `left:${rect.left}px;width:${rect.width}px;top:${rect.bottom + 6}px;max-height:${maxH}px;`;
+                                    }
+                                }"
+                                @click.outside="openCatalog = false"
+                                @resize.window="if (openCatalog) positionPanel()"
+                                @scroll.window.capture="if (openCatalog) positionPanel()"
+                                class="relative"
+                            >
                                 <label class="block text-sm font-semibold text-slate-800 mb-2">
                                     Pilih dari Katalog Layanan
                                 </label>
-                                <button type="button" @click="openCatalog = !openCatalog"
+                                <button x-ref="trigger" type="button" @click="openCatalog = !openCatalog; if (openCatalog) positionPanel()"
                                     class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border {{ $selectedCatalogService ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-semibold' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300' }} text-sm transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden">
                                     <span class="truncate">
                                         @if ($selectedCatalogService)
@@ -904,7 +916,8 @@
                                     x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
                                     x-transition:leave="transition ease-in duration-75"
                                     x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                                    class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 max-h-56 overflow-y-auto divide-y divide-slate-50">
+                                    :style="panelStyle"
+                                    class="fixed bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-[70] overflow-y-auto divide-y divide-slate-50">
                                     <button type="button" wire:click="selectCatalogService('')" @click="openCatalog = false"
                                         class="w-full flex items-center justify-between px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm text-left transition-colors cursor-pointer {{ !$selected_service_id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-600 hover:bg-slate-50' }}">
                                         <span>Input Manual (Ketik Sendiri)</span>
@@ -933,12 +946,32 @@
                         @endif
                     @else
                         <!-- Produk Selector (from Inventory) -->
-                        <div x-data="{ openParts: false }" @click.outside="openParts = false" class="space-y-3">
+                        <div
+                            x-data="{
+                                openParts: false,
+                                panelStyle: '',
+                                positionPanel() {
+                                    const rect = this.$refs.trigger?.getBoundingClientRect();
+                                    if (!rect) return;
+                                    const spaceBelow = window.innerHeight - rect.bottom - 16;
+                                    const spaceAbove = rect.top - 16;
+                                    const openUp = spaceBelow < 240 && spaceAbove > spaceBelow;
+                                    const maxH = Math.min(360, Math.max(180, openUp ? spaceAbove : spaceBelow));
+                                    this.panelStyle = openUp
+                                        ? `left:${rect.left}px;width:${rect.width}px;bottom:${window.innerHeight - rect.top + 6}px;max-height:${maxH}px;`
+                                        : `left:${rect.left}px;width:${rect.width}px;top:${rect.bottom + 6}px;max-height:${maxH}px;`;
+                                }
+                            }"
+                            @click.outside="openParts = false"
+                            @resize.window="if (openParts) positionPanel()"
+                            @scroll.window.capture="if (openParts) positionPanel()"
+                            class="space-y-3"
+                        >
                             <div class="relative">
                                 <label class="block text-sm font-semibold text-slate-800 mb-2">
                                     Pilih Produk Inventaris <span class="text-rose-500">*</span>
                                 </label>
-                                <button type="button" @click="openParts = !openParts"
+                                <button x-ref="trigger" type="button" @click="openParts = !openParts; if (openParts) { positionPanel(); $nextTick(() => $refs.partSearchInput?.focus({ preventScroll: true })) }"
                                     class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border {{ $selectedProduct ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-semibold' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300' }} text-sm transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden">
                                     <span class="truncate">
                                         @if ($selectedProduct)
@@ -960,14 +993,15 @@
                                     x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
                                     x-transition:leave="transition ease-in duration-75"
                                     x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                                    class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-200 z-50 overflow-hidden">
-                                    <div class="p-2 border-b border-slate-100 bg-slate-50/60">
-                                        <input type="text" wire:model.live.debounce.250ms="part_search"
+                                    :style="panelStyle"
+                                    class="fixed bg-white rounded-lg shadow-xl border border-slate-200 z-[70] overflow-hidden flex flex-col">
+                                    <div class="p-2 border-b border-slate-100 bg-slate-50/60 shrink-0">
+                                        <input x-ref="partSearchInput" type="text" wire:model.live.debounce.250ms="part_search"
                                             placeholder="Cari nama produk atau SKU..."
                                             class="block w-full rounded-lg border border-slate-200 bg-white px-3 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden" />
                                     </div>
 
-                                    <div class="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+                                    <div class="overflow-y-auto flex-1 min-h-0 p-1.5 space-y-0.5">
                                         @forelse ($availableProducts as $prod)
                                             <button type="button" wire:click="selectSparepart('{{ $prod->id }}')"
                                                 @click="openParts = false"
@@ -1287,12 +1321,24 @@
                         </div>
 
                         <div x-data="{
-                                                    openPaymentMethod: false,
-                                                    selectedMethod: $wire.entangle('payment_method'),
-                                                    methodLabels: @js(collect($paymentMethods)->mapWithKeys(fn($m, $k) => [$k => $m['label']])->all())
-                                                }" @click.outside="openPaymentMethod = false" class="relative">
+                                openPaymentMethod: false,
+                                panelStyle: '',
+                                selectedMethod: $wire.entangle('payment_method'),
+                                methodLabels: @js(collect($paymentMethods)->mapWithKeys(fn($m, $k) => [$k => $m['label']])->all()),
+                                positionPanel() {
+                                    const rect = this.$refs.trigger?.getBoundingClientRect();
+                                    if (!rect) return;
+                                    const spaceBelow = window.innerHeight - rect.bottom - 16;
+                                    const spaceAbove = rect.top - 16;
+                                    const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+                                    const maxH = Math.min(340, Math.max(160, openUp ? spaceAbove : spaceBelow));
+                                    this.panelStyle = openUp
+                                        ? `left:${rect.left}px;width:${rect.width}px;bottom:${window.innerHeight - rect.top + 6}px;max-height:${maxH}px;`
+                                        : `left:${rect.left}px;width:${rect.width}px;top:${rect.bottom + 6}px;max-height:${maxH}px;`;
+                                }
+                            }" @click.outside="openPaymentMethod = false" @resize.window="if (openPaymentMethod) positionPanel()" @scroll.window.capture="if (openPaymentMethod) positionPanel()" class="relative">
                             <label class="block text-sm font-semibold text-slate-800 mb-2">Metode Pembayaran</label>
-                            <button type="button" @click="openPaymentMethod = !openPaymentMethod"
+                            <button x-ref="trigger" type="button" @click="openPaymentMethod = !openPaymentMethod; if (openPaymentMethod) positionPanel()"
                                 class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border border-slate-200 bg-white hover:border-slate-300 text-sm text-slate-800 transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden">
                                 <span class="truncate"
                                     :class="methodLabels[selectedMethod] ? 'font-medium text-slate-800' : 'text-slate-400'"
@@ -1311,7 +1357,8 @@
                                 x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
                                 x-transition:leave="transition ease-in duration-75"
                                 x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                                class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 max-h-60 overflow-y-auto divide-y divide-slate-50">
+                                :style="panelStyle"
+                                class="fixed bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-[70] overflow-y-auto divide-y divide-slate-50">
                                 @foreach ($paymentMethods as $methodKey => $methodMeta)
                                     <button type="button"
                                         @click="selectedMethod = '{{ $methodKey }}'; openPaymentMethod = false"
@@ -1462,19 +1509,32 @@
                 : null;
         @endphp
         <x-modal
+            wire:key="modal-assign-tech"
             close="$wire.set('showAssignTechModal', false)"
             title="Tugaskan Teknisi"
             maxWidth="lg"
             submit="assignTechnician"
         >
                     <div x-data="{
-                                                    openTech: false,
-                                                    selectedTechId: $wire.entangle('assigned_technician_id'),
-                                                    techLabels: @js($technicians->mapWithKeys(fn($t) => [$t->user_id => ($t->user?->name ?? '-') . ' (' . ucfirst($t->specialization) . ')'])->all())
-                                                }" @click.outside="openTech = false" class="relative text-sm">
+                            openTech: false,
+                            panelStyle: '',
+                            selectedTechId: $wire.entangle('assigned_technician_id'),
+                            techLabels: @js($technicians->mapWithKeys(fn($t) => [$t->user_id => ($t->user?->name ?? '-') . ' (' . ucfirst($t->specialization) . ')'])->all()),
+                            positionPanel() {
+                                const rect = this.$refs.trigger?.getBoundingClientRect();
+                                if (!rect) return;
+                                const spaceBelow = window.innerHeight - rect.bottom - 16;
+                                const spaceAbove = rect.top - 16;
+                                const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+                                const maxH = Math.min(340, Math.max(160, openUp ? spaceAbove : spaceBelow));
+                                this.panelStyle = openUp
+                                    ? `left:${rect.left}px;width:${rect.width}px;bottom:${window.innerHeight - rect.top + 6}px;max-height:${maxH}px;`
+                                    : `left:${rect.left}px;width:${rect.width}px;top:${rect.bottom + 6}px;max-height:${maxH}px;`;
+                            }
+                        }" @click.outside="openTech = false" @resize.window="if (openTech) positionPanel()" @scroll.window.capture="if (openTech) positionPanel()" class="relative text-sm">
                         <label class="block text-sm font-semibold text-slate-800 mb-2">Pilih Teknisi Penanggung
                             Jawab</label>
-                        <button type="button" @click="openTech = !openTech"
+                        <button x-ref="trigger" type="button" @click="openTech = !openTech; if (openTech) positionPanel()"
                             class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-lg border text-sm transition-all cursor-pointer focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                             :class="selectedTechId ? 'border-primary-500 bg-primary-50/40 text-primary-900 font-semibold' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'">
                             <span class="truncate"
@@ -1497,7 +1557,8 @@
                             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
                             x-transition:leave="transition ease-in duration-75"
                             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                            class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 max-h-60 overflow-y-auto divide-y divide-slate-50">
+                            :style="panelStyle"
+                            class="fixed bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-[70] overflow-y-auto divide-y divide-slate-50">
                             <button type="button" @click="selectedTechId = ''; openTech = false"
                                 class="w-full flex items-center justify-between px-4 py-2.5 text-sm text-left transition-colors cursor-pointer"
                                 :class="!selectedTechId ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-600 hover:bg-slate-50'">
@@ -1560,6 +1621,7 @@
             ];
         @endphp
         <x-modal
+            wire:key="modal-update-status"
             close="$wire.set('showUpdateStatusModal', false)"
             title="Perbarui Status"
             maxWidth="2xl"
@@ -1567,9 +1629,9 @@
             bodyClass="space-y-5"
             x-data="{
                 selectedStatus: $wire.entangle('new_status'),
-                currentStatus: @js($order->status),
-                activeStatuses: @js($activeStatusKeys),
-                terminalStatuses: @js($terminalStatusKeys),
+                currentStatus: {{ \Illuminate\Support\Js::from($order->status) }},
+                activeStatuses: {{ \Illuminate\Support\Js::from($activeStatusKeys) }},
+                terminalStatuses: {{ \Illuminate\Support\Js::from($terminalStatusKeys) }},
                 get isCurrentTerminal() {
                     return this.terminalStatuses.includes(this.currentStatus);
                 },
@@ -1718,11 +1780,13 @@
     @endif
 
     <!-- Modal Dialog: Peringatan Rincian Servis Kosong Sebelum Cetak Nota -->
-    <x-modal
-        show="showPrintBlockedModal"
-        close="showPrintBlockedModal = false"
-        maxWidth="xl"
-    >
+    @if ($canPrint)
+        <x-modal
+            wire:key="modal-print-blocked"
+            show="showPrintBlockedModal"
+            close="showPrintBlockedModal = false"
+            maxWidth="xl"
+        >
         <x-slot:header>
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -1755,11 +1819,13 @@
                 Tutup
             </x-button>
         </x-slot:footer>
-    </x-modal>
+        </x-modal>
+    @endif
 
     @if (!$isTechnician)
         {{-- Modal Dialog: Peringatan Dampak Perubahan Edit Order --}}
         <x-modal
+            wire:key="modal-edit-warning"
             show="showEditWarningModal"
             close="showEditWarningModal = false"
             maxWidth="xl"
@@ -1803,6 +1869,7 @@
 
         {{-- Modal Dialog: Konfirmasi Hapus Order Secara Permanen --}}
         <x-modal
+            wire:key="modal-delete-order"
             show="showDeleteOrderModal"
             close="showDeleteOrderModal = false"
             maxWidth="xl"

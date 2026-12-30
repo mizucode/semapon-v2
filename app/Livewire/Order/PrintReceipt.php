@@ -3,6 +3,7 @@
 namespace App\Livewire\Order;
 
 use App\Models\ServiceOrder;
+use App\Models\TechnicianProfile;
 use App\Services\QrCodeGenerator;
 use App\Services\TenantContext;
 use Livewire\Attributes\Layout;
@@ -42,8 +43,15 @@ class PrintReceipt extends Component
             'items',
         ])->findOrFail($id);
 
-        if (app(TenantContext::class)->isTechnician() && $this->order->technician_id !== auth()->id()) {
-            abort(403, 'Order servis ini tidak ditugaskan kepada Anda.');
+        if (app(TenantContext::class)->isTechnician()) {
+            if ($this->order->technician_id !== auth()->id()) {
+                abort(403, 'Order servis ini tidak ditugaskan kepada Anda.');
+            }
+
+            $techProfile = TechnicianProfile::where('user_id', auth()->id())->first();
+            if (! $techProfile?->canAccessMenu('print_receipt')) {
+                abort(403, 'Anda tidak memiliki akses untuk mencetak nota atau tanda terima.');
+            }
         }
     }
 

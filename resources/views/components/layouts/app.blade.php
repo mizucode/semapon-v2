@@ -71,8 +71,12 @@
             <!-- Drawer Footer -->
             <div class="p-4 border-t border-slate-100 bg-slate-50/50 space-y-3">
                 <div class="flex items-center space-x-3">
-                    <div class="w-9 h-9 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-sm">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                    <div class="w-9 h-9 rounded-full bg-primary-100 text-primary-700 overflow-hidden flex items-center justify-center font-bold text-sm shrink-0">
+                        @if(!empty(auth()->user()?->avatar_path))
+                            <img src="{{ asset('storage/' . auth()->user()->avatar_path) }}" alt="{{ auth()->user()->name ?? 'Avatar' }}" class="w-full h-full object-cover">
+                        @else
+                            {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                        @endif
                     </div>
                     <div class="flex-1 min-w-0">
                         <p class="text-xs font-semibold text-slate-800 truncate">{{ auth()->user()->name ?? 'User SEMAPON' }}</p>
@@ -113,19 +117,37 @@
 
                 <!-- Sidebar Footer / Store Switcher & Account -->
                 <div class="p-3 shrink-0 border-t border-slate-100">
-                    <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/70 flex items-center space-x-3">
-                        <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs shrink-0">
-                            <i data-lucide="store" class="w-4 h-4"></i>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-xs font-semibold text-slate-800 truncate">{{ $currentStore->name ?? 'Toko Anda' }}</p>
-                            @if($currentRole === 'technician')
-                                <p class="text-2xs text-slate-500 font-medium">Akun Teknisi</p>
-                            @else
+                    @if($currentRole === 'owner' && Route::has('subscriptions.index'))
+                        <a
+                            href="{{ route('subscriptions.index') }}"
+                            wire:navigate
+                            class="bg-slate-50 hover:bg-slate-100 active:bg-slate-200/70 rounded-lg p-3 border border-slate-200/70 hover:border-slate-300/80 flex items-center space-x-3 transition-colors"
+                            title="Kelola Paket Langganan"
+                        >
+                            <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs shrink-0">
+                                <i data-lucide="store" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-semibold text-slate-800 truncate">{{ $currentStore->name ?? 'Toko Anda' }}</p>
                                 <p class="text-2xs text-emerald-600 font-medium">Paket {{ ucfirst($currentStore->plan ?? 'Starter') }}</p>
-                            @endif
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                        </a>
+                    @else
+                        <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/70 flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs shrink-0">
+                                <i data-lucide="store" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-semibold text-slate-800 truncate">{{ $currentStore->name ?? 'Toko Anda' }}</p>
+                                @if($currentRole === 'technician')
+                                    <p class="text-2xs text-slate-500 font-medium">Akun Teknisi</p>
+                                @else
+                                    <p class="text-2xs text-emerald-600 font-medium">Paket {{ ucfirst($currentStore->plan ?? 'Starter') }}</p>
+                                @endif
+                            </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
             </aside>
         @endpersist
@@ -261,8 +283,12 @@
                             @click.outside="open = false"
                             class="flex items-center space-x-2 p-1.5 hover:bg-slate-100 rounded-xl transition-colors"
                         >
-                            <div class="w-8 h-8 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
-                                {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                            <div class="w-8 h-8 rounded-full bg-primary-600 text-white overflow-hidden flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
+                                @if(!empty(auth()->user()?->avatar_path))
+                                    <img src="{{ asset('storage/' . auth()->user()->avatar_path) }}" alt="{{ auth()->user()->name ?? 'Avatar' }}" class="w-full h-full object-cover">
+                                @else
+                                    {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                                @endif
                             </div>
                             <span class="hidden md:inline-block text-xs font-medium text-slate-700 max-w-[120px] truncate">
                                 {{ auth()->user()->name ?? 'Akun Saya' }}

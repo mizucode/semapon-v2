@@ -241,6 +241,7 @@
 
     <!-- Add/Edit Category Modal -->
     <x-modal
+        wire:key="modal-service-category-form"
         show="$wire.showCategoryModal"
         close="$wire.showCategoryModal = false"
         :title="$editingCategoryId ? 'Ubah Kategori' : 'Tambah Kategori Baru'"

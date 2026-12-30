@@ -176,7 +176,8 @@ class ActivityLogIndex extends Component
             ->map(function (StockMovement $row): array {
                 $productName = $row->product?->name ?? 'Produk';
                 $unit = $row->product?->unit ?? 'pcs';
-                $qtySign = $row->quantity >= 0 ? "+{$row->quantity}" : (string) $row->quantity;
+                $change = $row->stock_after - $row->stock_before;
+                $qtySign = $change > 0 ? "+{$change}" : (string) $change;
                 $desc = "Stok {$qtySign} {$unit} ({$row->stock_before} → {$row->stock_after})".($row->notes ? " — {$row->notes}" : '.');
 
                 return [

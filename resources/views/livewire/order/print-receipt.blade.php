@@ -1,6 +1,8 @@
 @php
     $imei = $order->device?->imei ?? $order->device?->serial_number ?? $order->device?->imei_or_serial;
-    $kelengkapan = $order->accessories_included ?? $order->accessories_brought ?? 'Unit saja';
+    $kelengkapan = filled($order->accessories_included)
+        ? $order->accessories_included
+        : (filled($order->accessories_brought) ? $order->accessories_brought : '-');
     $complaintText = $order->complaints ?: ($order->complaint ?: '-');
     $trackingUrl = Route::has('tracking.show')
         ? route('tracking.show', $order->order_number)
@@ -86,18 +88,15 @@
     if (is_array($order->physical_condition)) {
         $isAssoc = array_keys($order->physical_condition) !== range(0, count($order->physical_condition) - 1);
         foreach ($order->physical_condition as $key => $val) {
-            if (blank($val)) {
-                continue;
-            }
             if ($isAssoc) {
                 $label = $conditionLabels[$key] ?? (
                     strlen((string) $key) <= 3
                         ? strtoupper((string) $key)
                         : ucwords(str_replace(['_', '-'], ' ', (string) $key))
                 );
-                $displayVal = $conditionValueLabels[$key][$val] ?? $val;
+                $displayVal = blank($val) ? 'Tidak Dicek' : ($conditionValueLabels[$key][$val] ?? $val);
                 $physicalItems[] = ['label' => $label, 'value' => $displayVal];
-            } else {
+            } elseif (! blank($val)) {
                 $physicalItems[] = ['label' => null, 'value' => $val];
             }
         }
@@ -349,6 +348,13 @@
         <div class="w-full {{ $thermalWidthClass }} mx-auto bg-white p-4 text-black text-[11px] leading-snug border border-slate-300 shadow-md tabular-nums print:shadow-none print:border-none print:p-2">
             <!-- Header Toko -->
             <div class="text-center pb-2.5 border-b border-dashed border-black">
+                @if ($store?->logo_path)
+                    <img
+                        src="{{ asset('storage/' . $store->logo_path) }}"
+                        alt="{{ $store->name ?? 'Logo Toko' }}"
+                        class="w-12 h-12 object-contain mx-auto mb-1.5"
+                    >
+                @endif
                 <h1 class="text-sm font-bold uppercase tracking-wide" style="color: {{ $receiptThemeColor }};">
                     {{ $storeHeaderTitle }}
                 </h1>
@@ -359,71 +365,78 @@
                     <p class="text-[10px] mt-0.5">Telp/WA: {{ $store->phone }}</p>
                 @endif
 
-                <div class="mt-2 pt-1.5 border-t border-dotted border-black">
+                <div class="mt-2 pt-1.5 border-t border-dashed border-black">
                     <p class="text-xs font-bold uppercase tracking-wider">{{ $docHeading }}</p>
                 </div>
             </div>
 
             <!-- Metadata Order -->
-            <div class="py-2.5 border-b border-dashed border-black space-y-1 text-[10.5px]">
-                <div class="flex justify-between gap-2">
-                    <span class="shrink-0">No. Nota</span>
-                    <span class="font-bold text-right">{{ $order->order_number }}</span>
-                </div>
-                <div class="flex justify-between gap-2">
-                    <span class="shrink-0">Tanggal</span>
-                    <span class="text-right">{{ $order->created_at->format('d/m/Y H:i') }}</span>
-                </div>
-                @if ($showCustomerInfo)
-                    <div class="flex justify-between gap-2">
-                        <span class="shrink-0">Pelanggan</span>
-                        <span class="font-bold text-right">{{ $customerDisplayName }}</span>
-                    </div>
-                    @if ($order->customer?->phone)
-                        <div class="flex justify-between gap-2">
-                            <span class="shrink-0">No. HP</span>
-                            <span class="text-right">{{ $order->customer->phone }}</span>
-                        </div>
-                    @endif
-                @endif
+            <div class="py-2.5 border-b border-dashed border-black text-[10.5px]">
+                <table class="w-full border-collapse">
+                    <tbody>
+                        <tr>
+                            <td class="py-0.5 pr-1.5 align-top whitespace-nowrap w-[62px]">No. Nota</td>
+                            <td class="py-0.5 pr-1.5 align-top w-2">:</td>
+                            <td class="py-0.5 align-top break-all">{{ $order->order_number }}</td>
+                        </tr>
+                        <tr>
+                            <td class="py-0.5 pr-1.5 align-top whitespace-nowrap">Tanggal</td>
+                            <td class="py-0.5 pr-1.5 align-top">:</td>
+                            <td class="py-0.5 align-top">{{ $order->created_at->format('d/m/Y H:i') }}</td>
+                        </tr>
+                        @if ($showCustomerInfo)
+                            <tr>
+                                <td class="py-0.5 pr-1.5 align-top whitespace-nowrap">Pelanggan</td>
+                                <td class="py-0.5 pr-1.5 align-top">:</td>
+                                <td class="py-0.5 align-top break-words">{{ $customerDisplayName }}</td>
+                            </tr>
+                            @if ($order->customer?->phone)
+                                <tr>
+                                    <td class="py-0.5 pr-1.5 align-top whitespace-nowrap">No. HP</td>
+                                    <td class="py-0.5 pr-1.5 align-top">:</td>
+                                    <td class="py-0.5 align-top">{{ $order->customer->phone }}</td>
+                                </tr>
+                            @endif
+                        @endif
+                    </tbody>
+                </table>
             </div>
 
             <!-- Informasi Perangkat -->
             @if ($showDeviceInfo || $type === 'intake')
-                <div class="py-2.5 border-b border-dashed border-black space-y-1 text-[10.5px]">
+                <div class="py-2.5 border-b border-dashed border-black space-y-1.5 text-[10.5px] leading-snug">
                     @if ($showDeviceInfo)
-                        <div>
-                            <span class="block text-[9.5px] uppercase text-slate-700">Perangkat:</span>
-                            <span class="font-bold block leading-snug">{{ $deviceName }}</span>
-                        </div>
+                        <div>Perangkat: {{ $deviceName }}</div>
 
                         @if ($imei)
-                            <div class="flex justify-between gap-2">
-                                <span class="shrink-0">IMEI / SN</span>
-                                <span class="font-mono text-right break-all">{{ $imei }}</span>
-                            </div>
+                            <div>IMEI / SN: <span class="font-mono break-all">{{ $imei }}</span></div>
                         @endif
 
                         @if ($type === 'intake')
-                            <div>
-                                <span class="block text-[9.5px] uppercase text-slate-700">Kelengkapan:</span>
-                                <span class="block">{{ $kelengkapan }}</span>
-                            </div>
+                            <div>Kelengkapan: {{ $kelengkapan }}</div>
                         @endif
                     @endif
 
                     @if ($type === 'intake')
-                        @if ($showPhysicalCondition && $physicalText)
-                            <div>
-                                <span class="block text-[9.5px] uppercase text-slate-700">Kondisi Fisik:</span>
-                                <span class="block leading-tight">{{ $physicalText }}</span>
+                        @if ($showPhysicalCondition && count($physicalItems) > 0)
+                            <div class="pt-1">
+                                <div>Checklist Kondisi Fisik Awal:</div>
+                                <div class="space-y-1 mt-0.5">
+                                    @foreach ($physicalItems as $item)
+                                        <div>
+                                            @if ($item['label'])
+                                                <div>{{ $item['label'] }}:</div>
+                                                <div>{{ $item['value'] }}</div>
+                                            @else
+                                                <div>{{ $item['value'] }}</div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
                             </div>
                         @endif
 
-                        <div>
-                            <span class="block text-[9.5px] uppercase text-slate-700">Keluhan:</span>
-                            <span class="font-bold block leading-tight">{{ $complaintText }}</span>
-                        </div>
+                        <div class="pt-1">Keluhan Utama Kerusakan: {{ $complaintText }}</div>
                     @endif
                 </div>
             @endif
@@ -490,7 +503,7 @@
                             <span>Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                         </div>
                     @endif
-                    <div class="flex justify-between pt-1 border-t border-dotted border-black font-bold">
+                    <div class="flex justify-between pt-1 border-t border-dashed border-black font-bold">
                         <span>SISA TAGIHAN</span>
                         <span>Menyusul</span>
                     </div>
@@ -503,7 +516,7 @@
                         <span>Terbayar</span>
                         <span>Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                     </div>
-                    <div class="flex justify-between font-bold text-xs pt-1 border-t border-dotted border-black">
+                    <div class="flex justify-between font-bold text-xs pt-1 border-t border-dashed border-black">
                         <span>SISA TAGIHAN</span>
                         <span>{{ $order->total_cost > 0 && $order->remaining_balance <= 0 ? 'LUNAS' : 'Rp ' . number_format($order->remaining_balance, 0, ',', '.') }}</span>
                     </div>
@@ -667,7 +680,7 @@
                         <!-- Kolom Kiri: Data Pelanggan -->
                         <div>
                             <h3 class="sec-title {{ $a5SecHeading }} font-bold uppercase tracking-wider {{ $isA5 ? 'mb-1.5' : 'mb-2' }}">
-                                Informasi Pelanggan
+                                Data Pelanggan
                             </h3>
                             <dl class="space-y-1 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
                                 <div class="grid {{ $isA5 ? 'grid-cols-[70px_1fr]' : 'grid-cols-[84px_1fr]' }} gap-2">
@@ -686,7 +699,7 @@
                         <!-- Kolom Kanan: Identitas Perangkat -->
                         <div class="{{ $showCustomerInfo ? 'border-l border-slate-200 ' . ($isA5 ? 'pl-4' : 'pl-5') . ' print:pl-4' : '' }}">
                             <h3 class="sec-title {{ $a5SecHeading }} font-bold uppercase tracking-wider {{ $isA5 ? 'mb-1.5' : 'mb-2' }}">
-                                Identitas Perangkat
+                                Identitas Perangkat Smartphone
                             </h3>
                             <dl class="space-y-1 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
                                 <div class="grid {{ $isA5 ? 'grid-cols-[70px_1fr]' : 'grid-cols-[84px_1fr]' }} gap-2">
@@ -697,12 +710,6 @@
                                     <dt class="text-slate-500">IMEI / SN</dt>
                                     <dd class="font-mono text-slate-900 break-all">{{ $imei ?: '-' }}</dd>
                                 </div>
-                                @if ($type === 'intake')
-                                    <div class="grid {{ $isA5 ? 'grid-cols-[70px_1fr]' : 'grid-cols-[84px_1fr]' }} gap-2">
-                                        <dt class="text-slate-500">Kelengkapan</dt>
-                                        <dd class="text-slate-900 leading-snug">{{ $kelengkapan }}</dd>
-                                    </div>
-                                @endif
                             </dl>
                         </div>
                     @endif
@@ -710,21 +717,30 @@
             @endif
 
             @if ($type === 'intake')
-                <!-- 3. KELUHAN & KONDISI FISIK AWAL (Khusus Tanda Terima Serah Terima Unit) -->
-                <div class="{{ $a5SecPad }} sec-py space-y-2.5 print:space-y-2 border-b border-slate-200 {{ $a5Body }}">
+                <!-- 3. KELUHAN, KELENGKAPAN & KONDISI FISIK AWAL (Khusus Tanda Terima Serah Terima Unit) -->
+                <div class="{{ $a5SecPad }} sec-py space-y-4 print:space-y-3 border-b border-slate-200 {{ $a5Body }}">
                     <div>
                         <h3 class="sec-title {{ $a5SecHeading }} font-bold uppercase tracking-wider mb-1.5">
-                            Keluhan & Masalah Unit
+                            Keluhan Utama Kerusakan
                         </h3>
                         <div class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 leading-relaxed">
                             {{ $complaintText }}
                         </div>
                     </div>
 
+                    <div>
+                        <h3 class="sec-title {{ $a5SecHeading }} font-bold uppercase tracking-wider mb-1.5">
+                            Kelengkapan yang Dititipkan
+                        </h3>
+                        <div class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 leading-relaxed">
+                            {{ $kelengkapan }}
+                        </div>
+                    </div>
+
                     @if ($showPhysicalCondition && count($physicalItems) > 0)
                         <div class="sec-keep">
                             <h3 class="sec-title {{ $a5SecHeading }} font-bold uppercase tracking-wider mb-1.5">
-                                Kondisi Fisik Awal Saat Diterima
+                                Checklist Kondisi Fisik Awal
                             </h3>
                             <div class="border border-slate-200 rounded-lg overflow-hidden">
                                 <table class="w-full {{ $a5Body }} text-left text-slate-900">
@@ -931,7 +947,7 @@
     @endif
 
     <!-- Panduan Cetak (Hanya tampil di layar, tidak ikut tercetak) -->
-    <div class="print:hidden {{ $format === 'thermal' ? 'max-w-md' : ($format === 'a5' ? 'max-w-xl' : 'max-w-3xl') }} mx-auto mt-5 bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3 text-xs text-slate-600">
+    <div class="print:hidden {{ $format === 'thermal' ? 'max-w-md' : ($format === 'a5' ? 'max-w-xl' : 'max-w-3xl') }} mx-auto mt-5 bg-slate-50 border border-slate-200/90 rounded-lg px-4 py-3 text-xs text-slate-600">
         <div class="flex items-start gap-2.5">
             <i data-lucide="info" class="w-4 h-4 text-primary-600 shrink-0 mt-0.5"></i>
             <div class="space-y-1">

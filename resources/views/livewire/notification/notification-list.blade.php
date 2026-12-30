@@ -1,4 +1,4 @@
-<div class="space-y-4 sm:space-y-6">
+<div class="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -37,26 +37,32 @@
     </div>
 
     <!-- Filter Bar -->
-    <x-card rounded="rounded-lg">
-        <div class="grid grid-cols-2 sm:flex items-center gap-2">
-            <x-button
-                type="button"
-                :variant="$onlyUnread ? 'primary' : 'outline'"
-                size="sm"
-                wire:click="$set('onlyUnread', true)"
-                class="w-full sm:w-auto"
-            >
-                Belum Dibaca
-            </x-button>
-            <x-button
-                type="button"
-                :variant="!$onlyUnread ? 'primary' : 'outline'"
-                size="sm"
-                wire:click="$set('onlyUnread', false)"
-                class="w-full sm:w-auto"
-            >
-                Semua Riwayat
-            </x-button>
+    <x-card>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
+                <x-button
+                    type="button"
+                    :variant="$onlyUnread ? 'primary' : 'outline'"
+                    size="sm"
+                    wire:click="$set('onlyUnread', true)"
+                    class="w-full sm:w-auto"
+                >
+                    Belum Dibaca
+                </x-button>
+                <x-button
+                    type="button"
+                    :variant="!$onlyUnread ? 'primary' : 'outline'"
+                    size="sm"
+                    wire:click="$set('onlyUnread', false)"
+                    class="w-full sm:w-auto"
+                >
+                    Semua Riwayat
+                </x-button>
+            </div>
+            <span wire:loading wire:target="onlyUnread" class="inline-flex items-center gap-1.5 text-xs text-primary-600 self-end sm:self-auto">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                <span>Memuat...</span>
+            </span>
         </div>
     </x-card>
 
@@ -69,43 +75,41 @@
                     'overdue_order' => ['icon' => 'clock', 'badge' => 'Order Terlambat', 'variant' => 'danger', 'iconClass' => 'bg-rose-50 text-rose-600'],
                     'ready_unpicked' => ['icon' => 'bell', 'badge' => 'Belum Diambil', 'variant' => 'warning', 'iconClass' => 'bg-amber-50 text-amber-600'],
                     'low_stock' => ['icon' => 'alert-triangle', 'badge' => 'Stok Menipis', 'variant' => 'warning', 'iconClass' => 'bg-orange-50 text-orange-600'],
-                    'tech_assigned' => ['icon' => 'wrench', 'badge' => 'Tugas Baru', 'variant' => 'info', 'iconClass' => 'bg-indigo-50 text-indigo-600'],
+                    'tech_assigned' => ['icon' => 'wrench', 'badge' => 'Tugas Baru', 'variant' => 'indigo', 'iconClass' => 'bg-indigo-50 text-indigo-600'],
                 ];
-                $meta = $typeMeta[$item->type] ?? ['icon' => 'info', 'badge' => 'Pengingat', 'variant' => 'secondary', 'iconClass' => 'bg-slate-100 text-slate-600'];
+                $meta = $typeMeta[$item->type] ?? ['icon' => 'info', 'badge' => 'Pengingat', 'variant' => 'slate', 'iconClass' => 'bg-slate-100 text-slate-600'];
+                $hasRefAction = ($item->reference_type === 'service_order' || $item->reference_type === 'product') && $item->reference_id;
             @endphp
 
             <x-card
                 wire:key="reminder-{{ $item->id }}"
-                rounded="rounded-lg"
-                class="{{ $item->is_read ? 'opacity-80' : 'ring-1 ring-primary-100' }} transition-all"
+                class="{{ $item->is_read ? 'opacity-80' : 'ring-1 ring-primary-200/70' }} transition-all"
             >
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
                     <div class="flex items-start gap-3 min-w-0">
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg {{ $meta['iconClass'] }} flex items-center justify-center shrink-0 mt-0.5">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl {{ $meta['iconClass'] }} flex items-center justify-center shrink-0 mt-0.5">
                             <i data-lucide="{{ $meta['icon'] }}" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                         </div>
 
                         <div class="space-y-1 min-w-0">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <x-badge :variant="$meta['variant']" size="sm">{{ $meta['badge'] }}</x-badge>
-                                @if (!$item->is_read)
-                                    <span class="w-2 h-2 rounded-full bg-primary-600 inline-block"></span>
-                                @endif
-                                <span class="text-xs text-slate-400">{{ $item->created_at->diffForHumans() }}</span>
+                                <x-badge :variant="$meta['variant']" size="sm" :dot="!$item->is_read">{{ $meta['badge'] }}</x-badge>
+                                <span class="text-xs text-slate-400 whitespace-nowrap">{{ $item->created_at->diffForHumans() }}</span>
                             </div>
 
-                            <h2 class="text-sm font-bold text-slate-900 leading-snug">{{ $item->title }}</h2>
+                            <h2 class="text-sm font-semibold text-slate-900 leading-snug break-words">{{ $item->title }}</h2>
                             <p class="text-xs text-slate-600 leading-relaxed break-words">{{ $item->message }}</p>
                         </div>
                     </div>
 
-                    @if (($item->reference_type === 'service_order' && $item->reference_id) || ($item->reference_type === 'product' && $item->reference_id) || !$item->is_read)
-                        <div class="flex items-center gap-2 pt-3 border-t border-slate-100 sm:pt-0 sm:border-t-0 shrink-0">
+                    @if ($hasRefAction || !$item->is_read)
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-3 border-t border-slate-100 md:pt-0 md:border-t-0 shrink-0">
                             @if ($item->reference_type === 'service_order' && $item->reference_id)
                                 <x-button
                                     :href="route('orders.show', $item->reference_id)"
                                     wire:navigate
                                     variant="primary"
+                                    size="sm"
                                     iconRight="arrow-right"
                                     class="flex-1 sm:flex-initial"
                                 >
@@ -116,6 +120,7 @@
                                     :href="route('inventory.index')"
                                     wire:navigate
                                     variant="primary"
+                                    size="sm"
                                     iconRight="arrow-right"
                                     class="flex-1 sm:flex-initial"
                                 >
@@ -127,6 +132,7 @@
                                 <x-button
                                     type="button"
                                     variant="outline"
+                                    size="sm"
                                     icon="check"
                                     wire:click="markAsRead('{{ $item->id }}')"
                                     loading="markAsRead('{{ $item->id }}')"
@@ -145,7 +151,6 @@
                 icon="bell-off"
                 title="Tidak Ada Pengingat"
                 description="Semua pekerjaan terkelola dengan baik. Tidak ada notifikasi yang memerlukan perhatian saat ini."
-                rounded="rounded-lg"
             />
         @endforelse
     </div>

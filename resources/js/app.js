@@ -6,13 +6,28 @@ window.createIcons = createIcons;
 window.lucideIcons = icons;
 window.Swal = Swal;
 
-let lucideRaf = null;
-const initLucide = () => {
-    if (lucideRaf) cancelAnimationFrame(lucideRaf);
-    lucideRaf = requestAnimationFrame(() => {
-        createIcons({ icons });
+const pendingRoots = new Set();
+let lucideFrame;
+
+function initLucide(root = document) {
+    if (!root?.querySelectorAll) root = document;
+    pendingRoots.add(root);
+    if (lucideFrame) return;
+
+    lucideFrame = requestAnimationFrame(() => {
+        lucideFrame = null;
+        const roots = pendingRoots.has(document) ? [document] : [...pendingRoots];
+        pendingRoots.clear();
+        for (const scope of roots) {
+            if (!scope.isConnected) continue;
+            const placeholders = scope.querySelectorAll('i[data-lucide]');
+            if (!placeholders.length) continue;
+            for (const el of placeholders) el.dataset.pendingIcon = el.dataset.lucide;
+            createIcons({ icons, root: scope, nameAttr: 'data-pending-icon' });
+            scope.querySelectorAll('[data-pending-icon]').forEach(el => el.removeAttribute('data-pending-icon'));
+        }
     });
-};
+}
 
 let sidebarScrollTop = 0;
 
@@ -32,20 +47,14 @@ document.addEventListener('livewire:navigated', () => {
     initLucide();
 });
 
-const setupLivewireHooks = () => {
+function setupLivewireHooks() {
+    window.Livewire.hook('morphed', ({ el }) => initLucide(el));
+    window.Livewire.hook('island.morphed', ({ component }) => initLucide(component.el));
     initLucide();
-    if (window.Livewire) {
-        Livewire.hook('commit', () => {
-            initLucide();
-        });
-        Livewire.hook('morph.updated', () => {
-            initLucide();
-        });
-    }
-};
+}
 
-document.addEventListener('livewire:initialized', setupLivewireHooks);
-document.addEventListener('livewire:init', setupLivewireHooks);
+if (window.Livewire) setupLivewireHooks();
+else document.addEventListener('livewire:init', setupLivewireHooks, { once: true });
 
 // Expose helper to refresh icons after dynamic DOM changes
 window.refreshIcons = initLucide;

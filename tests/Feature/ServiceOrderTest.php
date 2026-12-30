@@ -907,7 +907,7 @@ test('backward status change and reopening final order require reason and lock t
 
     expect($order->fresh()->status)->toBe('in_progress');
 
-    // Technician is forbidden from reopening a terminal order
+    // Technician can also reopen a terminal order as long as reason notes are provided
     $techUser = User::factory()->create();
     $techMembership = StoreMembership::create([
         'store_id' => $this->store->id,
@@ -915,8 +915,17 @@ test('backward status change and reopening final order require reason and lock t
         'role' => 'technician',
         'status' => 'active',
     ]);
+    $techProfile = TechnicianProfile::create([
+        'store_id' => $this->store->id,
+        'user_id' => $techUser->id,
+        'membership_id' => $techMembership->id,
+        'specialization' => 'All-Round',
+        'commission_type' => 'salary',
+        'commission_rate' => 0,
+        'menu_permissions' => ['orders'],
+    ]);
     $order->refresh()->update([
-        'status' => 'completed',
+        'status' => 'unrepairable',
         'technician_id' => $techUser->id,
     ]);
 
@@ -924,9 +933,32 @@ test('backward status change and reopening final order require reason and lock t
     app(TenantContext::class)->setStore($this->store, $techMembership);
 
     Livewire::test(OrderDetail::class, ['id' => $order->id])
-        ->assertSee('Status akhir (terkunci)')
+        ->assertDontSee('Status akhir (terkunci)')
+        ->assertDontSee('<span>Tanda Terima</span>', false)
+        ->assertDontSee('<span>Cetak Nota</span>', false)
         ->call('openUpdateStatusModal')
+        ->set('new_status', 'in_progress')
+        ->set('status_notes', 'Cek ulang komponen IC')
+        ->call('updateStatusWithNotes')
+        ->assertHasNoErrors();
+
+    expect($order->fresh()->status)->toBe('in_progress');
+
+    // Technician without print_receipt permission cannot access print route
+    $this->withSession(['active_store_id' => $this->store->id])
+        ->get(route('orders.print', ['id' => $order->id, 'type' => 'intake']))
         ->assertForbidden();
+
+    // Granting print_receipt allows viewing print buttons and accessing print route
+    $techProfile->update(['menu_permissions' => ['orders', 'print_receipt']]);
+
+    Livewire::test(OrderDetail::class, ['id' => $order->id])
+        ->assertSee('Tanda Terima')
+        ->assertSee('Cetak Nota');
+
+    $this->withSession(['active_store_id' => $this->store->id])
+        ->get(route('orders.print', ['id' => $order->id, 'type' => 'intake']))
+        ->assertOk();
 });
 
 test('stale payments and legacy deposits keep the balance and ledger in sync', function () {

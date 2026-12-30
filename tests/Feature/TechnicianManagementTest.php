@@ -342,3 +342,34 @@ test('owner can customize technician menu permissions and routes enforce them', 
         ->get(route('customers.index'))
         ->assertOk();
 });
+
+test('owner cannot create a technician with an email already registered in another store', function () {
+    $existingUser = User::factory()->create(['email' => 'bagas31@gmail.com']);
+
+    $owner = User::factory()->create();
+    $store = Store::factory()->create([
+        'owner_id' => $owner->id,
+        'plan' => 'business',
+    ]);
+
+    StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $owner->id,
+        'role' => 'owner',
+        'status' => 'active',
+    ]);
+
+    app(TenantContext::class)->setStore($store);
+
+    Livewire::actingAs($owner)
+        ->test(TechnicianIndex::class)
+        ->call('openCreateModal')
+        ->set('name', 'Bagas')
+        ->set('email', 'bagas31@gmail.com')
+        ->set('phone', '081234567890')
+        ->set('password', 'password123')
+        ->call('createTechnician')
+        ->assertHasErrors(['email' => 'unique']);
+
+    expect(StoreMembership::where('store_id', $store->id)->where('user_id', $existingUser->id)->exists())->toBeFalse();
+});

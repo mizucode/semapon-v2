@@ -241,6 +241,7 @@
 
     <!-- Add/Edit Type Modal -->
     <x-modal
+        wire:key="modal-product-type"
         show="$wire.showTypeModal"
         close="$wire.showTypeModal = false"
         :title="$editingTypeId ? 'Ubah Tipe Produk' : 'Tambah Tipe Produk'"

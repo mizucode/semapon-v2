@@ -2,9 +2,13 @@
 
 namespace App\Livewire\Order;
 
+use App\Models\Customer;
+use App\Models\CustomerDevice;
 use App\Models\ServiceOrder;
 use App\Models\TechnicianProfile;
 use App\Services\TenantContext;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -35,65 +39,39 @@ class OrderIndex extends Component
         $this->resetPage();
     }
 
-    public function render(TenantContext $tenantContext)
+    public function render(TenantContext $tenantContext): View
     {
         $isTechnician = $tenantContext->isTechnician();
         $userId = auth()->id();
 
         $technicians = $isTechnician
             ? collect()
-            : TechnicianProfile::with('user')->get();
+            : TechnicianProfile::with('user:id,name')->get(['id', 'user_id']);
 
-        $baseScope = fn () => ServiceOrder::when($isTechnician, fn ($query) => $query->where('technician_id', $userId));
-
-        $orders = $baseScope()->with(['customer', 'device', 'technician'])
-            ->when($this->search, function ($query) {
-                $search = trim($this->search);
-                $query->where(function ($q) use ($search) {
-                    $q->where('order_number', 'like', "%{$search}%")
-                        ->orWhereHas('customer', function ($cq) use ($search) {
-                            $cq->where('name', 'like', "%{$search}%")
-                                ->orWhere('phone', 'like', "%{$search}%");
-                        })
-                        ->orWhereHas('device', function ($dq) use ($search) {
-                            $dq->where('brand', 'like', "%{$search}%")
-                                ->orWhere('model', 'like', "%{$search}%")
-                                ->orWhere('imei', 'like', "%{$search}%");
-                        });
+        $storeId = $tenantContext->getStoreId();
+        $technicianId = $isTechnician ? $userId : null;
+        $orders = ServiceOrder::orderListQuery($storeId, $technicianId)->with(['customer:id,name,phone', 'device:id,brand,model', 'technician:id,name'])
+            ->select(['id', 'order_number', 'created_at', 'status', 'complaints', 'customer_id', 'customer_device_id', 'technician_id'])
+            ->when(trim($this->search) !== '', function (Builder $query): void {
+                $pattern = '%'.trim($this->search).'%';
+                $customers = Customer::select('id')->where(function (Builder $customers) use ($pattern): void {
+                    $customers->where('name', 'like', $pattern)->orWhere('phone', 'like', $pattern);
+                });
+                $devices = CustomerDevice::select('id')->where(function (Builder $devices) use ($pattern): void {
+                    $devices->where('brand', 'like', $pattern)->orWhere('model', 'like', $pattern)->orWhere('imei', 'like', $pattern);
+                });
+                $query->where(function (Builder $matches) use ($pattern, $customers, $devices): void {
+                    $matches->where('order_number', 'like', $pattern)
+                        ->orWhereIn('customer_id', $customers)
+                        ->orWhereIn('customer_device_id', $devices);
                 });
             })
-            ->when($this->statusFilter, fn ($query) => $query->where('status', $this->statusFilter))
-            ->when(! $isTechnician && $this->technicianFilter, fn ($q) => $q->where('technician_id', $this->technicianFilter))
-            ->latest()
+            ->when($this->statusFilter, fn (Builder $query) => $query->where('status', $this->statusFilter))
+            ->when(! $isTechnician && $this->technicianFilter, fn (Builder $query) => $query->where('technician_id', $this->technicianFilter))
+            ->latest()->orderByDesc('id')
             ->paginate(12);
 
-        $now = now();
-        $thisMonthCount = $baseScope()->whereBetween('created_at', [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()])->count();
-        $lastMonth = $now->copy()->subMonthNoOverflow();
-        $lastMonthCount = $baseScope()->whereBetween('created_at', [$lastMonth->copy()->startOfMonth(), $lastMonth->copy()->endOfMonth()])->count();
-        $monthGrowth = $lastMonthCount > 0
-            ? round((($thisMonthCount - $lastMonthCount) / $lastMonthCount) * 100, 1)
-            : ($thisMonthCount > 0 ? 100 : 0);
-
-        $todayStart = today()->startOfDay();
-        $todayEnd = today()->endOfDay();
-        $yesterdayStart = today()->subDay()->startOfDay();
-        $yesterdayEnd = today()->subDay()->endOfDay();
-
-        $completedToday = $baseScope()->where('status', 'completed')->whereBetween('completed_at', [$todayStart, $todayEnd])->count();
-        $completedYesterday = $baseScope()->where('status', 'completed')->whereBetween('completed_at', [$yesterdayStart, $yesterdayEnd])->count();
-        $completedGrowth = $completedYesterday > 0
-            ? round((($completedToday - $completedYesterday) / $completedYesterday) * 100, 1)
-            : ($completedToday > 0 ? 100 : 0);
-
-        $stats = [
-            'total_active' => $baseScope()->whereIn('status', ['received', 'diagnosing', 'waiting_approval', 'in_progress', 'waiting_parts', 'testing', 'pending'])->count(),
-            'waiting_pickup' => $baseScope()->where('status', 'ready_for_pickup')->count(),
-            'completed_today' => $completedToday,
-            'completed_growth' => $completedGrowth,
-            'total_month' => $thisMonthCount,
-            'month_growth' => $monthGrowth,
-        ];
+        $stats = ServiceOrder::cachedStatistics($storeId, $technicianId);
 
         return view('livewire.order.order-index', [
             'orders' => $orders,

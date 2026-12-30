@@ -12,7 +12,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -55,8 +55,6 @@ class EditOrder extends Component
     public ?string $selected_catalog_id = null;
 
     public string $device_catalog_search = '';
-
-    public bool $show_catalog_dropdown = false;
 
     public array $suggested_colors = [];
 
@@ -224,19 +222,16 @@ class EditOrder extends Component
         $this->passcode = $device->passcode ?? '';
     }
 
-    /** @var list<array<string, mixed>> */
-    #[Locked]
-    public array $catalogSuggestions = [];
-
-    public function updatedDeviceCatalogSearch(): void
+    /** @return list<array{id: string, brand: string, model_name: string}> */
+    #[Renderless]
+    public function searchCatalog(string $search): array
     {
-        $this->show_catalog_dropdown = true;
-        $this->catalogSuggestions = DeviceCatalog::suggestions(app(TenantContext::class)->getStoreId(), $this->device_catalog_search);
+        return DeviceCatalog::suggestions(app(TenantContext::class)->getStoreId(), $search);
     }
 
     public function selectCatalogDevice(string $catalogId): void
     {
-        $catalog = DeviceCatalog::findOrFail($catalogId);
+        $catalog = DeviceCatalog::availableFor(app(TenantContext::class)->getStoreId())->findOrFail($catalogId);
         $this->selected_catalog_id = $catalog->id;
         $this->device_brand = $catalog->brand;
         $this->device_model = $catalog->model_name;
@@ -244,7 +239,6 @@ class EditOrder extends Component
         $this->suggested_colors = $catalog->default_colors ?? [];
         $this->suggested_variants = $catalog->default_variants ?? [];
         $this->device_catalog_search = "{$catalog->brand} {$catalog->model_name}";
-        $this->show_catalog_dropdown = false;
     }
 
     public function pickSuggestedColor(string $color): void
@@ -261,10 +255,8 @@ class EditOrder extends Component
     {
         $this->selected_catalog_id = null;
         $this->device_catalog_search = '';
-        $this->catalogSuggestions = [];
         $this->suggested_colors = [];
         $this->suggested_variants = [];
-        $this->show_catalog_dropdown = false;
     }
 
     public function updatedCameraPhoto(): void

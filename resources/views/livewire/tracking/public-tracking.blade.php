@@ -448,16 +448,14 @@
                             <dl class="space-y-3.5">
                                 @if ($isAssoc)
                                     @foreach ($physicalCond as $itemKey => $itemVal)
-                                        @if (!empty($itemVal))
-                                            <div>
-                                                <dt class="text-xs font-normal text-slate-500">
-                                                    {{ $physicalLabels[$itemKey] ?? ucwords(str_replace('_', ' ', $itemKey)) }}
-                                                </dt>
-                                                <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words leading-relaxed">
-                                                    {{ $itemVal }}
-                                                </dd>
-                                            </div>
-                                        @endif
+                                        <div>
+                                            <dt class="text-xs font-normal text-slate-500">
+                                                {{ $physicalLabels[$itemKey] ?? ucwords(str_replace('_', ' ', $itemKey)) }}
+                                            </dt>
+                                            <dd class="mt-0.5 text-sm break-words leading-relaxed {{ !empty($itemVal) ? 'font-medium text-slate-900' : 'text-slate-400 italic' }}">
+                                                {{ !empty($itemVal) ? $itemVal : 'Tidak Dicek' }}
+                                            </dd>
+                                        </div>
                                     @endforeach
                                 @else
                                     @foreach ($physicalCond as $idx => $itemVal)
@@ -763,6 +761,7 @@
 
         <!-- Modal: Riwayat Pembayaran (Read-Only) -->
         <x-modal
+            wire:key="modal-tracking-payment-history"
             show="showPaymentHistoryModal"
             close="showPaymentHistoryModal = false"
             escapeCondition="activeProofUrl === null"

@@ -36,10 +36,11 @@ class TechnicianProfile extends Model
     /** @var array<string, string> */
     public const AVAILABLE_MENUS = [
         'orders' => 'Orderan Servis',
+        'print_receipt' => 'Cetak Nota & Tanda Terima',
         'services' => 'Katalog Layanan',
         'inventory' => 'Kelola Produk',
         'customers' => 'Pelanggan',
-        'technicians' => 'Teknisi & Komisi',
+        'technicians' => 'Manajemen Teknisi',
         'finances' => 'Keuangan',
         'reports' => 'Laporan',
         'notifications' => 'Notifikasi & Pengingat',

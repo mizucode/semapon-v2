@@ -239,6 +239,7 @@
     <!-- Modal Form (Tambah / Edit Model) -->
     @if($showModal)
         <x-modal
+            wire:key="modal-device-catalog"
             close="$wire.set('showModal', false)"
             :title="$editingId ? 'Edit Model Smartphone' : 'Tambah Model Smartphone Baru'"
             maxWidth="2xl"

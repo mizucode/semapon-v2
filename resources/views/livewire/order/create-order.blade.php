@@ -248,166 +248,9 @@
         <x-card title="Identitas Perangkat Smartphone" subtitle="Pilih dari katalog database atau isi secara manual" rounded="rounded-lg">
             <div
                 class="space-y-5 sm:space-y-6"
-                x-data="{
-                    open: false,
-                    activeIndex: -1,
-                    search: $wire.entangle('device_catalog_search'),
-                    selectedCatalogId: $wire.entangle('selected_catalog_id'),
-                    suggestedColors: $wire.entangle('suggested_colors'),
-                    suggestedVariants: $wire.entangle('suggested_variants'),
-                    deviceColor: $wire.entangle('device_color'),
-                    deviceVariant: $wire.entangle('device_variant'),
-                    get results() {
-                        return this.search.trim().length >= 2 ? $wire.catalogSuggestions : [];
-                    },
-                    select(item) {
-                        this.open = false;
-                        this.activeIndex = -1;
-                        this.search = item.brand + ' ' + item.model_name;
-                        this.selectedCatalogId = item.id;
-                        this.suggestedColors = item.default_colors || [];
-                        this.suggestedVariants = item.default_variants || [];
-
-                        let brandEl = document.getElementById('d_brand');
-                        if (brandEl) {
-                            brandEl.value = item.brand;
-                            brandEl.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        let modelEl = document.getElementById('d_model');
-                        if (modelEl) {
-                            modelEl.value = item.model_name;
-                            modelEl.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        let specsEl = document.getElementById('device_specs');
-                        let specsVal = item.specs_summary || (item.chipset ? 'Chipset: ' + item.chipset : '');
-                        if (specsEl) {
-                            specsEl.value = specsVal;
-                            specsEl.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-
-                        $wire.selectCatalogDevice(item.id);
-                    },
-                    pickColor(c) {
-                        let el = document.getElementById('d_color');
-                        if (el) {
-                            el.value = c;
-                            el.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        $wire.pickSuggestedColor(c);
-                    },
-                    pickVariant(v) {
-                        let el = document.getElementById('d_variant');
-                        if (el) {
-                            el.value = v;
-                            el.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        $wire.pickSuggestedVariant(v);
-                    },
-                    clear() {
-                        this.open = false;
-                        this.activeIndex = -1;
-                        this.search = '';
-                        this.selectedCatalogId = null;
-                        this.suggestedColors = [];
-                        this.suggestedVariants = [];
-                        $wire.clearCatalogSelection();
-                    }
-                }"
+                x-data
             >
-                <!-- Search & Autocomplete dari Katalog Smartphone -->
-                <div
-                    class="relative"
-                    @click.outside="open = false; activeIndex = -1"
-                >
-                    <label class="block text-sm font-semibold text-slate-800 mb-2">
-                        Pencarian Cepat Katalog HP
-                    </label>
-
-                    <div class="relative">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input
-                            x-model="search"
-                            @focus="open = true"
-                            @input="open = true; activeIndex = -1"
-                            @input.debounce.300ms="if (open) $wire.$set('device_catalog_search', search)"
-                            @keydown.arrow-down.prevent="if (results.length) { open = true; activeIndex = (activeIndex + 1) % results.length }"
-                            @keydown.arrow-up.prevent="if (results.length) { open = true; activeIndex = activeIndex <= 0 ? results.length - 1 : activeIndex - 1 }"
-                            @keydown.enter.prevent="if (open && activeIndex >= 0 && results[activeIndex]) { select(results[activeIndex]) }"
-                            @keydown.escape="open = false; activeIndex = -1"
-                            type="text"
-                            placeholder="Ketik model atau merek... contoh: iPhone 13, Redmi Note 12, Galaxy A54"
-                            class="block w-full pl-10 pr-36 py-3 text-sm rounded-lg border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        >
-                        <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                            <span
-                                x-show="selectedCatalogId"
-                                x-cloak
-                                class="inline-flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full text-xs font-semibold"
-                            >
-                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Terhubung
-                            </span>
-                            <button
-                                type="button"
-                                x-show="search && search.length > 0"
-                                x-cloak
-                                @click="clear()"
-                                title="Hapus pencarian"
-                                class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                            >
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Dropdown Hasil Pencarian (Instant Client-Side) -->
-                    <div
-                        x-show="open && search && search.trim().length >= 2"
-                        x-cloak
-                        class="absolute z-30 mt-1.5 w-full bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden"
-                    >
-                        <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                            <template x-for="(item, idx) in results" :key="item.id">
-                                <button
-                                    type="button"
-                                    @click="select(item)"
-                                    @mouseenter="activeIndex = idx"
-                                    class="w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-3 group cursor-pointer"
-                                    :class="activeIndex === idx ? 'bg-primary-50/70' : 'hover:bg-slate-50'"
-                                >
-                                    <div class="min-w-0">
-                                        <div class="text-sm font-semibold text-slate-800 group-hover:text-primary-600 flex items-center gap-2">
-                                            <span class="text-2xs font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded shrink-0" x-text="item.brand"></span>
-                                            <span class="truncate" x-text="item.model_name"></span>
-                                        </div>
-                                    </div>
-                                    <span
-                                        class="text-xs text-primary-600 font-medium transition-opacity flex items-center gap-1 shrink-0"
-                                        :class="activeIndex === idx ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
-                                    >
-                                        Pilih <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                                    </span>
-                                </button>
-                            </template>
-
-                            <div x-show="results.length === 0" class="px-4 py-3 text-xs text-slate-500 text-center">
-                                Tidak ada di katalog referensi. Silakan isi form di bawah secara manual.
-                            </div>
-                        </div>
-
-                        <div x-show="results.length > 0" class="px-4 py-1.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-3xs text-slate-400">
-                            <span x-text="'Menampilkan ' + results.length + ' hasil'"></span>
-                            <span class="hidden sm:inline">Gunakan ↑ ↓ dan Enter untuk memilih</span>
-                        </div>
-                    </div>
-
-                    @if($catalogSuggestions)
-                        <div class="hidden">
-                            @foreach($catalogSuggestions as $item)
-                                <span>{{ $item['brand'] }} {{ $item['model_name'] }}</span>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
+                <x-device-catalog-search />
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5 sm:gap-y-6 pt-5 border-t border-slate-100">
                     <div>
@@ -469,14 +312,14 @@
                             placeholder="Hitam, Biru, dll."
                             class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        <div x-show="suggestedColors && suggestedColors.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <div x-show="$wire.suggested_colors && $wire.suggested_colors.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="text-3xs text-slate-400 font-medium">Saran:</span>
-                            <template x-for="c in suggestedColors" :key="c">
+                            <template x-for="c in $wire.suggested_colors" :key="c">
                                 <button
                                     type="button"
-                                    @click="pickColor(c)"
+                                    @click="$wire.pickSuggestedColor(c)"
                                     class="text-2xs px-2 py-0.5 rounded-md border transition cursor-pointer"
-                                    :class="deviceColor === c ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
+                                    :class="$wire.device_color === c ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
                                     x-text="c"
                                 ></button>
                             </template>
@@ -491,14 +334,14 @@
                             placeholder="Contoh: 12/512, 8/256, dll."
                             class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                         >
-                        <div x-show="suggestedVariants && suggestedVariants.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <div x-show="$wire.suggested_variants && $wire.suggested_variants.length > 0" x-cloak class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="text-3xs text-slate-400 font-medium">Saran:</span>
-                            <template x-for="v in suggestedVariants" :key="v">
+                            <template x-for="v in $wire.suggested_variants" :key="v">
                                 <button
                                     type="button"
-                                    @click="pickVariant(v)"
+                                    @click="$wire.pickSuggestedVariant(v)"
                                     class="text-2xs px-2 py-0.5 rounded-md border transition cursor-pointer"
-                                    :class="deviceVariant === v ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
+                                    :class="$wire.device_variant === v ? 'bg-primary-50 border-primary-300 text-primary-700 font-semibold' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700'"
                                     x-text="v"
                                 ></button>
                             </template>
@@ -560,12 +403,23 @@
                     <x-custom-select
                         wire:model="physical_condition.screen_condition"
                         :options="[
+                            '' => 'Tidak Dicek',
                             'Normal' => 'Normal Mulus',
-                            'Gores Pemakaian' => 'Gores Pemakaian',
+                            'Gores Halus / Pemakaian' => 'Gores Halus / Pemakaian',
+                            'Gores Dalam' => 'Gores Dalam',
                             'Retak Rambut' => 'Retak Rambut',
+                            'Retak Sebagian' => 'Retak Sebagian',
                             'Pecah Parah' => 'Pecah Parah',
+                            'Terangkat / Lem Lepas' => 'Terangkat / Lem Lepas',
+                            'Tempered Glass Terpasang' => 'Tempered Glass Terpasang',
+                            'Touchscreen Tidak Responsif' => 'Touchscreen Tidak Responsif',
+                            'Ghost Touch' => 'Ghost Touch',
                         ]"
+                        placeholder="Tidak Dicek"
                         header="Kondisi Kaca Layar"
+                        :searchable="true"
+                        :allowCustom="true"
+                        searchPlaceholder="Cari atau ketik kondisi layar..."
                     />
                 </div>
 
@@ -574,13 +428,24 @@
                     <x-custom-select
                         wire:model="physical_condition.lcd_condition"
                         :options="[
+                            '' => 'Tidak Dicek',
                             'Normal' => 'Normal Jernih',
                             'Tidak Bisa Dicek (Matot)' => 'Tidak Bisa Dicek (Matot)',
-                            'Bergaris' => 'Bergaris',
-                            'Ada Tompel / Dot' => 'Ada Tompel / Dot',
-                            'Blank Hitam' => 'Blank Total',
+                            'Bergaris (Green/Pink Line)' => 'Bergaris (Green/Pink Line)',
+                            'Ada Tompel / Dead Pixel' => 'Ada Tompel / Dead Pixel',
+                            'Shadow / Burn-in' => 'Shadow / Burn-in',
+                            'Flek / White Spot' => 'Flek / White Spot',
+                            'Berkedip / Flicker' => 'Berkedip / Flicker',
+                            'Redup / Backlight Mati' => 'Redup / Backlight Mati',
+                            'Blank Hitam / Mati Total' => 'Blank Hitam / Mati Total',
+                            'Warna Berubah / Kekuningan' => 'Warna Berubah / Kekuningan',
+                            'Bekas Terkena Cairan' => 'Bekas Terkena Cairan',
                         ]"
+                        placeholder="Tidak Dicek"
                         header="Kondisi Tampilan LCD"
+                        :searchable="true"
+                        :allowCustom="true"
+                        searchPlaceholder="Cari atau ketik kondisi LCD..."
                     />
                 </div>
 
@@ -589,12 +454,23 @@
                     <x-custom-select
                         wire:model="physical_condition.body_condition"
                         :options="[
+                            '' => 'Tidak Dicek',
                             'Mulus' => 'Mulus',
-                            'Lecet Bezel' => 'Lecet Bezel',
-                            'Penyok / Bengkok' => 'Penyok / Bengkok',
-                            'Backdoor Pecah' => 'Backdoor Pecah',
+                            'Lecet Pemakaian' => 'Lecet Pemakaian',
+                            'Lecet Bezel / Frame' => 'Lecet Bezel / Frame',
+                            'Penyok / Dent' => 'Penyok / Dent',
+                            'Bengkok / Melengkung' => 'Bengkok / Melengkung',
+                            'Backdoor Retak / Pecah' => 'Backdoor Retak / Pecah',
+                            'Backdoor Terangkat / Kembung' => 'Backdoor Terangkat / Kembung',
+                            'Backdoor Lepas / Tidak Ada' => 'Backdoor Lepas / Tidak Ada',
+                            'Slot SIM Patah / Hilang' => 'Slot SIM Patah / Hilang',
+                            'Baut Tidak Lengkap / Pernah Dibongkar' => 'Baut Tidak Lengkap / Pernah Dibongkar',
                         ]"
+                        placeholder="Tidak Dicek"
                         header="Kondisi Bodi / Backdoor"
+                        :searchable="true"
+                        :allowCustom="true"
+                        searchPlaceholder="Cari atau ketik kondisi bodi..."
                     />
                 </div>
 
@@ -603,13 +479,23 @@
                     <x-custom-select
                         wire:model="physical_condition.camera_condition"
                         :options="[
+                            '' => 'Tidak Dicek',
                             'Normal' => 'Normal Jernih',
                             'Tidak Bisa Dicek (Matot)' => 'Tidak Bisa Dicek (Matot)',
-                            'Buram / Berdebu' => 'Buram / Berdebu',
-                            'Kaca Kamera Retak' => 'Kaca Kamera Retak',
-                            'Mati / Blank' => 'Mati / Blank',
+                            'Buram / Berdebu / Berembun' => 'Buram / Berdebu / Berembun',
+                            'Kaca Kamera Retak / Pecah' => 'Kaca Kamera Retak / Pecah',
+                            'Kaca Kamera Hilang' => 'Kaca Kamera Hilang',
+                            'Kamera Depan Mati / Blank' => 'Kamera Depan Mati / Blank',
+                            'Kamera Belakang Mati / Blank' => 'Kamera Belakang Mati / Blank',
+                            'Tidak Bisa Fokus / Getar (OIS)' => 'Tidak Bisa Fokus / Getar (OIS)',
+                            'Ada Bintik Hitam di Lensa' => 'Ada Bintik Hitam di Lensa',
+                            'Flash / Lampu Senter Mati' => 'Flash / Lampu Senter Mati',
                         ]"
+                        placeholder="Tidak Dicek"
                         header="Kondisi Kamera"
+                        :searchable="true"
+                        :allowCustom="true"
+                        searchPlaceholder="Cari atau ketik kondisi kamera..."
                     />
                 </div>
 
@@ -618,12 +504,22 @@
                     <x-custom-select
                         wire:model="physical_condition.buttons_condition"
                         :options="[
+                            '' => 'Tidak Dicek',
                             'Normal' => 'Normal Empuk',
                             'Tidak Bisa Ditest (Matot)' => 'Tidak Bisa Ditest (Matot)',
-                            'Keras / Mendem' => 'Keras / Mendem',
-                            'Mati / Copot' => 'Mati / Copot',
+                            'Tombol Power Keras / Mendem' => 'Tombol Power Keras / Mendem',
+                            'Tombol Power Mati / Copot' => 'Tombol Power Mati / Copot',
+                            'Tombol Volume Keras / Mendem' => 'Tombol Volume Keras / Mendem',
+                            'Tombol Volume Mati / Copot' => 'Tombol Volume Mati / Copot',
+                            'Tombol Mute / Action Bermasalah' => 'Tombol Mute / Action Bermasalah',
+                            'Fingerprint / Touch ID Bermasalah' => 'Fingerprint / Touch ID Bermasalah',
+                            'Semua Tombol Bermasalah' => 'Semua Tombol Bermasalah',
                         ]"
+                        placeholder="Tidak Dicek"
                         header="Kondisi Tombol Fisik"
+                        :searchable="true"
+                        :allowCustom="true"
+                        searchPlaceholder="Cari atau ketik kondisi tombol..."
                     />
                 </div>
 
@@ -632,12 +528,22 @@
                     <x-custom-select
                         wire:model="physical_condition.charging_condition"
                         :options="[
+                            '' => 'Tidak Dicek',
                             'Normal' => 'Normal Kencang',
-                            'Tidak Merespons (Matot)' => 'Tidak Merespons (Matot)',
-                            'Longgar' => 'Longgar',
-                            'Patah / Rusak' => 'Patah / Rusak',
+                            'Tidak Bisa Dicek (Matot)' => 'Tidak Bisa Dicek (Matot)',
+                            'Longgar / Harus Digoyang' => 'Longgar / Harus Digoyang',
+                            'Kotor / Berdebu' => 'Kotor / Berdebu',
+                            'Korosi / Terkena Cairan' => 'Korosi / Terkena Cairan',
+                            'Tidak Mengisi / Tidak Merespons' => 'Tidak Mengisi / Tidak Merespons',
+                            'Pengisian Lambat / Tidak Fast Charging' => 'Pengisian Lambat / Tidak Fast Charging',
+                            'Patah / Pin Rusak' => 'Patah / Pin Rusak',
+                            'Panas Saat Dicas' => 'Panas Saat Dicas',
                         ]"
+                        placeholder="Tidak Dicek"
                         header="Kondisi Port Charger"
+                        :searchable="true"
+                        :allowCustom="true"
+                        searchPlaceholder="Cari atau ketik kondisi port..."
                     />
                 </div>
             </div>
@@ -646,6 +552,8 @@
             <div
                 x-data="{
                     isCompressing: false,
+                    previewPhotoUrl: null,
+                    previewPhotoTitle: '',
                     compressImage(file, maxDim = 1600, quality = 0.8) {
                         return new Promise((resolve) => {
                             if (!file.type || !file.type.match(/^image\//i)) {
@@ -765,7 +673,14 @@
                         @endphp
                         <div wire:key="device-photo-{{ $index }}-{{ is_object($photo) && method_exists($photo, 'getFilename') ? $photo->getFilename() : $index }}" class="relative group/thumb rounded-lg overflow-hidden border border-slate-200 bg-slate-100 min-h-[110px] flex items-center justify-center">
                             @if($previewUrl)
-                                <img src="{{ $previewUrl }}" alt="Kondisi HP" class="w-full h-[110px] object-cover">
+                                <button
+                                    type="button"
+                                    @click="previewPhotoUrl = @js($previewUrl); previewPhotoTitle = 'Foto Kondisi #{{ $index + 1 }}'"
+                                    class="w-full h-[110px] block cursor-zoom-in focus:outline-hidden"
+                                    title="Klik untuk memperbesar foto"
+                                >
+                                    <img src="{{ $previewUrl }}" alt="Kondisi HP" class="w-full h-full object-cover transition-transform duration-200 group-hover/thumb:scale-105">
+                                </button>
                             @else
                                 <div class="flex flex-col items-center justify-center p-2 text-slate-400">
                                     <i data-lucide="image" class="w-6 h-6 mb-1 text-slate-400"></i>
@@ -775,6 +690,7 @@
 
                             <button
                                 type="button"
+                                @click.stop
                                 wire:click="removeDevicePhoto({{ $index }})"
                                 class="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-rose-600/95 text-white hover:bg-rose-700 shadow-xs cursor-pointer transition-all sm:opacity-0 sm:group-hover/thumb:opacity-100"
                                 title="Hapus Foto"
@@ -828,6 +744,28 @@
 
                 @error('camera_photo') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                 @error('gallery_photos.*') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
+
+                <!-- Modal Preview Foto Kondisi Unit -->
+                <x-modal
+                    wire:key="modal-photo-preview"
+                    show="previewPhotoUrl !== null"
+                    close="previewPhotoUrl = null"
+                    maxWidth="2xl"
+                >
+                    <x-slot:header>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug truncate" x-text="previewPhotoTitle || 'Preview Foto Kondisi Unit'"></h3>
+                    </x-slot:header>
+
+                    <div class="flex items-center justify-center bg-slate-950/5 rounded-lg overflow-hidden p-2">
+                        <template x-if="previewPhotoUrl">
+                            <img
+                                :src="previewPhotoUrl"
+                                :alt="previewPhotoTitle || 'Preview Foto Kondisi Unit'"
+                                class="max-h-[72vh] w-auto max-w-full object-contain rounded-md"
+                            >
+                        </template>
+                    </div>
+                </x-modal>
             </div>
         </x-card>
 

@@ -251,6 +251,7 @@
     <!-- Modal: Checkout / Payment Details -->
     @if ($showCheckoutModal && $selectedPlanForCheckout)
         <x-modal
+            wire:key="modal-subscription-checkout"
             close="$wire.set('showCheckoutModal', false)"
             :title="'Upgrade ke Paket ' . $selectedPlanForCheckout->name"
             :subtitle="'Siklus: ' . ucfirst($billingCycle)"

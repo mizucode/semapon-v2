@@ -10,7 +10,7 @@
             >
                 <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </a>
-            <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Manajemen Teknisi & Komisi</h1>
+            <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Manajemen Teknisi</h1>
         </div>
         <div class="hidden lg:flex items-center gap-2.5 shrink-0">
             <x-button
@@ -126,17 +126,22 @@
                     <div class="space-y-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-10 h-10 rounded-full bg-primary-50 text-primary-700 font-semibold flex items-center justify-center text-sm shrink-0">
-                                    {{ strtoupper(substr($tech->user->name, 0, 1)) }}
+                                <div class="w-10 h-10 rounded-full bg-primary-50 text-primary-700 font-semibold overflow-hidden flex items-center justify-center text-sm shrink-0">
+                                    @if(!empty($tech->user->avatar_path))
+                                        <img src="{{ asset('storage/' . $tech->user->avatar_path) }}" alt="{{ $tech->user->name }}" class="w-full h-full object-cover">
+                                    @else
+                                        {{ strtoupper(substr($tech->user->name, 0, 1)) }}
+                                    @endif
                                 </div>
                                 <div class="min-w-0">
                                     <x-tooltip :text="$tech->user->name">
                                         <h3 class="font-semibold text-sm text-slate-900 truncate">{{ $tech->user->name }}</h3>
                                     </x-tooltip>
+                                    @if($tech->user->email)
+                                        <p class="text-xs text-slate-500 truncate mt-0.5" title="{{ $tech->user->email }}">{{ $tech->user->email }}</p>
+                                    @endif
                                     @if($tech->user->phone)
-                                        <p class="text-xs text-slate-500 truncate mt-0.5 tabular-nums">{{ $tech->user->phone }}</p>
-                                    @elseif($tech->user->email)
-                                        <p class="text-xs text-slate-500 truncate mt-0.5">{{ $tech->user->email }}</p>
+                                        <p class="text-xs text-slate-400 truncate mt-0.5 tabular-nums">{{ $tech->user->phone }}</p>
                                     @endif
                                 </div>
                             </div>
@@ -190,6 +195,7 @@
 
     <!-- Create Technician Modal -->
     <x-modal
+        wire:key="modal-tech-create"
         show="$wire.showCreateModal"
         close="$wire.showCreateModal = false"
         title="Tambah Akun Teknisi Baru"
@@ -349,6 +355,7 @@
 
     <!-- Edit Technician Modal -->
     <x-modal
+        wire:key="modal-tech-edit"
         show="$wire.showEditModal"
         close="$wire.showEditModal = false"
         title="Ubah Data Teknisi"
@@ -356,7 +363,7 @@
         submit="updateTechnician"
     >
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
+                        <div class="sm:col-span-2">
                             <label for="et_name" class="block text-sm font-semibold text-slate-800 mb-2">
                                 Nama Teknisi <span class="text-rose-500">*</span>
                             </label>
@@ -368,6 +375,19 @@
                                 class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                             >
                             @error('name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="et_email" class="block text-sm font-semibold text-slate-800 mb-2">
+                                Email Login <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                wire:model="email"
+                                type="email"
+                                id="et_email"
+                                required
+                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+                            >
+                            @error('email') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label for="et_phone" class="block text-sm font-semibold text-slate-800 mb-2">
@@ -509,6 +529,7 @@
 
     <!-- Reset Password Modal -->
     <x-modal
+        wire:key="modal-tech-reset-password"
         show="$wire.showResetPasswordModal"
         close="$wire.showResetPasswordModal = false"
         title="Reset Kata Sandi Teknisi"

@@ -60,7 +60,7 @@ class DeviceCatalog extends Model
         });
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<array{id: string, brand: string, model_name: string}> */
     public static function suggestions(?string $storeId, string $search): array
     {
         $search = trim($search);
@@ -78,7 +78,7 @@ class DeviceCatalog extends Model
         }
 
         return $query->orderByDesc('is_verified')->orderBy('brand')->orderBy('model_name')->orderBy('id')
-            ->limit(12)->get(['id', 'brand', 'model_name', 'series', 'specs_summary', 'chipset', 'is_verified', 'default_colors', 'default_variants'])
+            ->limit(12)->get(['id', 'brand', 'model_name'])
             ->toArray();
     }
 

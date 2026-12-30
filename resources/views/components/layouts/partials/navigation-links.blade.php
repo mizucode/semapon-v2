@@ -89,7 +89,7 @@ $sectionLabelClass = 'pt-4 pb-1 px-3 text-[11px] font-semibold uppercase trackin
             @if(in_array('technicians', $allowedMenus, true))
                 <a href="{{ Route::has('technicians.index') ? route('technicians.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/technicians*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
                     <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/technicians*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="user-cog" class="w-[18px] h-[18px]"></i></span>
-                    <span class="truncate">Teknisi & Komisi</span>
+                    <span class="truncate">Manajemen Teknisi</span>
                 </a>
             @endif
         @endif
@@ -206,7 +206,7 @@ $sectionLabelClass = 'pt-4 pb-1 px-3 text-[11px] font-semibold uppercase trackin
         @if($role === 'owner')
             <a href="{{ Route::has('technicians.index') ? route('technicians.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/technicians*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
                 <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/technicians*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="user-cog" class="w-[18px] h-[18px]"></i></span>
-                <span class="truncate">Teknisi & Komisi</span>
+                <span class="truncate">Manajemen Teknisi</span>
             </a>
         @endif
 

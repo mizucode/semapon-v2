@@ -52,7 +52,7 @@
             <!-- Custom Dropdowns -->
             <div class="flex items-center gap-2.5 w-full lg:w-auto">
                 <!-- 1. Custom Status Dropdown -->
-                <div class="relative flex-1 lg:flex-initial" x-data="{ open: false }">
+                <div class="relative min-w-0 flex-1 lg:flex-initial" x-data="{ open: false }">
                     @php
                         $statusLabels = [
                             '' => 'Semua Status',
@@ -73,7 +73,7 @@
                     @endphp
 
                     <button type="button" @click="open = !open" @click.outside="open = false"
-                        class="w-full lg:w-56 flex items-center justify-between px-4 py-3 rounded-xl border {{ $statusFilter !== '' ? 'border-primary-500 bg-primary-50/50 text-primary-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300' }} text-sm shadow-2xs transition-all cursor-pointer">
+                        class="w-full lg:w-56 flex items-center justify-between px-2.5 sm:px-4 py-3 rounded-xl border {{ $statusFilter !== '' ? 'border-primary-500 bg-primary-50/50 text-primary-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300' }} text-sm shadow-2xs transition-all cursor-pointer">
                         <div class="flex items-center space-x-2 truncate">
                             @if($statusFilter)
                                                     <span
@@ -108,7 +108,7 @@
                         x-transition:leave="transition ease-in duration-75"
                         x-transition:leave-start="transform opacity-100 scale-100"
                         x-transition:leave-end="transform opacity-0 scale-95"
-                        class="absolute left-0 lg:right-0 lg:left-auto mt-1.5 w-64 sm:w-60 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40"
+                        class="absolute left-0 lg:right-0 lg:left-auto mt-1.5 w-64 sm:w-60 max-w-[calc(100vw-4.25rem)] bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40"
                     >
                         <div class="px-3.5 py-2 sm:py-1.5 text-[11px] sm:text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                             Pilih Status
@@ -161,7 +161,7 @@
                         ])->values()->all();
                     @endphp
 
-                    <div class="relative flex-1 lg:flex-initial" x-data="{
+                    <div class="relative min-w-0 flex-1 lg:flex-initial" x-data="{
                                                 open: false,
                                                 techSearch: '',
                                                 items: @js($techSearchItems),
@@ -178,7 +178,7 @@
                                                 }
                                             }" @click.outside="open = false" @keydown.escape.window="open = false">
                         <button type="button" @click="toggle()"
-                            class="w-full lg:w-56 flex items-center justify-between px-4 py-3 rounded-xl border {{ $technicianFilter !== '' ? 'border-primary-500 bg-primary-50/50 text-primary-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300' }} text-sm shadow-2xs transition-all cursor-pointer">
+                            class="w-full lg:w-56 flex items-center justify-between px-2.5 sm:px-4 py-3 rounded-xl border {{ $technicianFilter !== '' ? 'border-primary-500 bg-primary-50/50 text-primary-700 font-semibold' : 'border-slate-200 bg-white text-slate-700 font-medium hover:border-slate-300' }} text-sm shadow-2xs transition-all cursor-pointer">
                             <div class="flex items-center space-x-2 truncate">
                                 <i data-lucide="user"
                                     class="w-4 h-4 {{ $technicianFilter !== '' ? 'text-primary-600' : 'text-slate-400' }} shrink-0"></i>
@@ -195,7 +195,7 @@
                             x-transition:leave="transition ease-in duration-75"
                             x-transition:leave-start="transform opacity-100 scale-100"
                             x-transition:leave-end="transform opacity-0 scale-95"
-                            class="absolute right-0 mt-1.5 w-72 sm:w-64 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40 overflow-hidden"
+                            class="absolute right-0 mt-1.5 w-72 sm:w-64 max-w-[calc(100vw-4.25rem)] bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 z-40 overflow-hidden"
                         >
                             <div class="px-3.5 py-2 sm:py-1.5 text-[11px] sm:text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                                 Pilih Teknisi
@@ -269,8 +269,11 @@
         <x-empty-state icon="clipboard-list" title="Tidak ada order ditemukan" :description="$isTechnician ? 'Belum ada order servis yang ditugaskan kepada Anda atau sesuai dengan filter pencarian.' : 'Tidak ada order servis HP yang sesuai dengan filter atau kata kunci Anda.'" :actionLabel="$isTechnician ? null : 'Tambah Servis'"
             :actionUrl="$isTechnician ? null : route('orders.create')" />
     @else
+        <svg class="absolute w-0 h-0" aria-hidden="true">
+            <defs><x-whatsapp-icon id="orders-whatsapp" class="w-full h-full" /></defs>
+        </svg>
         <!-- Desktop Table -->
-        <div class="hidden sm:block bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <x-tooltip delegated class="hidden sm:block bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-100 text-left text-xs">
                     <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
@@ -284,7 +287,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
                         @foreach($orders as $order)
-                            <tr class="hover:bg-slate-50/70 transition-colors">
+                            <tr wire:key="order-row-{{ $order->id }}" class="hover:bg-slate-50/70 transition-colors">
                                 <td class="py-3 px-5 whitespace-nowrap">
                                     <a href="{{ route('orders.show', $order->id) }}"
                                         class="font-bold text-slate-900 hover:text-primary-600 block">
@@ -296,23 +299,12 @@
                                 <td class="py-3 px-5 max-w-[220px] lg:max-w-[260px] xl:max-w-xs">
                                     <div class="flex items-center gap-1.5 min-w-0">
                                         @if (mb_strlen($order->customer->name) > 16)
-                                            <x-tooltip :text="$order->customer->name" class="min-w-0">
+                                            <div data-tooltip="{{ $order->customer->name }}" class="min-w-0">
                                                 <span
                                                     class="font-semibold text-slate-800 truncate block">{{ \Illuminate\Support\Str::limit($order->customer->name, 16) }}</span>
-                                            </x-tooltip>
+                                            </div>
                                         @else
                                             <span class="font-semibold text-slate-800 truncate">{{ $order->customer->name }}</span>
-                                        @endif
-                                        @if($order->customer->phone)
-                                            <x-tooltip text="Klik no untuk chat ke WA" class="shrink-0">
-                                                <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    class="inline-flex items-center gap-1 text-xs font-normal text-slate-500 hover:text-emerald-600 shrink-0 transition-colors"
-                                                    aria-label="Chat WhatsApp {{ $order->customer->name }}">
-                                                    <x-whatsapp-icon class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                                    <span>{{ $order->customer->phone }}</span>
-                                                </a>
-                                            </x-tooltip>
                                         @endif
                                     </div>
                                     <div class="text-xs text-slate-600 mt-0.5 truncate">
@@ -321,11 +313,11 @@
                                     </div>
                                 </td>
                                 <td class="py-3 px-5 max-w-[180px] lg:max-w-[220px] xl:max-w-xs">
-                                    <x-tooltip :text="$order->complaints ?: ''">
+                                    <div @if($order->complaints) data-tooltip="{{ $order->complaints }}" @endif>
                                         <p class="text-xs text-slate-700 truncate">
                                             {{ $order->complaints ?: '-' }}
                                         </p>
-                                    </x-tooltip>
+                                    </div>
                                     <div class="mt-0.5 text-xs text-slate-500">
                                         @if($order->technician)
                                             <span class="truncate block">{{ $order->technician->name }}</span>
@@ -335,10 +327,20 @@
                                     </div>
                                 </td>
                                 <td class="py-3 px-5 whitespace-nowrap">
-                                    <x-status-badge :status="$order->status" />
+                                    <x-status-dot :status="$order->status" />
                                 </td>
                                 <td class="py-3 px-5 text-right whitespace-nowrap">
-                                    <div class="flex items-center justify-end">
+                                    <div class="flex items-center justify-end gap-2">
+                                        @if($order->customer->phone)
+                                            <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="inline-flex shrink-0 items-center justify-center h-8 px-3 gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all active:translate-y-px cursor-pointer"
+                                                title="Chat WhatsApp {{ $order->customer->name }}"
+                                                aria-label="Chat WhatsApp {{ $order->customer->name }}">
+                                                <svg class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><use href="#orders-whatsapp"/></svg>
+                                                <span>Hubungi</span>
+                                            </a>
+                                        @endif
                                         <a href="{{ route('orders.show', $order->id) }}"
                                             class="inline-flex shrink-0 items-center justify-center h-8 px-3 gap-1 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-all active:translate-y-px shadow-xs cursor-pointer"
                                             title="Buka Lembar Kerja & Update Status">
@@ -352,7 +354,7 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </x-tooltip>
 
         <!-- Mobile Cards List -->
         <div class="sm:hidden space-y-3">
@@ -392,11 +394,10 @@
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     variant="success"
-                                    icon="whatsapp"
                                     aria-label="Chat WhatsApp {{ $order->customer->name }}"
                                     class="w-full px-3! whitespace-nowrap"
                                 >
-                                    WhatsApp
+                                    <svg class="inline w-4 h-4 mr-1" aria-hidden="true"><use href="#orders-whatsapp"/></svg> WhatsApp
                                 </x-button>
                             @endif
                             <x-button href="{{ route('orders.show', $order->id) }}" wire:navigate variant="primary"

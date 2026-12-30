@@ -3,8 +3,12 @@
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div class="p-4 space-y-3">
             <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-full bg-primary-600 text-white flex items-center justify-center font-bold text-base shrink-0">
-                    {{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}
+                <div class="w-11 h-11 rounded-full bg-primary-600 text-white overflow-hidden flex items-center justify-center font-bold text-base shrink-0">
+                    @if(!empty($user?->avatar_path))
+                        <img src="{{ asset('storage/' . $user->avatar_path) }}" alt="{{ $user->name ?? 'Avatar' }}" class="w-full h-full object-cover">
+                    @else
+                        {{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}
+                    @endif
                 </div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2">
@@ -18,27 +22,65 @@
             </div>
 
             @if($store)
-                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/60">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <i data-lucide="store" class="w-4 h-4 text-slate-500 shrink-0"></i>
-                        <span class="text-xs font-semibold text-slate-700 truncate">{{ $store->name }}</span>
-                    </div>
-                    @if($role !== 'technician')
+                @if($role === 'owner')
+                    <a href="{{ route('subscriptions.index') }}" wire:navigate class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/60 hover:bg-slate-100 active:bg-slate-200/70 transition-colors">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="store" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                            <span class="text-xs font-semibold text-slate-700 truncate">{{ $store->name }}</span>
+                        </div>
                         <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
                             Paket {{ ucfirst($store->plan ?? 'Starter') }}
                         </span>
-                    @endif
-                </div>
+                    </a>
+                @else
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/60">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="store" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                            <span class="text-xs font-semibold text-slate-700 truncate">{{ $store->name }}</span>
+                        </div>
+                        @if($role !== 'technician')
+                            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
+                                Paket {{ ucfirst($store->plan ?? 'Starter') }}
+                            </span>
+                        @endif
+                    </div>
+                @endif
             @endif
         </div>
 
-        <a href="{{ route('profile') }}" wire:navigate class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition-colors">
-            <span class="flex items-center gap-2">
-                <i data-lucide="user-circle" class="w-4 h-4 text-slate-400"></i>
-                <span>Kelola Profil & Kata Sandi</span>
-            </span>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-        </a>
+        <div class="divide-y divide-slate-100 border-t border-slate-100">
+            <a href="{{ route('profile') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="user-circle" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-sm font-semibold text-slate-800 truncate">Kelola Profil & Kata Sandi</span>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </a>
+
+            @if($role === 'owner')
+                <a href="{{ route('settings.store') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="settings" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-800 truncate">Pengaturan Toko</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </a>
+
+                <a href="{{ route('subscriptions.index') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkle" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-800 truncate">Paket Langganan</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </a>
+            @endif
+        </div>
     </div>
 
     <!-- Section 1: Operasional Servis -->
@@ -96,7 +138,7 @@
                         <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
                             <i data-lucide="user-cog" class="w-4 h-4"></i>
                         </div>
-                        <span class="text-sm font-semibold text-slate-800 truncate">Teknisi & Komisi</span>
+                        <span class="text-sm font-semibold text-slate-800 truncate">Manajemen Teknisi</span>
                     </div>
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                 </a>
@@ -225,7 +267,7 @@
         <!-- Section 4: Pengaturan & Sistem -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100">
-                <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Pengaturan & Bantuan</span>
+                <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Bantuan</span>
             </div>
             <div class="divide-y divide-slate-100">
                 <!-- Pengingat & Notifikasi -->
@@ -240,24 +282,13 @@
                 </a>
 
                 @if($role === 'owner')
-                    <!-- Pengaturan Toko -->
-                    <a href="{{ route('settings.store') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
+                    <!-- Log Aktivitas -->
+                    <a href="{{ route('activity-logs.index') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                                <i data-lucide="settings" class="w-4 h-4"></i>
+                            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="history" class="w-4 h-4"></i>
                             </div>
-                            <span class="text-sm font-semibold text-slate-800 truncate">Pengaturan Toko</span>
-                        </div>
-                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
-                    </a>
-
-                    <!-- Paket Langganan -->
-                    <a href="{{ route('subscriptions.index') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 flex items-center justify-center shrink-0">
-                                <i data-lucide="sparkle" class="w-4 h-4"></i>
-                            </div>
-                            <span class="text-sm font-semibold text-slate-800 truncate">Paket Langganan</span>
+                            <span class="text-sm font-semibold text-slate-800 truncate">Log Aktivitas</span>
                         </div>
                         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                     </a>

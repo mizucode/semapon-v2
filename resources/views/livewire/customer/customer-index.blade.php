@@ -217,6 +217,7 @@
 
     <!-- Create Customer Modal -->
     <x-modal
+        wire:key="modal-customer-create"
         show="$wire.showCreateModal"
         close="$wire.showCreateModal = false"
         title="Tambah Pelanggan Baru"
@@ -307,6 +308,7 @@
 
     <!-- Edit Customer Modal -->
     <x-modal
+        wire:key="modal-customer-edit"
         show="$wire.showEditModal"
         close="$wire.showEditModal = false"
         title="Ubah Data Pelanggan"
