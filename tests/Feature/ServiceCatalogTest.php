@@ -34,7 +34,7 @@ test('service catalog screen can be rendered by store user', function () {
         ->get('/services');
 
     $response->assertStatus(200);
-    $response->assertSee('Katalog Jasa Servis');
+    $response->assertSee('Katalog Layanan');
 });
 
 test('user can create category and service in catalog', function () {

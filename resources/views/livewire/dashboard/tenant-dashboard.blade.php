@@ -21,17 +21,13 @@
                     <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">Ringkasan operasional dan servis <span class="font-semibold text-primary-600">{{ $store?->name }}</span> hari ini.</p>
                 @endif
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-                @if($isTechnician)
+            @if($isTechnician)
+                <div class="flex items-center gap-2.5 shrink-0">
                     <x-button href="{{ route('orders.index') }}" wire:navigate icon="clipboard-list" class="w-full sm:w-auto">
                         Lihat Tugas Servis
                     </x-button>
-                @else
-                    <x-button href="{{ route('orders.create') }}" wire:navigate icon="plus-circle" class="w-full sm:w-auto">
-                        Order Servis Baru
-                    </x-button>
-                @endif
-            </div>
+                </div>
+            @endif
         </div>
     </x-card>
 
@@ -70,13 +66,13 @@
 
     <!-- KPI Metric Cards -->
     @if($isTechnician)
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 tabular-nums">
             <x-stat-card
                 label="Tugas Aktif"
                 :value="number_format($activeOrdersCount)"
                 icon="wrench"
-                description="unit sedang Anda tangani"
                 rounded="rounded-lg"
+                class="p-3.5! sm:p-6!"
             />
 
             @if(!$hasCommission)
@@ -84,8 +80,8 @@
                     label="Perlu Tindakan"
                     :value="number_format($waitingActionCount)"
                     icon="clipboard-check"
-                    description="diagnosa / konfirmasi / part"
                     rounded="rounded-lg"
+                    class="p-3.5! sm:p-6!"
                 />
             @endif
 
@@ -93,62 +89,62 @@
                 label="Siap Diambil"
                 :value="number_format($readyOrdersCount)"
                 icon="package-check"
-                description="selesai diuji & siap serah"
                 rounded="rounded-lg"
+                class="p-3.5! sm:p-6!"
             />
 
             <x-stat-card
                 label="Selesai Hari Ini"
                 :value="number_format($completedTodayCount)"
                 icon="check-circle-2"
-                :description="number_format($completedMonthCount) . ' unit tuntas bulan ini'"
                 rounded="rounded-lg"
+                class="p-3.5! sm:p-6!"
             />
 
             @if($hasCommission)
                 <x-stat-card
                     label="Pendapatan Komisi"
                     :value="'Rp ' . number_format($commissionToday, 0, ',', '.')"
-                    valueClass="text-emerald-600 text-lg! sm:text-3xl!"
+                    valueClass="text-emerald-600 text-base! sm:text-2xl! xl:text-3xl! whitespace-nowrap"
                     icon="coins"
-                    :description="'Rp ' . number_format($commissionMonth, 0, ',', '.') . ' bulan ini (order selesai)'"
                     rounded="rounded-lg"
+                    class="p-3.5! sm:p-6!"
                 />
             @endif
         </div>
     @else
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 tabular-nums">
             <x-stat-card
                 label="Sedang Dikerjakan"
                 :value="number_format($activeOrdersCount)"
                 icon="wrench"
-                description="unit dalam antrean/servis"
                 rounded="rounded-lg"
+                class="p-3.5! sm:p-6!"
             />
 
             <x-stat-card
                 label="Siap Diambil"
                 :value="number_format($readyOrdersCount)"
                 icon="package-check"
-                description="menunggu konfirmasi pelanggan"
                 rounded="rounded-lg"
+                class="p-3.5! sm:p-6!"
             />
 
             <x-stat-card
                 label="Selesai Hari Ini"
                 :value="number_format($completedTodayCount)"
                 icon="check-circle-2"
-                description="unit tuntas diserahkan"
                 rounded="rounded-lg"
+                class="p-3.5! sm:p-6!"
             />
 
             <x-stat-card
                 label="Pendapatan Hari Ini"
                 :value="'Rp ' . number_format($revenueToday, 0, ',', '.')"
-                valueClass="text-emerald-600 text-lg! sm:text-3xl!"
+                valueClass="text-emerald-600 text-base! sm:text-2xl! xl:text-3xl! whitespace-nowrap"
                 icon="wallet"
-                :description="'dari ' . number_format($completedTodayCount) . ' servis selesai hari ini'"
                 rounded="rounded-lg"
+                class="p-3.5! sm:p-6!"
             />
         </div>
     @endif
@@ -156,148 +152,188 @@
     <!-- Content Grid: Recent Orders & Inventory Alert -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <!-- Recent / Assigned Orders -->
-        <x-card
-            :title="$isTechnician ? 'Tugas Servis Saya' : 'Order Servis Terbaru'"
-            :subtitle="$isTechnician ? 'Unit servis yang ditugaskan kepada Anda beserta progres pengerjaannya.' : 'Unit servis yang baru masuk atau diperbarui.'"
-            rounded="rounded-lg"
-            class="{{ $isTechnician ? 'lg:col-span-3' : 'lg:col-span-2' }}"
-        >
-            <x-slot:action>
-                <x-button
-                    href="{{ route('orders.index') }}"
-                    variant="ghost"
-                    size="sm"
-                    iconRight="chevron-right"
-                    class="text-primary-600 hover:text-primary-700"
-                >
-                    {{ $isTechnician ? 'Semua Tugas' : 'Semua Order' }}
-                </x-button>
-            </x-slot:action>
-
-            @if($recentOrders->isEmpty())
-                <x-empty-state
-                    icon="clipboard-list"
-                    :title="$isTechnician ? 'Belum ada tugas servis' : 'Belum ada order servis'"
-                    :description="$isTechnician ? 'Belum ada tugas servis yang ditugaskan kepada Anda.' : 'Belum ada order servis yang tercatat.'"
+        <div class="{{ $isTechnician ? 'lg:col-span-3' : 'lg:col-span-2' }}">
+            <!-- Desktop Table Card -->
+            <div class="hidden sm:block">
+                <x-card
+                    :title="$isTechnician ? 'Tugas Servis Saya' : 'Order Servis Terbaru'"
                     rounded="rounded-lg"
-                    class="my-0"
-                />
-            @else
-                <!-- Desktop Table -->
-                <div class="hidden sm:block -mx-5 -my-5 overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-100 text-left text-xs tabular-nums">
-                        <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
-                            <tr>
-                                <th class="py-3 px-5">No. Order</th>
-                                <th class="py-3 px-5">Pelanggan</th>
-                                <th class="py-3 px-5">Perangkat</th>
-                                @if($isTechnician)
-                                    <th class="py-3 px-5">Keluhan</th>
-                                @endif
-                                <th class="py-3 px-5">Status</th>
-                                <th class="py-3 px-5 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 text-slate-700">
-                            @foreach($recentOrders as $order)
-                                <tr wire:key="dash-order-{{ $order->id }}" class="hover:bg-slate-50/70 transition-colors">
-                                    <td class="py-3.5 px-5 font-semibold text-slate-900 whitespace-nowrap">
-                                        <a href="{{ route('orders.show', $order->id) }}" wire:navigate class="hover:text-primary-600 transition-colors">
-                                            #{{ $order->order_number }}
-                                        </a>
-                                    </td>
-                                    <td class="py-3.5 px-5 max-w-[160px] xl:max-w-[200px]">
-                                        <div class="truncate font-medium text-slate-800" title="{{ $order->customer?->name }}">
-                                            {{ $order->customer?->name ? \Illuminate\Support\Str::limit($order->customer->name, 20) : '-' }}
-                                        </div>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-slate-600 max-w-[160px] xl:max-w-[220px]">
-                                        <div class="truncate">
-                                            {{ $order->device?->brand }} {{ $order->device?->model }}
-                                        </div>
-                                    </td>
-                                    @if($isTechnician)
-                                        <td class="py-3.5 px-5 text-slate-600 max-w-[200px] xl:max-w-[280px]">
-                                            <div class="truncate" title="{{ $order->complaints }}">
-                                                {{ $order->complaints ?: '-' }}
-                                            </div>
-                                        </td>
-                                    @endif
-                                    <td class="py-3.5 px-5 whitespace-nowrap">
-                                        <x-badge :status="$order->status" size="sm" />
-                                    </td>
-                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                                        <a
-                                            href="{{ route('orders.show', $order->id) }}"
-                                            wire:navigate
-                                            class="inline-flex items-center p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
-                                            title="Lihat Detail Order"
-                                            aria-label="Lihat Detail Order"
-                                        >
-                                            <i data-lucide="eye" class="w-4 h-4"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                >
+                    <x-slot:action>
+                        <x-button
+                            href="{{ route('orders.index') }}"
+                            wire:navigate
+                            variant="ghost"
+                            size="sm"
+                            iconRight="chevron-right"
+                            class="text-primary-600 hover:text-primary-700 px-2!"
+                        >
+                            Semua
+                        </x-button>
+                    </x-slot:action>
+
+                    @if($recentOrders->isEmpty())
+                        <x-empty-state
+                            icon="clipboard-list"
+                            :title="$isTechnician ? 'Belum ada tugas servis' : 'Belum ada order servis'"
+                            :description="$isTechnician ? 'Belum ada tugas servis yang ditugaskan kepada Anda.' : 'Belum ada order servis yang tercatat.'"
+                            rounded="rounded-lg"
+                            class="my-0"
+                        />
+                    @else
+                        <div class="-mx-5 -my-5 overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-100 text-left text-xs tabular-nums">
+                                <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
+                                    <tr>
+                                        <th class="py-3 px-5">No. Order</th>
+                                        <th class="py-3 px-5">Pelanggan</th>
+                                        <th class="py-3 px-5">Perangkat</th>
+                                        @if($isTechnician)
+                                            <th class="py-3 px-5">Keluhan</th>
+                                        @endif
+                                        <th class="py-3 px-5">Status</th>
+                                        <th class="py-3 px-5 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-slate-700">
+                                    @foreach($recentOrders as $order)
+                                        <tr wire:key="dash-order-{{ $order->id }}" class="hover:bg-slate-50/70 transition-colors">
+                                            <td class="py-3.5 px-5 font-semibold text-slate-900 whitespace-nowrap">
+                                                <a href="{{ route('orders.show', $order->id) }}" wire:navigate class="hover:text-primary-600 transition-colors">
+                                                    #{{ $order->order_number }}
+                                                </a>
+                                            </td>
+                                            <td class="py-3.5 px-5 max-w-[160px] xl:max-w-[200px]">
+                                                <div class="truncate font-medium text-slate-800" title="{{ $order->customer?->name }}">
+                                                    {{ $order->customer?->name ? \Illuminate\Support\Str::limit($order->customer->name, 20) : '-' }}
+                                                </div>
+                                            </td>
+                                            <td class="py-3.5 px-5 text-slate-600 max-w-[160px] xl:max-w-[220px]">
+                                                <div class="truncate">
+                                                    {{ $order->device?->brand }} {{ $order->device?->model }}
+                                                </div>
+                                            </td>
+                                            @if($isTechnician)
+                                                <td class="py-3.5 px-5 text-slate-600 max-w-[200px] xl:max-w-[280px]">
+                                                    <div class="truncate" title="{{ $order->complaints }}">
+                                                        {{ $order->complaints ?: '-' }}
+                                                    </div>
+                                                </td>
+                                            @endif
+                                            <td class="py-3.5 px-5 whitespace-nowrap">
+                                                <x-badge :status="$order->status" size="sm" />
+                                            </td>
+                                            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                                <a
+                                                    href="{{ route('orders.show', $order->id) }}"
+                                                    wire:navigate
+                                                    class="inline-flex items-center p-1.5 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                                                    title="Lihat Detail Order"
+                                                    aria-label="Lihat Detail Order"
+                                                >
+                                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </x-card>
+            </div>
+
+            <!-- Mobile Standalone Cards -->
+            <div class="sm:hidden space-y-3">
+                <div class="flex items-center justify-between gap-2 px-0.5">
+                    <h2 class="text-sm font-bold text-slate-900">{{ $isTechnician ? 'Tugas Servis Saya' : 'Order Servis Terbaru' }}</h2>
+                    <x-button
+                        href="{{ route('orders.index') }}"
+                        wire:navigate
+                        variant="ghost"
+                        size="sm"
+                        iconRight="chevron-right"
+                        class="text-primary-600 hover:text-primary-700 px-2!"
+                    >
+                        Semua
+                    </x-button>
                 </div>
 
-                <!-- Mobile List -->
-                <div class="sm:hidden -mx-5 -my-5 divide-y divide-slate-100">
+                @if($recentOrders->isEmpty())
+                    <x-empty-state
+                        icon="clipboard-list"
+                        :title="$isTechnician ? 'Belum ada tugas servis' : 'Belum ada order servis'"
+                        :description="$isTechnician ? 'Belum ada tugas servis yang ditugaskan kepada Anda.' : 'Belum ada order servis yang tercatat.'"
+                        rounded="rounded-lg"
+                    />
+                @else
                     @foreach($recentOrders as $order)
-                        <a
-                            wire:key="dash-order-mobile-{{ $order->id }}"
-                            href="{{ route('orders.show', $order->id) }}"
-                            wire:navigate
-                            class="block p-4 hover:bg-slate-50 active:bg-slate-100 transition-colors"
-                        >
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-slate-900 truncate">#{{ $order->order_number }}</span>
-                                <x-badge :status="$order->status" size="sm" class="shrink-0" />
+                        <x-card wire:key="dash-order-mobile-{{ $order->id }}" rounded="rounded-lg">
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                                    <span class="text-xs font-bold text-slate-900 truncate tabular-nums">#{{ $order->order_number }}</span>
+                                    <x-badge :status="$order->status" size="sm" class="shrink-0" />
+                                </div>
+
+                                <div class="space-y-1 min-w-0">
+                                    <p class="text-sm font-bold text-slate-900 truncate">{{ $order->customer?->name ?? '-' }}</p>
+                                    <p class="text-xs text-slate-600 flex items-center gap-1.5 min-w-0">
+                                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                        <span class="truncate">{{ trim(($order->device?->brand ?? '') . ' ' . ($order->device?->model ?? '')) ?: '-' }}</span>
+                                    </p>
+                                    @if($isTechnician && $order->complaints)
+                                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed pt-0.5">{{ $order->complaints }}</p>
+                                    @endif
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-100">
+                                    <x-button
+                                        href="{{ route('orders.show', $order->id) }}"
+                                        wire:navigate
+                                        variant="primary"
+                                        icon="eye"
+                                        class="w-full"
+                                    >
+                                        Detail Order
+                                    </x-button>
+                                </div>
                             </div>
-                            <div class="mt-1.5 flex items-center justify-between gap-2 text-xs">
-                                <span class="font-medium text-slate-800 truncate">{{ $order->customer?->name ?? '-' }}</span>
-                                <span class="text-slate-500 truncate shrink-0 max-w-[48%]">{{ trim(($order->device?->brand ?? '') . ' ' . ($order->device?->model ?? '')) ?: '-' }}</span>
-                            </div>
-                            @if($isTechnician && $order->complaints)
-                                <p class="mt-1 text-xs text-slate-500 line-clamp-1">{{ $order->complaints }}</p>
-                            @endif
-                        </a>
+                        </x-card>
                     @endforeach
-                </div>
-            @endif
-        </x-card>
+                @endif
+            </div>
+        </div>
 
         @if(!$isTechnician)
             <!-- Inventory Alerts & Quick Navigation -->
             <x-card
                 title="Peringatan Stok"
-                subtitle="Barang perlu segera di-restock."
                 rounded="rounded-lg"
             >
                 <x-slot:action>
                     <x-button
                         href="{{ route('inventory.index') }}"
+                        wire:navigate
                         variant="ghost"
                         size="sm"
-                        class="text-primary-600 hover:text-primary-700"
+                        iconRight="chevron-right"
+                        class="text-primary-600 hover:text-primary-700 px-2!"
                     >
                         Lihat Stok
                     </x-button>
                 </x-slot:action>
 
                 <div class="space-y-4">
-                    <div class="space-y-2.5 tabular-nums">
+                    <div class="space-y-2 tabular-nums">
                         @forelse($lowStockProducts as $prod)
-                            <div wire:key="dash-stock-{{ $prod->id }}" class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100">
-                                <div class="min-w-0 pr-2">
+                            <div wire:key="dash-stock-{{ $prod->id }}" class="flex items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-100">
+                                <div class="min-w-0">
                                     <p class="text-xs font-semibold text-slate-900 truncate">{{ $prod->name }}</p>
-                                    <p class="text-2xs text-slate-400">SKU: {{ $prod->sku ?? '-' }}</p>
+                                    <p class="text-[11px] text-slate-400 truncate">SKU: {{ $prod->sku ?? '-' }}</p>
                                 </div>
-                                <div class="text-right shrink-0">
+                                <div class="text-right shrink-0 whitespace-nowrap">
                                     <span class="text-xs font-bold text-rose-600">{{ $prod->stock }}</span>
-                                    <span class="text-2xs text-slate-400">/ min {{ $prod->min_stock }}</span>
+                                    <span class="text-[11px] text-slate-400">/ min {{ $prod->min_stock }}</span>
                                 </div>
                             </div>
                         @empty
@@ -315,14 +351,14 @@
                     @php
                         $isOwner = app(\App\Services\TenantContext::class)->isOwner();
                     @endphp
-                    <div class="pt-4 border-t border-slate-100 space-y-2">
+                    <div class="pt-3.5 border-t border-slate-100 space-y-2">
                         <p class="text-xs font-semibold text-slate-700">Akses Cepat</p>
-                        <div class="grid {{ $isOwner ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
-                            <x-button href="{{ route('inventory.index') }}" variant="outline" size="sm" icon="package" class="justify-start font-medium text-slate-700">
+                        <div class="grid grid-cols-1 {{ $isOwner ? 'sm:grid-cols-2 lg:grid-cols-1' : '' }} gap-2">
+                            <x-button href="{{ route('inventory.index') }}" wire:navigate variant="outline" icon="package" class="w-full">
                                 Kelola Produk
                             </x-button>
                             @if($isOwner)
-                                <x-button href="{{ route('finances.index') }}" variant="outline" size="sm" icon="wallet" class="justify-start font-medium text-slate-700">
+                                <x-button href="{{ route('finances.index') }}" wire:navigate variant="outline" icon="wallet" class="w-full">
                                     Keuangan
                                 </x-button>
                             @endif

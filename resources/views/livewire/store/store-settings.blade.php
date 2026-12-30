@@ -777,10 +777,12 @@
 
     <!-- Modal Ubah Logo Toko (Crop 1:1) -->
     @if ($showLogoModal)
-        <div
+        <x-modal
             wire:key="modal-store-logo"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60"
-            wire:click.self="$set('showLogoModal', false)"
+            close="$wire.set('showLogoModal', false)"
+            title="Ubah Logo Toko"
+            subtitle="Rasio wajib 1:1 (persegi)"
+            maxWidth="md"
             x-data="{
                 src: null,
                 imgW: 0,
@@ -892,25 +894,7 @@
                     }
                 }
             }"
-            @keydown.escape.window="$wire.set('showLogoModal', false)"
         >
-            <div class="w-full max-w-md bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden">
-                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Ubah Logo Toko</h2>
-                        <p class="text-2xs text-slate-500 mt-0.5">Rasio wajib 1:1 (persegi)</p>
-                    </div>
-                    <button
-                        type="button"
-                        wire:click="$set('showLogoModal', false)"
-                        class="p-1 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                        aria-label="Tutup"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <div class="p-5 space-y-4">
                     <input
                         x-ref="logoFileInput"
                         type="file"
@@ -1020,8 +1004,6 @@
                     @error('logo')
                         <p class="text-xs text-rose-600 font-medium">{{ $message }}</p>
                     @enderror
-                </div>
-            </div>
-        </div>
+        </x-modal>
     @endif
 </div>

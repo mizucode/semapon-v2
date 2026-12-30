@@ -77,7 +77,7 @@ class CreateOrder extends Component
     // Complaints & Conditions
     public string $complaints = '';
 
-    public string $accessories_included = 'Unit HP Saja';
+    public string $accessories_included = '';
 
     public array $physical_condition = [
         'screen_condition' => '',

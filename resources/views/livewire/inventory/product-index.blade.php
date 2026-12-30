@@ -11,21 +11,19 @@
                     href="{{ route('inventory.types') }}"
                     wire:navigate
                     variant="outline"
-                    size="sm"
                     icon="tag"
                     class="w-full"
                 >
-                    Kelola Tipe
+                    Tipe
                 </x-button>
                 <x-button
                     href="{{ route('inventory.categories') }}"
                     wire:navigate
                     variant="outline"
-                    size="sm"
                     icon="folder-cog"
                     class="w-full"
                 >
-                    Kelola Kategori
+                    Kategori
                 </x-button>
             </div>
 
@@ -110,25 +108,21 @@
 
             <!-- Filter Selects -->
             <div class="grid grid-cols-2 lg:flex lg:items-center gap-2 sm:gap-2.5 w-full lg:w-auto">
-                <select
+                <x-custom-select
                     wire:model.live="typeFilter"
-                    class="w-full lg:w-44 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-slate-700 font-medium focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer"
-                >
-                    <option value="">Semua Tipe</option>
-                    @foreach ($availableTypes as $typeValue => $typeLabel)
-                        <option value="{{ $typeValue }}">{{ $typeLabel }}</option>
-                    @endforeach
-                </select>
+                    :options="['' => 'Semua Tipe'] + $availableTypes"
+                    placeholder="Semua Tipe"
+                    header="Filter Tipe Produk"
+                    class="w-full lg:w-44"
+                />
 
-                <select
+                <x-custom-select
                     wire:model.live="categoryFilter"
-                    class="w-full lg:w-48 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-slate-700 font-medium focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all cursor-pointer"
-                >
-                    <option value="">Semua Kategori</option>
-                    @foreach ($categories as $cat)
-                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                    @endforeach
-                </select>
+                    :options="['' => 'Semua Kategori'] + $categories->pluck('name', 'id')->all()"
+                    placeholder="Semua Kategori"
+                    header="Filter Kategori"
+                    class="w-full lg:w-48"
+                />
             </div>
         </div>
     </div>
@@ -328,30 +322,12 @@
 
     <!-- Modal: Add / Edit Product -->
     @if (!$isTechnician && $showProductModal)
-        <div
-            x-data
-            @keydown.escape.window="$wire.set('showProductModal', false)"
-            class="fixed inset-0 z-50 overflow-y-auto"
-            aria-modal="true"
+        <x-modal
+            close="$wire.set('showProductModal', false)"
+            :title="$isEditing ? 'Edit Data Produk' : 'Tambah Produk Baru'"
+            maxWidth="2xl"
+            submit="saveProduct"
         >
-            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showProductModal', false)"></div>
-            <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-4 sm:space-y-5">
-                    <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900">
-                            {{ $isEditing ? 'Edit Data Produk' : 'Tambah Produk Baru' }}
-                        </h2>
-                        <button
-                            type="button"
-                            wire:click="$set('showProductModal', false)"
-                            aria-label="Tutup modal"
-                            class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                        >
-                            <i data-lucide="x" class="w-5 h-5"></i>
-                        </button>
-                    </div>
-
-                    <form wire:submit="saveProduct" class="space-y-4">
                         <div>
                             <label for="p_name" class="block text-sm font-semibold text-slate-800 mb-2">
                                 Nama Barang / Sparepart <span class="text-rose-500">*</span>
@@ -508,54 +484,32 @@
                             </label>
                         </div>
 
-                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
-                            <x-button type="button" variant="secondary" wire:click="$set('showProductModal', false)" class="w-full sm:w-auto">
-                                Batal
-                            </x-button>
-                            <x-button type="submit" variant="primary" loading="saveProduct" class="w-full sm:w-auto">
-                                Simpan Produk
-                            </x-button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+            <x-slot:footer>
+                <x-button type="button" variant="secondary" wire:click="$set('showProductModal', false)" class="w-full sm:w-auto">
+                    Batal
+                </x-button>
+                <x-button type="submit" variant="primary" loading="saveProduct" class="w-full sm:w-auto">
+                    Simpan Produk
+                </x-button>
+            </x-slot:footer>
+        </x-modal>
     @endif
 
     <!-- Modal: Quick Stock Adjustment / Stock-In -->
     @if (!$isTechnician && $showStockAdjustModal && $selectedProductForStock)
-        <div
-            x-data
-            @keydown.escape.window="$wire.set('showStockAdjustModal', false)"
-            class="fixed inset-0 z-50 overflow-y-auto"
-            aria-modal="true"
+        <x-modal
+            close="$wire.set('showStockAdjustModal', false)"
+            title="Atur Stok Barang"
+            :subtitle="$selectedProductForStock->name"
+            maxWidth="xl"
+            submit="submitStockAdjustment"
         >
-            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showStockAdjustModal', false)"></div>
-            <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-4 sm:space-y-5">
-                    <div class="pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <h2 class="text-base sm:text-lg font-bold text-slate-900">Atur Stok Barang</h2>
-                            <p class="text-xs text-slate-500 mt-0.5 truncate">{{ $selectedProductForStock->name }}</p>
-                        </div>
-                        <button
-                            type="button"
-                            wire:click="$set('showStockAdjustModal', false)"
-                            aria-label="Tutup modal"
-                            class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
-                        >
-                            <i data-lucide="x" class="w-5 h-5"></i>
-                        </button>
-                    </div>
-
-                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center text-xs tabular-nums">
-                        <span class="text-slate-600">Sisa Stok Saat Ini</span>
-                        <span class="font-bold text-slate-900 text-sm">
-                            {{ $selectedProductForStock->stock }} {{ $selectedProductForStock->unit }}
-                        </span>
-                    </div>
-
-                    <form wire:submit="submitStockAdjustment" class="space-y-4">
+            <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-100 flex justify-between items-center text-xs tabular-nums">
+                <span class="text-slate-600">Sisa Stok Saat Ini</span>
+                <span class="font-bold text-slate-900 text-sm">
+                    {{ $selectedProductForStock->stock }} {{ $selectedProductForStock->unit }}
+                </span>
+            </div>
                         <div>
                             <label for="a_type" class="block text-sm font-semibold text-slate-800 mb-2">Jenis Operasi Stok</label>
                             <select
@@ -595,17 +549,14 @@
                             >
                         </div>
 
-                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
-                            <x-button type="button" variant="secondary" wire:click="$set('showStockAdjustModal', false)" class="w-full sm:w-auto">
-                                Batal
-                            </x-button>
-                            <x-button type="submit" variant="primary" loading="submitStockAdjustment" class="w-full sm:w-auto">
-                                Simpan Perubahan
-                            </x-button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+            <x-slot:footer>
+                <x-button type="button" variant="secondary" wire:click="$set('showStockAdjustModal', false)" class="w-full sm:w-auto">
+                    Batal
+                </x-button>
+                <x-button type="submit" variant="primary" loading="submitStockAdjustment" class="w-full sm:w-auto">
+                    Simpan Perubahan
+                </x-button>
+            </x-slot:footer>
+        </x-modal>
     @endif
 </div>

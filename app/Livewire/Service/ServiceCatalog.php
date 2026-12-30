@@ -9,7 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-#[Layout('components.layouts.app', ['title' => 'Katalog Jasa Servis', 'breadcrumbs' => [['label' => 'Katalog Servis']]])]
+#[Layout('components.layouts.app', ['title' => 'Katalog Layanan', 'breadcrumbs' => [['label' => 'Katalog Layanan']]])]
 class ServiceCatalog extends Component
 {
     use WithPagination;

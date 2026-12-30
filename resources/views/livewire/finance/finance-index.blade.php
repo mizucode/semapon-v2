@@ -424,28 +424,12 @@
 
     <!-- Modal: Record Expense -->
     @if ($showExpenseModal)
-        <div
-            x-data
-            @keydown.escape.window="$wire.set('showExpenseModal', false)"
-            class="fixed inset-0 z-50 overflow-y-auto"
-            aria-modal="true"
+        <x-modal
+            close="$wire.set('showExpenseModal', false)"
+            title="Catat Pengeluaran Toko"
+            maxWidth="xl"
+            submit="submitExpense"
         >
-            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showExpenseModal', false)"></div>
-            <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-4 sm:space-y-5">
-                    <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Catat Pengeluaran Toko</h2>
-                        <button
-                            type="button"
-                            wire:click="$set('showExpenseModal', false)"
-                            aria-label="Tutup modal"
-                            class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                        >
-                            <i data-lucide="x" class="w-5 h-5"></i>
-                        </button>
-                    </div>
-
-                    <form wire:submit="submitExpense" class="space-y-4">
                         <div>
                             <label for="exp_amount" class="block text-sm font-semibold text-slate-800 mb-2">
                                 Nominal Biaya (Rp) <span class="text-rose-500">*</span>
@@ -505,44 +489,25 @@
                             @error('expense_notes') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
-                            <x-button type="button" variant="secondary" wire:click="$set('showExpenseModal', false)" class="w-full sm:w-auto">
-                                Batal
-                            </x-button>
-                            <x-button type="submit" variant="danger" loading="submitExpense" class="w-full sm:w-auto">
-                                Simpan Biaya
-                            </x-button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+            <x-slot:footer>
+                <x-button type="button" variant="secondary" wire:click="$set('showExpenseModal', false)" class="w-full sm:w-auto">
+                    Batal
+                </x-button>
+                <x-button type="submit" variant="danger" loading="submitExpense" class="w-full sm:w-auto">
+                    Simpan Biaya
+                </x-button>
+            </x-slot:footer>
+        </x-modal>
     @endif
 
     <!-- Modal: Manual Cash-In -->
     @if ($showCashInModal)
-        <div
-            x-data
-            @keydown.escape.window="$wire.set('showCashInModal', false)"
-            class="fixed inset-0 z-50 overflow-y-auto"
-            aria-modal="true"
+        <x-modal
+            close="$wire.set('showCashInModal', false)"
+            title="Tambah Saldo Kas Masuk"
+            maxWidth="xl"
+            submit="submitCashIn"
         >
-            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" wire:click="$set('showCashInModal', false)"></div>
-            <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-4 sm:space-y-5">
-                    <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Tambah Saldo Kas Masuk</h2>
-                        <button
-                            type="button"
-                            wire:click="$set('showCashInModal', false)"
-                            aria-label="Tutup modal"
-                            class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                        >
-                            <i data-lucide="x" class="w-5 h-5"></i>
-                        </button>
-                    </div>
-
-                    <form wire:submit="submitCashIn" class="space-y-4">
                         <div>
                             <label for="ci_amount" class="block text-sm font-semibold text-slate-800 mb-2">
                                 Nominal Kas Masuk (Rp) <span class="text-rose-500">*</span>
@@ -585,17 +550,14 @@
                             @error('cash_in_desc') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
-                            <x-button type="button" variant="secondary" wire:click="$set('showCashInModal', false)" class="w-full sm:w-auto">
-                                Batal
-                            </x-button>
-                            <x-button type="submit" variant="primary" loading="submitCashIn" class="w-full sm:w-auto">
-                                Simpan Kas Masuk
-                            </x-button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+            <x-slot:footer>
+                <x-button type="button" variant="secondary" wire:click="$set('showCashInModal', false)" class="w-full sm:w-auto">
+                    Batal
+                </x-button>
+                <x-button type="submit" variant="primary" loading="submitCashIn" class="w-full sm:w-auto">
+                    Simpan Kas Masuk
+                </x-button>
+            </x-slot:footer>
+        </x-modal>
     @endif
 </div>

@@ -125,46 +125,61 @@
     class="min-h-screen bg-slate-100 pt-6 pb-12 px-4 print:min-h-0 print:bg-white print:p-0"
 >
     <!-- Non-printable Actions Toolbar -->
-    <div class="max-w-3xl mx-auto mb-6 p-3 sm:p-4 bg-white rounded-lg border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
-        <x-button href="{{ route('orders.show', $order->id) }}" variant="outline" icon="arrow-left" class="w-full sm:w-auto">
-            Kembali ke Order
-        </x-button>
+    <div class="max-w-3xl mx-auto mb-4 sm:mb-6 p-3 sm:p-4 bg-white rounded-lg border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 print:hidden">
+        <div class="grid grid-cols-2 sm:contents gap-2">
+            <x-button href="{{ route('orders.show', $order->id) }}" variant="outline" icon="arrow-left" class="w-full sm:w-auto px-3! sm:px-5! whitespace-nowrap">
+                <span class="sm:hidden">Kembali</span>
+                <span class="hidden sm:inline">Kembali ke Order</span>
+            </x-button>
 
-        <div class="inline-flex items-center justify-center rounded-lg bg-slate-100 p-1 border border-slate-200 w-full sm:w-auto h-10">
-            <button
-                type="button"
-                wire:click="$set('format', 'thermal')"
-                class="flex-1 sm:flex-none h-8 px-4 inline-flex items-center justify-center text-sm font-semibold rounded-lg transition-all cursor-pointer {{ $format === 'thermal' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}"
-            >
-                Thermal
-            </button>
-            <button
-                type="button"
-                wire:click="$set('format', 'a5')"
-                class="flex-1 sm:flex-none h-8 px-4 inline-flex items-center justify-center text-sm font-semibold rounded-lg transition-all cursor-pointer {{ $format === 'a5' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}"
-            >
-                Kertas A5
-            </button>
-            <button
-                type="button"
-                wire:click="$set('format', 'a4')"
-                class="flex-1 sm:flex-none h-8 px-4 inline-flex items-center justify-center text-sm font-semibold rounded-lg transition-all cursor-pointer {{ ($format === 'a4' || $format === 'standard') ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}"
-            >
-                Kertas A4
-            </button>
+            <x-button type="button" variant="primary" icon="printer" onclick="window.print()" class="w-full sm:w-auto sm:order-last px-3! sm:px-5! whitespace-nowrap">
+                <span class="sm:hidden">Cetak</span>
+                <span class="hidden sm:inline">Cetak {{ $type === 'intake' ? 'Tanda Terima' : 'Nota Servis' }}</span>
+            </x-button>
         </div>
 
-        <x-button type="button" variant="primary" icon="printer" onclick="window.print()" class="w-full sm:w-auto">
-            Cetak {{ $type === 'intake' ? 'Tanda Terima' : 'Nota Servis' }}
-        </x-button>
+        <div class="grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1 border border-slate-200 w-full sm:w-auto">
+            <x-button
+                type="button"
+                size="sm"
+                :variant="$format === 'thermal' ? 'outline' : 'ghost'"
+                wire:click="$set('format', 'thermal')"
+                class="w-full sm:w-auto {{ $format === 'thermal' ? 'border-transparent shadow-xs text-slate-900' : 'text-slate-600' }}"
+            >
+                Thermal
+            </x-button>
+            <x-button
+                type="button"
+                size="sm"
+                :variant="$format === 'a5' ? 'outline' : 'ghost'"
+                wire:click="$set('format', 'a5')"
+                class="w-full sm:w-auto {{ $format === 'a5' ? 'border-transparent shadow-xs text-slate-900' : 'text-slate-600' }}"
+            >
+                Kertas A5
+            </x-button>
+            <x-button
+                type="button"
+                size="sm"
+                :variant="($format === 'a4' || $format === 'standard') ? 'outline' : 'ghost'"
+                wire:click="$set('format', 'a4')"
+                class="w-full sm:w-auto {{ ($format === 'a4' || $format === 'standard') ? 'border-transparent shadow-xs text-slate-900' : 'text-slate-600' }}"
+            >
+                Kertas A4
+            </x-button>
+        </div>
     </div>
 
     @if ($format !== 'thermal')
         <!-- Form Edit Tanda Tangan (Hanya di layar) -->
-        <div class="{{ $format === 'a5' ? 'max-w-xl' : 'max-w-3xl' }} mx-auto mb-5 p-3 sm:p-4 bg-white rounded-lg border border-slate-200 shadow-2xs print:hidden">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <x-card
+            title="Pengaturan Tanda Tangan"
+            subtitle="Kosongkan nama untuk menampilkan garis tanda tangan kosong"
+            rounded="rounded-lg"
+            class="max-w-3xl mx-auto mb-4 sm:mb-5 print:hidden"
+        >
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                    <label for="sig_staff_role" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                    <label for="sig_staff_role" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
                         Keterangan Petugas
                     </label>
                     <input
@@ -172,35 +187,35 @@
                         type="text"
                         x-model="sigStaffRole"
                         placeholder="Teknisi / Kasir"
-                        class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                     >
                 </div>
                 <div>
-                    <label for="sig_staff_name" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                    <label for="sig_staff_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
                         Nama Petugas / Kasir
                     </label>
                     <input
                         id="sig_staff_name"
                         type="text"
                         x-model="sigStaffName"
-                        placeholder="Kosong = ........................"
-                        class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                        placeholder="Contoh: Budi Santoso"
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                     >
                 </div>
                 <div>
-                    <label for="sig_customer_name" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                    <label for="sig_customer_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
                         Nama Pelanggan
                     </label>
                     <input
                         id="sig_customer_name"
                         type="text"
                         x-model="sigCustomerName"
-                        placeholder="Kosong = ........................"
-                        class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                        placeholder="Contoh: {{ $customerDisplayName }}"
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                     >
                 </div>
             </div>
-        </div>
+        </x-card>
     @endif
 
     <!-- PRINT STYLES -->
@@ -236,9 +251,16 @@
                 @endif
             }
 
+            .print-preview-stage {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+            }
+
             .print-standard-doc {
                 width: 100% !important;
                 max-width: 100% !important;
+                transform: none !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 box-shadow: none !important;
@@ -540,10 +562,42 @@
             $a5TblHead = $isA5 ? 'text-[8.5px]' : 'text-[10px]';
             $a5TblCell = $isA5 ? 'py-1.5 px-2.5 text-[10px]' : 'py-2 px-3';
             $a5SecPad = $isA5 ? 'py-2.5' : 'py-3.5';
+            $sheetWidthPx = $isA5 ? 576 : 768;
         @endphp
-        <div class="print-standard-doc {{ $isA5 ? 'max-w-xl p-5 sm:p-6' : 'max-w-3xl p-8 sm:p-10' }} mx-auto bg-white rounded-xl border border-slate-200 shadow-md text-slate-900 leading-snug tabular-nums">
+        <div
+            wire:key="preview-stage-{{ $format }}"
+            x-data="{
+                scale: 1,
+                stageHeight: null,
+                sheetWidth: {{ $sheetWidthPx }},
+                updateScale() {
+                    const stage = this.$refs.stage;
+                    const sheet = this.$refs.sheet;
+                    if (!stage || !sheet) return;
+                    const available = stage.clientWidth;
+                    this.scale = available < this.sheetWidth ? Math.max(0.3, available / this.sheetWidth) : 1;
+                    this.stageHeight = Math.ceil(sheet.offsetHeight * this.scale);
+                },
+                init() {
+                    this.$nextTick(() => this.updateScale());
+                    if (typeof ResizeObserver !== 'undefined') {
+                        const ro = new ResizeObserver(() => this.updateScale());
+                        ro.observe(this.$refs.stage);
+                        ro.observe(this.$refs.sheet);
+                    }
+                }
+            }"
+            x-ref="stage"
+            class="print-preview-stage {{ $isA5 ? 'max-w-[576px]' : 'max-w-[768px]' }} mx-auto overflow-hidden print:overflow-visible"
+            :style="stageHeight ? `height: ${stageHeight}px` : ''"
+        >
+        <div
+            x-ref="sheet"
+            class="print-standard-doc {{ $isA5 ? 'w-[576px] p-6' : 'w-[768px] p-10' }} bg-white rounded-lg border border-slate-200 shadow-md text-slate-900 leading-snug tabular-nums origin-top-left"
+            :style="`transform: scale(${scale});`"
+        >
             <!-- 1. KOP SURAT 2 KOLOM BERSIH (Kiri: Toko, Judul, Info | Kanan: Nomor & Tanggal) -->
-            <div class="{{ $format === 'a5' ? 'pb-3 gap-3' : 'pb-4 gap-4 sm:gap-6' }} sec-py border-b border-slate-200 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between">
+            <div class="{{ $format === 'a5' ? 'pb-3 gap-3' : 'pb-4 gap-6' }} sec-py border-b border-slate-200 flex flex-row items-center justify-between">
                 <!-- Kiri: Logo + Nama Toko, Judul Dokumen & Info Kontak -->
                 <div class="flex items-center {{ $format === 'a5' ? 'gap-3' : 'gap-4' }} min-w-0 flex-1">
                     @if ($store?->logo_path)
@@ -557,7 +611,7 @@
                         <p class="{{ $format === 'a5' ? 'text-[9.5px]' : 'text-[11px]' }} font-bold uppercase tracking-wider text-slate-500 leading-tight">
                             {{ $docHeading }}
                         </p>
-                        <h1 class="doc-accent {{ $format === 'a5' ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl' }} font-extrabold uppercase tracking-tight leading-tight mt-0.5">
+                        <h1 class="doc-accent {{ $format === 'a5' ? 'text-lg' : 'text-2xl' }} font-extrabold uppercase tracking-tight leading-tight mt-0.5">
                             {{ $storeHeaderTitle }}
                         </h1>
                         @if ($store?->address)
@@ -582,8 +636,8 @@
                 </div>
 
                 <!-- Kanan: Nomor Order & Tanggal -->
-                <div class="sm:text-right print:text-right shrink-0 flex flex-col sm:items-end print:items-end">
-                    <p class="doc-accent {{ $format === 'a5' ? 'text-xs sm:text-sm' : 'text-base' }} font-extrabold tracking-tight leading-tight">
+                <div class="text-right shrink-0 flex flex-col items-end">
+                    <p class="doc-accent {{ $format === 'a5' ? 'text-sm' : 'text-base' }} font-extrabold tracking-tight leading-tight">
                         #{{ $order->order_number }}
                     </p>
                     <p class="{{ $format === 'a5' ? 'text-[9.5px]' : 'text-[11px]' }} text-slate-600 mt-0.5">
@@ -608,7 +662,7 @@
 
             @if ($showCustomerInfo || $showDeviceInfo)
                 <!-- 2. GRID INFORMASI PELANGGAN & PERANGKAT (Ringkas & Padat) -->
-                <div class="grid grid-cols-1 {{ ($showCustomerInfo && $showDeviceInfo) ? 'sm:grid-cols-2 print:grid-cols-2' : '' }} {{ $isA5 ? 'gap-4' : 'gap-5' }} print:gap-4 {{ $a5SecPad }} sec-py border-b border-slate-200 {{ $a5Body }}">
+                <div class="grid {{ ($showCustomerInfo && $showDeviceInfo) ? 'grid-cols-2' : 'grid-cols-1' }} {{ $isA5 ? 'gap-4' : 'gap-5' }} print:gap-4 {{ $a5SecPad }} sec-py border-b border-slate-200 {{ $a5Body }}">
                     @if ($showCustomerInfo)
                         <!-- Kolom Kiri: Data Pelanggan -->
                         <div>
@@ -630,7 +684,7 @@
 
                     @if ($showDeviceInfo)
                         <!-- Kolom Kanan: Identitas Perangkat -->
-                        <div class="{{ $showCustomerInfo ? 'sm:border-l print:border-l sm:border-slate-200 print:border-slate-200 ' . ($isA5 ? 'sm:pl-4' : 'sm:pl-5') . ' print:pl-4' : '' }}">
+                        <div class="{{ $showCustomerInfo ? 'border-l border-slate-200 ' . ($isA5 ? 'pl-4' : 'pl-5') . ' print:pl-4' : '' }}">
                             <h3 class="sec-title {{ $a5SecHeading }} font-bold uppercase tracking-wider {{ $isA5 ? 'mb-1.5' : 'mb-2' }}">
                                 Identitas Perangkat
                             </h3>
@@ -761,7 +815,7 @@
                 </div>
 
                 <!-- 5B. KETENTUAN GARANSI & RINGKASAN PEMBAYARAN -->
-                <div class="{{ $a5SecPad }} sec-py sec-keep border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 {{ $isA5 ? 'gap-4' : 'gap-5' }} print:gap-4 {{ $a5Body }}">
+                <div class="{{ $a5SecPad }} sec-py sec-keep border-b border-slate-200 grid grid-cols-2 {{ $isA5 ? 'gap-4' : 'gap-5' }} print:gap-4 {{ $a5Body }}">
                     <!-- Kiri: Ketentuan & Masa Garansi -->
                     <div class="space-y-1.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -847,19 +901,19 @@
 
             <!-- 6. TANDA TANGAN + NAMA TERANG & CATATAN KAKI -->
             <div class="{{ $isA5 ? 'pt-3' : 'pt-4' }} sec-py sig-container">
-                <div class="grid grid-cols-2 gap-8 sm:gap-12 text-center {{ $a5Body }}">
+                <div class="grid grid-cols-2 gap-12 text-center {{ $a5Body }}">
                     <div>
                         <p class="{{ $isA5 ? 'text-[9.5px]' : 'text-[11px]' }} font-semibold text-slate-500">
                             <span x-text="sigStaffRole.trim() || @js($type === 'intake' ? 'Petugas Penerima Toko' : 'Hormat Kami, Teknisi / Kasir')">{{ $type === 'intake' ? 'Petugas Penerima Toko' : 'Hormat Kami, Teknisi / Kasir' }}</span>
                         </p>
-                        <div class="sig-space {{ $isA5 ? 'h-10 sm:h-12' : 'h-14 sm:h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
+                        <div class="sig-space {{ $isA5 ? 'h-12' : 'h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
                         <p class="mt-1.5 font-bold text-slate-900 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
                             <span x-text="sigStaffName.trim() || '........................'">........................</span>
                         </p>
                     </div>
                     <div>
                         <p class="{{ $isA5 ? 'text-[9.5px]' : 'text-[11px]' }} font-semibold text-slate-500">Pelanggan</p>
-                        <div class="sig-space {{ $isA5 ? 'h-10 sm:h-12' : 'h-14 sm:h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
+                        <div class="sig-space {{ $isA5 ? 'h-12' : 'h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
                         <p class="mt-1.5 font-bold text-slate-900 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
                             <span x-text="sigCustomerName.trim() || '........................'">........................</span>
                         </p>
@@ -872,6 +926,7 @@
                     </p>
                 @endif
             </div>
+        </div>
         </div>
     @endif
 

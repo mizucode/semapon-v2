@@ -203,7 +203,6 @@
                         <x-button
                             type="button"
                             variant="primary"
-                            size="sm"
                             icon="edit-3"
                             wire:click="editDevice('{{ $item->id }}')"
                             class="w-full"
@@ -213,7 +212,6 @@
                         <x-button
                             type="button"
                             variant="danger"
-                            size="sm"
                             icon="trash-2"
                             wire:click="deleteDevice('{{ $item->id }}')"
                             wire:confirm="Hapus model '{{ $item->brand }} {{ $item->model_name }}' dari katalog?"
@@ -240,127 +238,106 @@
 
     <!-- Modal Form (Tambah / Edit Model) -->
     @if($showModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-            <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-                <div class="fixed inset-0 bg-slate-900/60 transition-opacity" wire:click="$set('showModal', false)"></div>
-
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-                <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full border border-slate-200">
-                    <form wire:submit="save">
-                        <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-                            <h3 class="text-base font-bold text-slate-900">
-                                {{ $editingId ? 'Edit Model Smartphone' : 'Tambah Model Smartphone Baru' }}
-                            </h3>
-                            <button
-                                type="button"
-                                wire:click="$set('showModal', false)"
-                                aria-label="Tutup modal"
-                                class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                            >
-                                <i data-lucide="x" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-
-                        <div class="p-4 sm:p-5 space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Merek / Brand <span class="text-rose-500">*</span></label>
-                                    <input
-                                        wire:model="brand"
-                                        type="text"
-                                        required
-                                        placeholder="Apple, Samsung, Xiaomi..."
-                                        class="block w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                    >
-                                    @error('brand') <p class="text-rose-600 text-3xs mt-1">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Model / Tipe HP <span class="text-rose-500">*</span></label>
-                                    <input
-                                        wire:model="model_name"
-                                        type="text"
-                                        required
-                                        placeholder="iPhone 13, Galaxy S23..."
-                                        class="block w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                    >
-                                    @error('model_name') <p class="text-rose-600 text-3xs mt-1">{{ $message }}</p> @enderror
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Lini / Seri (Opsional)</label>
-                                    <input
-                                        wire:model="series"
-                                        type="text"
-                                        placeholder="Galaxy S, Redmi Note, Reno..."
-                                        class="block w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                    >
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Chipset / Processor</label>
-                                    <input
-                                        wire:model="chipset"
-                                        type="text"
-                                        placeholder="Snapdragon 8 Gen 2, A15..."
-                                        class="block w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                    >
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ringkasan Spesifikasi</label>
-                                <textarea
-                                    wire:model="specs_summary"
-                                    rows="2"
-                                    placeholder="Layar 6.1 AMOLED 120Hz, Baterai 5000 mAh, Kamera 50MP..."
-                                    class="block w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                ></textarea>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilihan Varian RAM/ROM (Pisahkan dengan koma)</label>
-                                <input
-                                    wire:model="default_variants_text"
-                                    type="text"
-                                    placeholder="Contoh: 8/128 GB, 8/256 GB, 12/512 GB"
-                                    class="block w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                >
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilihan Warna Resmi (Pisahkan dengan koma)</label>
-                                <input
-                                    wire:model="default_colors_text"
-                                    type="text"
-                                    placeholder="Contoh: Phantom Black, Cream, Green, Lavender"
-                                    class="block w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                                >
-                            </div>
-                        </div>
-
-                        <div class="px-4 sm:px-5 py-3.5 bg-slate-50/60 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
-                            <x-button
-                                type="button"
-                                variant="secondary"
-                                wire:click="$set('showModal', false)"
-                                class="w-full sm:w-auto"
-                            >
-                                Batal
-                            </x-button>
-                            <x-button
-                                type="submit"
-                                variant="primary"
-                                loading="save"
-                                class="w-full sm:w-auto"
-                            >
-                                Simpan Model
-                            </x-button>
-                        </div>
-                    </form>
+        <x-modal
+            close="$wire.set('showModal', false)"
+            :title="$editingId ? 'Edit Model Smartphone' : 'Tambah Model Smartphone Baru'"
+            maxWidth="2xl"
+            submit="save"
+        >
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Merek / Brand <span class="text-rose-500">*</span></label>
+                    <input
+                        wire:model="brand"
+                        type="text"
+                        required
+                        placeholder="Apple, Samsung, Xiaomi..."
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                    >
+                    @error('brand') <p class="text-rose-600 text-3xs mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Model / Tipe HP <span class="text-rose-500">*</span></label>
+                    <input
+                        wire:model="model_name"
+                        type="text"
+                        required
+                        placeholder="iPhone 13, Galaxy S23..."
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                    >
+                    @error('model_name') <p class="text-rose-600 text-3xs mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
-        </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Lini / Seri (Opsional)</label>
+                    <input
+                        wire:model="series"
+                        type="text"
+                        placeholder="Galaxy S, Redmi Note, Reno..."
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Chipset / Processor</label>
+                    <input
+                        wire:model="chipset"
+                        type="text"
+                        placeholder="Snapdragon 8 Gen 2, A15..."
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                    >
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ringkasan Spesifikasi</label>
+                <textarea
+                    wire:model="specs_summary"
+                    rows="2"
+                    placeholder="Layar 6.1 AMOLED 120Hz, Baterai 5000 mAh, Kamera 50MP..."
+                    class="block w-full rounded-lg border border-slate-200 p-3 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                ></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilihan Varian RAM/ROM (Pisahkan dengan koma)</label>
+                <input
+                    wire:model="default_variants_text"
+                    type="text"
+                    placeholder="Contoh: 8/128 GB, 8/256 GB, 12/512 GB"
+                    class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                >
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilihan Warna Resmi (Pisahkan dengan koma)</label>
+                <input
+                    wire:model="default_colors_text"
+                    type="text"
+                    placeholder="Contoh: Phantom Black, Cream, Green, Lavender"
+                    class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                >
+            </div>
+
+            <x-slot:footer>
+                <x-button
+                    type="button"
+                    variant="secondary"
+                    wire:click="$set('showModal', false)"
+                    class="w-full sm:w-auto"
+                >
+                    Batal
+                </x-button>
+                <x-button
+                    type="submit"
+                    variant="primary"
+                    loading="save"
+                    class="w-full sm:w-auto"
+                >
+                    Simpan Model
+                </x-button>
+            </x-slot:footer>
+        </x-modal>
     @endif
 </div>

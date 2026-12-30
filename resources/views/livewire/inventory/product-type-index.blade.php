@@ -240,67 +240,47 @@
     @endif
 
     <!-- Add/Edit Type Modal -->
-    <div
-        x-data
-        x-show="$wire.showTypeModal"
-        x-cloak
-        @keydown.escape.window="$wire.showTypeModal = false"
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
+    <x-modal
+        show="$wire.showTypeModal"
+        close="$wire.showTypeModal = false"
+        :title="$editingTypeId ? 'Ubah Tipe Produk' : 'Tambah Tipe Produk'"
+        maxWidth="lg"
+        submit="saveType"
     >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showTypeModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-4 sm:space-y-5">
-                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900">{{ $editingTypeId ? 'Ubah Tipe Produk' : 'Tambah Tipe Produk' }}</h3>
-                    <button
-                        type="button"
-                        @click="$wire.showTypeModal = false"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <form wire:submit="saveType" class="space-y-4">
-                    <div>
-                        <label for="prod_type_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
-                            Nama Tipe <span class="text-rose-500">*</span>
-                        </label>
-                        <input
-                            wire:model="name"
-                            type="text"
-                            id="prod_type_name"
-                            required
-                            placeholder="Contoh: Sparepart, Aksesoris, Unit HP, Kabel"
-                            class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                        >
-                        @error('name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label for="prod_type_desc" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Deskripsi</label>
-                        <textarea
-                            wire:model="description"
-                            id="prod_type_desc"
-                            rows="2"
-                            placeholder="Keterangan singkat tipe produk (opsional)..."
-                            class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                        ></textarea>
-                        @error('description') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showTypeModal = false" class="w-full sm:w-auto">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" loading="saveType" class="w-full sm:w-auto">
-                            Simpan Tipe
-                        </x-button>
-                    </div>
-                </form>
-            </div>
+        <div>
+            <label for="prod_type_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
+                Nama Tipe <span class="text-rose-500">*</span>
+            </label>
+            <input
+                wire:model="name"
+                type="text"
+                id="prod_type_name"
+                required
+                placeholder="Contoh: Sparepart, Aksesoris, Unit HP, Kabel"
+                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+            >
+            @error('name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
         </div>
-    </div>
+
+        <div>
+            <label for="prod_type_desc" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Deskripsi</label>
+            <textarea
+                wire:model="description"
+                id="prod_type_desc"
+                rows="2"
+                placeholder="Keterangan singkat tipe produk (opsional)..."
+                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+            ></textarea>
+            @error('description') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+        </div>
+
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showTypeModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="saveType" class="w-full sm:w-auto">
+                Simpan Tipe
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 </div>

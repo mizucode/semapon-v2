@@ -1,4 +1,6 @@
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6"
+    x-data="{ showPaymentHistoryModal: false, activeProofUrl: null }"
+    @keydown.escape.window="if (activeProofUrl !== null) { activeProofUrl = null } else { showPaymentHistoryModal = false }">
     @if ($isInvalid)
         <!-- Invalid / Expired Token State -->
         <div class="bg-white rounded-lg p-8 text-center border border-slate-200/80 shadow-2xs space-y-4 max-w-lg mx-auto my-8">
@@ -146,16 +148,17 @@
             </div>
 
             @if ($store?->phone)
-                <div class="flex flex-wrap items-center gap-2">
-                    <a
+                <div class="pt-3.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 w-full sm:w-auto">
+                    <x-button
                         href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                        variant="success"
+                        icon="whatsapp"
+                        class="w-full sm:w-auto"
                     >
-                        <x-whatsapp-icon class="w-4 h-4 shrink-0" />
-                        <span>Chat WhatsApp</span>
-                    </a>
+                        Hubungi Admin
+                    </x-button>
                 </div>
             @endif
         </div>
@@ -260,7 +263,9 @@
         <!-- Main Content Grid (Identik dengan Order Detail tanpa aksi CRUD) -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Left 1 Col: Customer & Device Overview -->
-            <div class="flex flex-col gap-6">
+            <div class="flex flex-col gap-6"
+    x-data="{ showPaymentHistoryModal: false, activeProofUrl: null }"
+    @keydown.escape.window="if (activeProofUrl !== null) { activeProofUrl = null } else { showPaymentHistoryModal = false }">
                 <!-- Customer Card (Verified Owner) -->
                 <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-4">
                     <div class="pb-3 border-b border-slate-100">
@@ -584,15 +589,16 @@
 
             <!-- Right 2 Cols: Billing & Timeline -->
             <div class="lg:col-span-2 flex flex-col gap-6">
-                <!-- Billing & Items Card (Read-Only) -->
-                <div class="bg-white p-5 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-6">
+                <!-- Billing & Items Card (Read-Only, matching Order Detail) -->
+                <div class="bg-white p-4 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-4 sm:space-y-6">
                     @php
                         $serviceItems = $order->items->whereNull('service_order_part_id');
                         $sparepartItems = $order->items->whereNotNull('service_order_part_id');
                         $hasItems = $order->items->isNotEmpty();
+                        $successfulPayments = $order->payments->where('status', 'success');
                         $itemGroups = collect([
                             [
-                                'title' => 'Layanan / Jasa',
+                                'title' => 'Layanan',
                                 'colLabel' => 'Item Layanan',
                                 'items' => $serviceItems,
                                 'isSparepart' => false,
@@ -606,15 +612,15 @@
                         ])->filter(fn ($group) => $group['items']->isNotEmpty());
                     @endphp
 
-                    <div class="flex items-center gap-2.5 flex-wrap pb-4 border-b border-slate-100">
-                        <h2 class="text-base font-semibold text-slate-900">Rincian Biaya</h2>
+                    <div class="flex items-center gap-2 flex-wrap pb-3.5 sm:pb-4 border-b border-slate-100">
+                        <h2 class="text-sm sm:text-base font-semibold text-slate-900">Rincian Biaya</h2>
                         @if ($hasItems && $order->payment_status)
-                            <x-badge :status="$order->payment_status" size="sm" tinted />
+                            <x-badge :status="$order->payment_status" size="sm" />
                         @endif
                     </div>
 
                     @if (!$hasItems)
-                        <div class="py-8 px-4 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
+                        <div class="py-10 px-4 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
                             <div class="w-10 h-10 rounded-lg bg-white border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto shadow-2xs">
                                 <i data-lucide="receipt" class="w-5 h-5"></i>
                             </div>
@@ -624,35 +630,35 @@
                             </p>
                         </div>
                     @else
-                        <div class="space-y-6">
+                        <div class="space-y-4 sm:space-y-6">
                             @foreach ($itemGroups as $group)
-                                <div class="space-y-2.5">
+                                <div class="space-y-2 sm:space-y-2.5">
                                     <div class="flex items-center gap-2">
-                                        <h3 class="text-sm font-semibold text-slate-800">{{ $group['title'] }}</h3>
-                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-medium">
+                                        <h3 class="text-xs sm:text-sm font-semibold text-slate-800">{{ $group['title'] }}</h3>
+                                        <span class="px-1.5 sm:px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] sm:text-xs font-medium">
                                             {{ $group['items']->count() }}
                                         </span>
                                     </div>
 
                                     <div class="overflow-x-auto rounded-lg border border-slate-200/80">
-                                        <table class="w-full text-left text-sm tabular-nums">
-                                            <thead class="bg-slate-50/80 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200/70">
+                                        <table class="w-full text-left text-xs sm:text-sm tabular-nums">
+                                            <thead class="bg-slate-50/80 text-slate-500 uppercase text-[10px] sm:text-xs font-semibold tracking-wider border-b border-slate-200/70">
                                                 <tr>
-                                                    <th class="py-3 px-4">{{ $group['colLabel'] }}</th>
+                                                    <th class="py-2.5 sm:py-3 px-3 sm:px-4">{{ $group['colLabel'] }}</th>
                                                     @if ($group['isSparepart'])
-                                                        <th class="py-3 px-3 text-center w-24">Qty</th>
+                                                        <th class="py-2.5 sm:py-3 px-2.5 sm:px-3 text-center w-16 sm:w-24">Qty</th>
                                                     @endif
-                                                    <th class="py-3 px-4 text-right w-40">Biaya</th>
+                                                    <th class="py-2.5 sm:py-3 px-3 sm:px-4 text-right w-28 sm:w-40">Biaya</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-slate-100">
                                                 @foreach ($group['items'] as $item)
                                                     <tr class="hover:bg-slate-50/60 transition-colors">
-                                                        <td class="py-3.5 px-4 font-medium text-slate-800">
+                                                        <td class="py-2.5 sm:py-3.5 px-3 sm:px-4 font-medium text-slate-800">
                                                             {{ $item->name }}
                                                         </td>
                                                         @if ($group['isSparepart'])
-                                                            <td class="py-3.5 px-3 text-center text-slate-600 whitespace-nowrap">
+                                                            <td class="py-2.5 sm:py-3.5 px-2.5 sm:px-3 text-center text-slate-600 whitespace-nowrap">
                                                                 @if ($item->orderPart?->product)
                                                                     {{ $item->orderPart->quantity }} {{ $item->orderPart->product->unit ?? 'pcs' }}
                                                                 @else
@@ -660,12 +666,12 @@
                                                                 @endif
                                                             </td>
                                                         @endif
-                                                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                                        <td class="py-2.5 sm:py-3.5 px-3 sm:px-4 text-right whitespace-nowrap">
                                                             <div class="font-semibold text-slate-900">
                                                                 Rp {{ number_format($item->price, 0, ',', '.') }}
                                                             </div>
                                                             @if ($group['isSparepart'] && ($item->orderPart?->quantity ?? 1) > 1)
-                                                                <div class="text-xs font-normal text-slate-400">
+                                                                <div class="text-[11px] sm:text-xs font-normal text-slate-400">
                                                                     @ Rp {{ number_format($item->price / $item->orderPart->quantity, 0, ',', '.') }}
                                                                 </div>
                                                             @endif
@@ -681,106 +687,204 @@
                     @endif
 
                     <!-- Cost Summary Footer (Read-Only) -->
-                    <div class="bg-slate-50/80 p-5 rounded-lg border border-slate-200/80 space-y-3 text-sm tabular-nums">
-                        @if ($serviceItems->isNotEmpty() && $sparepartItems->isNotEmpty())
-                            <div class="space-y-2 pb-3 border-b border-slate-200/70 text-slate-600">
-                                <div class="flex justify-between items-center gap-4">
-                                    <span>Subtotal Layanan / Jasa</span>
-                                    <span class="font-medium text-slate-800">Rp {{ number_format($serviceItems->sum('price'), 0, ',', '.') }}</span>
-                                </div>
-                                <div class="flex justify-between items-center gap-4">
-                                    <span>Subtotal Sparepart</span>
-                                    <span class="font-medium text-slate-800">Rp {{ number_format($sparepartItems->sum('price'), 0, ',', '.') }}</span>
-                                </div>
-                            </div>
-                        @endif
-
-                        <div class="flex justify-between items-center gap-4 text-slate-700">
-                            <span class="font-medium">Total Biaya Servis</span>
-                            <span class="font-semibold text-slate-900 text-base">
-                                Rp {{ number_format($order->total_cost, 0, ',', '.') }}
-                            </span>
-                        </div>
-
-                        @if (($order->paid_amount ?? 0) > 0)
-                            <div class="space-y-2">
-                                <div class="flex justify-between items-center gap-4 text-slate-700">
-                                    <span class="font-medium">Pembayaran Diterima</span>
-                                    <span class="font-semibold text-emerald-700">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
-                                </div>
-                                @if ($order->payments->where('status', 'success')->isNotEmpty())
-                                    <div class="bg-white border border-slate-200/70 rounded-lg p-3 space-y-1.5 text-xs">
-                                        <div class="font-semibold text-slate-500 uppercase tracking-wider text-2xs mb-1">Riwayat Pembayaran</div>
-                                        @foreach ($order->payments->where('status', 'success') as $pmt)
-                                            <div class="flex items-center justify-between gap-3 text-slate-600">
-                                                <div class="flex items-center gap-2 min-w-0">
-                                                    <span class="text-slate-400 shrink-0">{{ $pmt->created_at->format('d/m/Y') }}</span>
-                                                    <span class="font-medium text-slate-700 truncate">{{ $pmt->notes ?: ($pmt->type === 'dp' ? 'Uang Muka (DP)' : 'Pembayaran') }}</span>
-                                                    <span class="text-2xs px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-medium uppercase shrink-0">{{ $paymentMethodLabels[$pmt->payment_method] ?? $pmt->payment_method }}</span>
-                                                </div>
-                                                <span class="font-semibold text-emerald-600 shrink-0">+Rp {{ number_format($pmt->amount, 0, ',', '.') }}</span>
-                                            </div>
-                                        @endforeach
+                    @if ($hasItems)
+                        <div class="bg-slate-50/80 p-3.5 sm:p-5 rounded-lg border border-slate-200/80 space-y-2.5 sm:space-y-3 text-xs sm:text-sm tabular-nums">
+                            @if ($serviceItems->isNotEmpty() && $sparepartItems->isNotEmpty())
+                                <div class="space-y-1.5 sm:space-y-2 pb-2.5 sm:pb-3 border-b border-slate-200/70 text-slate-600">
+                                    <div class="flex justify-between items-center gap-4">
+                                        <span>Subtotal Layanan</span>
+                                        <span class="font-medium text-slate-800 whitespace-nowrap shrink-0">Rp {{ number_format($serviceItems->sum('price'), 0, ',', '.') }}</span>
                                     </div>
-                                @endif
-                            </div>
-                        @endif
+                                    <div class="flex justify-between items-center gap-4">
+                                        <span>Subtotal Sparepart</span>
+                                        <span class="font-medium text-slate-800 whitespace-nowrap shrink-0">Rp {{ number_format($sparepartItems->sum('price'), 0, ',', '.') }}</span>
+                                    </div>
+                                </div>
+                            @endif
 
-                        <div class="flex justify-between items-center gap-4 text-slate-900 pt-3 border-t border-slate-200/80">
-                            <span class="font-bold">Sisa Tagihan</span>
-                            <span class="font-bold text-base {{ $order->remaining_balance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
-                                {{ $order->remaining_balance > 0 ? 'Rp ' . number_format($order->remaining_balance, 0, ',', '.') : 'Lunas (Rp 0)' }}
-                            </span>
-                        </div>
-
-                        @if ($order->overpaid_amount > 0)
-                            <div class="flex justify-between items-center gap-4 text-slate-800 pt-3 border-t border-slate-200/80">
-                                <span class="font-bold text-amber-700">Kembalian</span>
-                                <span class="font-bold text-base text-amber-700">
-                                    Rp {{ number_format($order->overpaid_amount, 0, ',', '.') }}
+                            <div class="flex justify-between items-center gap-4 text-slate-700">
+                                <span class="font-medium">Total Biaya Servis</span>
+                                <span class="font-semibold text-slate-900 text-sm sm:text-base whitespace-nowrap shrink-0">
+                                    Rp {{ number_format($order->total_cost, 0, ',', '.') }}
                                 </span>
                             </div>
-                        @endif
 
-                        @if ($order->warranty_ends_at)
-                            <div class="text-xs text-slate-500 pt-1 flex items-center justify-between gap-4">
-                                <span>Masa Garansi Toko</span>
-                                <span class="font-medium text-slate-700">s/d {{ $order->warranty_ends_at->isoFormat('D MMMM Y') }}</span>
+                            @if (($order->paid_amount ?? 0) > 0)
+                                <div class="flex justify-between items-center gap-4 text-slate-700">
+                                    <span class="font-medium">Pembayaran Diterima</span>
+                                    <span class="font-semibold text-emerald-700 whitespace-nowrap shrink-0">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                                </div>
+                            @endif
+
+                            <div class="flex justify-between items-center gap-4 text-slate-900 pt-2.5 sm:pt-3 border-t border-slate-200/80">
+                                <span class="font-bold">Sisa Tagihan</span>
+                                <span class="font-bold text-sm sm:text-base whitespace-nowrap shrink-0 {{ $order->remaining_balance > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
+                                    {{ $order->remaining_balance > 0 ? 'Rp ' . number_format($order->remaining_balance, 0, ',', '.') : 'Lunas (Rp 0)' }}
+                                </span>
                             </div>
-                        @endif
-                    </div>
+
+                            @if ($order->overpaid_amount > 0)
+                                <div class="flex justify-between items-center gap-4 text-slate-800 pt-2.5 sm:pt-3 border-t border-slate-200/80">
+                                    <span class="font-bold text-amber-700">Kembalian</span>
+                                    <span class="font-bold text-sm sm:text-base text-amber-700 whitespace-nowrap shrink-0">
+                                        Rp {{ number_format($order->overpaid_amount, 0, ',', '.') }}
+                                    </span>
+                                </div>
+                            @endif
+
+                            @if ($order->warranty_ends_at)
+                                <div class="text-xs text-slate-500 pt-1 flex items-center justify-between gap-4">
+                                    <span>Masa Garansi Toko</span>
+                                    <span class="font-medium text-slate-700">s/d {{ $order->warranty_ends_at->isoFormat('D MMMM Y') }}</span>
+                                </div>
+                            @endif
+
+                            @if ($successfulPayments->isNotEmpty() || ($order->paid_amount ?? 0) > 0)
+                                <div class="pt-3 border-t border-slate-200/80 flex justify-end">
+                                    <x-button
+                                        type="button"
+                                        variant="outline"
+                                        icon="history"
+                                        @click="showPaymentHistoryModal = true"
+                                        class="w-full sm:w-auto"
+                                    >
+                                        Riwayat Pembayaran
+                                    </x-button>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
 
                 <!-- History Timeline Log -->
-                <div class="bg-white p-5 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-5">
-                    <div class="pb-3.5 border-b border-slate-100">
-                        <h2 class="text-base font-semibold text-slate-900">Riwayat & Log Aktivitas</h2>
-                    </div>
+                <x-order.history-timeline :histories="$order->histories" :show-actor="false" />
+            </div>
+        </div>
 
-                    @if ($order->histories && $order->histories->isNotEmpty())
-                        <div class="relative pl-7 space-y-7 before:absolute before:left-3 before:top-2.5 before:bottom-2.5 before:w-0.5 before:-translate-x-1/2 before:bg-slate-200">
-                            @foreach ($order->histories->sortByDesc('created_at') as $history)
-                                <div class="text-sm">
-                                    <div class="relative flex flex-wrap items-center justify-between gap-2 min-h-5">
-                                        <div class="absolute -left-4 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-primary-600 border-2 border-white ring-2 ring-primary-100"></div>
-                                        <span class="font-semibold text-slate-900 leading-snug">
-                                            {{ $statusLabels[$history->to_status] ?? ucfirst(str_replace('_', ' ', $history->to_status)) }}
-                                        </span>
-                                        <span class="text-xs text-slate-400 whitespace-nowrap" title="{{ $history->created_at->isoFormat('D MMMM Y, HH:mm') }} WIB">
-                                            {{ $history->created_at->diffForHumans() }}
-                                        </span>
-                                    </div>
-                                    @if ($history->notes)
-                                        <div class="mt-2.5 p-3.5 bg-slate-50 rounded-lg border border-slate-100 text-sm text-slate-700 leading-relaxed font-normal">
-                                            {{ $history->notes }}
-                                        </div>
-                                    @endif
-                                </div>
-                            @endforeach
+        <!-- Modal: Riwayat Pembayaran (Read-Only) -->
+        <x-modal
+            show="showPaymentHistoryModal"
+            close="showPaymentHistoryModal = false"
+            escapeCondition="activeProofUrl === null"
+            maxWidth="lg"
+            bodyClass="bg-slate-50/70 space-y-3 tabular-nums"
+        >
+            <x-slot:header>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">Riwayat Pembayaran</h3>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Total diterima:
+                    <span class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                </p>
+            </x-slot:header>
+
+            @forelse ($successfulPayments as $pmt)
+                <x-card rounded="rounded-lg">
+                    <div class="space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                                <x-badge variant="slate" size="sm">
+                                    {{ $paymentMethodLabels[$pmt->payment_method] ?? strtoupper($pmt->payment_method) }}
+                                </x-badge>
+                                @if ($pmt->type === 'dp')
+                                    <x-badge variant="warning" size="sm">DP</x-badge>
+                                @endif
+                            </div>
+                            <span class="text-sm font-bold whitespace-nowrap shrink-0 text-emerald-600">
+                                +Rp {{ number_format($pmt->amount, 0, ',', '.') }}
+                            </span>
                         </div>
-                    @else
-                        <p class="text-sm text-slate-500 text-center py-6">Belum ada catatan riwayat aktivitas.</p>
-                    @endif
+
+                        <div class="space-y-1">
+                            <p class="font-medium text-slate-800 leading-relaxed break-words">
+                                {{ $pmt->notes ?: ($pmt->type === 'dp' ? 'Uang Muka (DP)' : 'Pembayaran Servis') }}
+                            </p>
+                            <p class="text-[11px] text-slate-400">
+                                {{ $pmt->created_at->isoFormat('D MMM Y, HH:mm') }} WIB
+                            </p>
+                        </div>
+
+                        @if ($pmt->proof_path)
+                            <div class="pt-2.5 border-t border-slate-100">
+                                <x-button
+                                    type="button"
+                                    variant="outline"
+                                    icon="image"
+                                    @click="activeProofUrl = '{{ asset('storage/' . $pmt->proof_path) }}'"
+                                    class="w-full sm:w-auto"
+                                >
+                                    Lihat Bukti
+                                </x-button>
+                            </div>
+                        @endif
+                    </div>
+                </x-card>
+            @empty
+                <x-card rounded="rounded-lg">
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="space-y-0.5">
+                            <span class="font-semibold text-slate-800">Pembayaran Awal / DP</span>
+                            <div class="text-slate-500">Tercatat saat pembuatan order</div>
+                        </div>
+                        <span class="text-sm font-bold text-emerald-600">
+                            +Rp {{ number_format($order->paid_amount, 0, ',', '.') }}
+                        </span>
+                    </div>
+                </x-card>
+            @endforelse
+
+            <x-slot:footer>
+                <x-button
+                    type="button"
+                    variant="secondary"
+                    @click="showPaymentHistoryModal = false"
+                    class="w-full sm:w-auto"
+                >
+                    Tutup
+                </x-button>
+            </x-slot:footer>
+        </x-modal>
+
+        <!-- Lightbox: Bukti Pembayaran -->
+        <div
+            x-show="activeProofUrl !== null"
+            x-cloak
+            class="fixed inset-0 z-60 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div class="fixed inset-0 bg-slate-950/80 transition-opacity" @click="activeProofUrl = null"></div>
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-6">
+                <div
+                    class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all max-w-2xl w-full border border-slate-800/20"
+                    @click.away="activeProofUrl = null"
+                >
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="image" class="w-4 h-4 text-slate-500"></i>
+                            <h3 class="text-base font-semibold text-slate-900">Bukti Pembayaran</h3>
+                        </div>
+                        <button
+                            type="button"
+                            @click="activeProofUrl = null"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                            aria-label="Tutup"
+                        >
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="p-3 sm:p-4 bg-slate-900 flex items-center justify-center min-h-[260px] max-h-[70vh] overflow-hidden">
+                        <img :src="activeProofUrl" alt="Bukti Pembayaran" class="max-w-full max-h-[65vh] object-contain rounded-lg shadow-md" />
+                    </div>
+                    <div class="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-100 bg-white">
+                        <x-button
+                            type="button"
+                            variant="secondary"
+                            @click="activeProofUrl = null"
+                            class="w-full sm:w-auto"
+                        >
+                            Tutup
+                        </x-button>
+                    </div>
                 </div>
             </div>
         </div>

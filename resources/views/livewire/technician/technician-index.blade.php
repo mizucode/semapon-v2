@@ -40,19 +40,19 @@
         <x-stat-card
             label="Kuota Teknisi Toko"
             :value="$activeCount . ' / ' . $limit"
-            :description="$canAdd ? 'Sisa slot: ' . ($limit - $activeCount) . ' teknisi' : 'Batas paket tercapai'"
+            rounded="rounded-lg"
         />
 
         <x-stat-card
             label="Total Pekerjaan Selesai"
             :value="number_format($totalJobsCompleted) . ' Unit'"
-            description="Oleh seluruh tim teknisi"
+            rounded="rounded-lg"
         />
 
         <x-stat-card
             label="Total Komisi Terakumulasi"
             :value="'Rp ' . number_format($totalCommissionEarned, 0, ',', '.')"
-            description="Siap dicairkan / dibayarkan"
+            rounded="rounded-lg"
             class="col-span-2 sm:col-span-1"
         />
     </div>
@@ -122,7 +122,7 @@
                 @php
                     $formattedRate = rtrim(rtrim(number_format((float) $tech->commission_rate, 2, ',', '.'), '0'), ',');
                 @endphp
-                <x-card wire:key="tech-card-{{ $tech->id }}">
+                <x-card wire:key="tech-card-{{ $tech->id }}" rounded="rounded-lg">
                     <div class="space-y-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0">
@@ -140,12 +140,10 @@
                                     @endif
                                 </div>
                             </div>
-                            <x-badge :variant="$tech->isActive() ? 'success' : 'slate'" size="sm" class="shrink-0">
-                                {{ $tech->isActive() ? 'Aktif' : 'Nonaktif' }}
-                            </x-badge>
+                            <x-status-dot :status="$tech->isActive() ? 'active' : 'inactive'" />
                         </div>
 
-                        <div class="p-3.5 bg-slate-50/80 rounded-xl border border-slate-100 space-y-2 text-xs tabular-nums">
+                        <div class="p-3.5 bg-slate-50/80 rounded-lg border border-slate-100 space-y-2 text-xs tabular-nums">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-slate-500">Sistem Kerja</span>
                                 @if($tech->isSalaried())
@@ -159,7 +157,7 @@
                                 @endif
                             </div>
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-slate-500">Selesai Dikerjakan</span>
+                                <span class="text-slate-500">Servis Selesai</span>
                                 <span class="font-medium text-slate-800">{{ $tech->total_jobs_completed }} Unit</span>
                             </div>
                         </div>
@@ -191,33 +189,16 @@
     @endif
 
     <!-- Create Technician Modal -->
-    <div
-        x-data
-        x-show="$wire.showCreateModal"
-        x-cloak
-        @keydown.escape.window="$wire.showCreateModal = false"
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
+    <x-modal
+        show="$wire.showCreateModal"
+        close="$wire.showCreateModal = false"
+        title="Tambah Akun Teknisi Baru"
+        maxWidth="2xl"
+        submit="createTechnician"
     >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCreateModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-4 sm:space-y-5">
-                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Tambah Akun Teknisi Baru</h3>
-                    <button
-                        type="button"
-                        @click="$wire.showCreateModal = false"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <form wire:submit="createTechnician" class="space-y-4">
-                    @error('general')
-                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{{ $message }}</div>
-                    @enderror
+        @error('general')
+            <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{{ $message }}</div>
+        @enderror
 
                     <div>
                         <label for="t_name" class="block text-sm font-semibold text-slate-800 mb-2">
@@ -285,11 +266,11 @@
                         <label class="block text-sm font-semibold text-slate-800 mb-2">
                             Status / Sistem Kerja <span class="text-rose-500">*</span>
                         </label>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                             <button
                                 type="button"
                                 wire:click="$set('employment_type', 'salary')"
-                                class="p-3.5 rounded-xl border text-left transition-all cursor-pointer {{ $employment_type === 'salary' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
+                                class="w-full p-3.5 rounded-lg border text-left transition-all cursor-pointer {{ $employment_type === 'salary' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold {{ $employment_type === 'salary' ? 'text-primary-700' : 'text-slate-800' }}">Karyawan</span>
@@ -305,7 +286,7 @@
                             <button
                                 type="button"
                                 wire:click="$set('employment_type', 'commission')"
-                                class="p-3.5 rounded-xl border text-left transition-all cursor-pointer {{ $employment_type === 'commission' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
+                                class="w-full p-3.5 rounded-lg border text-left transition-all cursor-pointer {{ $employment_type === 'commission' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold {{ $employment_type === 'commission' ? 'text-primary-700' : 'text-slate-800' }}">Komisi</span>
@@ -322,20 +303,19 @@
                     </div>
 
                     @if($employment_type === 'commission')
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg bg-slate-50 border border-slate-200/80">
                             <div>
-                                <label for="t_comm_type" class="block text-sm font-semibold text-slate-800 mb-2">
+                                <label class="block text-sm font-semibold text-slate-800 mb-2">
                                     Model Komisi <span class="text-rose-500">*</span>
                                 </label>
-                                <select
+                                <x-custom-select
                                     wire:model.live="commission_type"
-                                    id="t_comm_type"
-                                    class="block w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                                >
-                                    <option value="percentage">Persentase (%) Jasa</option>
-                                    <option value="fixed">Nominal Tetap (Rp)</option>
-                                    <option value="profit_split">Bagi Hasil Laba (%)</option>
-                                </select>
+                                    :options="[
+                                        'percentage' => 'Persentase (%) Jasa',
+                                        'fixed' => 'Nominal Tetap (Rp)',
+                                        'profit_split' => 'Bagi Hasil Laba (%)',
+                                    ]"
+                                />
                                 @error('commission_type') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                             </div>
 
@@ -357,44 +337,24 @@
                         </div>
                     @endif
 
-                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showCreateModal = false" class="w-full sm:w-auto">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" loading="createTechnician" class="w-full sm:w-auto">
-                            Simpan & Buat Akun
-                        </x-button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showCreateModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="createTechnician" class="w-full sm:w-auto">
+                Simpan & Buat Akun
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 
     <!-- Edit Technician Modal -->
-    <div
-        x-data
-        x-show="$wire.showEditModal"
-        x-cloak
-        @keydown.escape.window="$wire.showEditModal = false"
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
+    <x-modal
+        show="$wire.showEditModal"
+        close="$wire.showEditModal = false"
+        title="Ubah Data Teknisi"
+        maxWidth="2xl"
+        submit="updateTechnician"
     >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showEditModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-2xl border border-slate-200 space-y-4 sm:space-y-5">
-                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Ubah Data Teknisi</h3>
-                    <button
-                        type="button"
-                        @click="$wire.showEditModal = false"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <form wire:submit="updateTechnician" class="space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label for="et_name" class="block text-sm font-semibold text-slate-800 mb-2">
@@ -424,42 +384,35 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-slate-200 bg-slate-50/60">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-800">Status Teknisi</label>
-                            <p class="text-xs text-slate-500 mt-0.5">Nonaktifkan jika teknisi sudah tidak aktif bekerja.</p>
-                        </div>
-                        <div class="grid grid-cols-2 sm:inline-flex rounded-lg border border-slate-200 bg-white p-1 gap-1 shrink-0">
-                            <x-button
-                                type="button"
-                                size="sm"
-                                :variant="$membership_status === 'active' ? 'success' : 'ghost'"
-                                wire:click="$set('membership_status', 'active')"
-                                class="w-full sm:w-auto"
+                    <div
+                        x-data="{ status: $wire.entangle('membership_status') }"
+                        class="flex items-center justify-between gap-4 p-4 rounded-lg border border-slate-200 bg-slate-50/70"
+                    >
+                        <div class="min-w-0">
+                            <span class="block text-sm font-semibold text-slate-800">Status Teknisi</span>
+                            <span
+                                class="block text-xs text-slate-500 mt-0.5"
+                                x-text="status === 'active' ? 'Aktif — dapat login dan menerima penugasan servis' : 'Nonaktif — akses login dan penugasan dinonaktifkan'"
                             >
-                                Aktif
-                            </x-button>
-                            <x-button
-                                type="button"
-                                size="sm"
-                                :variant="$membership_status === 'inactive' ? 'danger' : 'ghost'"
-                                wire:click="$set('membership_status', 'inactive')"
-                                class="w-full sm:w-auto"
-                            >
-                                Nonaktif
-                            </x-button>
+                                {{ $membership_status === 'active' ? 'Aktif — dapat login dan menerima penugasan servis' : 'Nonaktif — akses login dan penugasan dinonaktifkan' }}
+                            </span>
                         </div>
+                        <x-toggle
+                            id="et_membership_status"
+                            x-bind:checked="status === 'active'"
+                            x-on:change="status = $event.target.checked ? 'active' : 'inactive'"
+                        />
                     </div>
 
                     <div>
                         <label class="block text-sm font-semibold text-slate-800 mb-2">
                             Status / Sistem Kerja <span class="text-rose-500">*</span>
                         </label>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                             <button
                                 type="button"
                                 wire:click="$set('employment_type', 'salary')"
-                                class="p-3.5 rounded-xl border text-left transition-all cursor-pointer {{ $employment_type === 'salary' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
+                                class="w-full p-3.5 rounded-lg border text-left transition-all cursor-pointer {{ $employment_type === 'salary' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold {{ $employment_type === 'salary' ? 'text-primary-700' : 'text-slate-800' }}">Karyawan</span>
@@ -475,7 +428,7 @@
                             <button
                                 type="button"
                                 wire:click="$set('employment_type', 'commission')"
-                                class="p-3.5 rounded-xl border text-left transition-all cursor-pointer {{ $employment_type === 'commission' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
+                                class="w-full p-3.5 rounded-lg border text-left transition-all cursor-pointer {{ $employment_type === 'commission' ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/15' : 'border-slate-200 bg-white hover:border-slate-300' }}"
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold {{ $employment_type === 'commission' ? 'text-primary-700' : 'text-slate-800' }}">Komisi</span>
@@ -492,20 +445,19 @@
                     </div>
 
                     @if($employment_type === 'commission')
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg bg-slate-50 border border-slate-200/80">
                             <div>
-                                <label for="et_comm_type" class="block text-sm font-semibold text-slate-800 mb-2">
+                                <label class="block text-sm font-semibold text-slate-800 mb-2">
                                     Model Komisi <span class="text-rose-500">*</span>
                                 </label>
-                                <select
+                                <x-custom-select
                                     wire:model.live="commission_type"
-                                    id="et_comm_type"
-                                    class="block w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                                >
-                                    <option value="percentage">Persentase (%) Jasa</option>
-                                    <option value="fixed">Nominal Tetap (Rp)</option>
-                                    <option value="profit_split">Bagi Hasil Laba (%)</option>
-                                </select>
+                                    :options="[
+                                        'percentage' => 'Persentase (%) Jasa',
+                                        'fixed' => 'Nominal Tetap (Rp)',
+                                        'profit_split' => 'Bagi Hasil Laba (%)',
+                                    ]"
+                                />
                                 @error('commission_type') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                             </div>
 
@@ -545,69 +497,46 @@
                         @error('menu_permissions') <p class="text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showEditModal = false" class="w-full sm:w-auto">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" loading="updateTechnician" class="w-full sm:w-auto">
-                            Simpan Perubahan
-                        </x-button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showEditModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="updateTechnician" class="w-full sm:w-auto">
+                Simpan Perubahan
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 
     <!-- Reset Password Modal -->
-    <div
-        x-data
-        x-show="$wire.showResetPasswordModal"
-        x-cloak
-        @keydown.escape.window="$wire.showResetPasswordModal = false"
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
+    <x-modal
+        show="$wire.showResetPasswordModal"
+        close="$wire.showResetPasswordModal = false"
+        title="Reset Kata Sandi Teknisi"
+        maxWidth="lg"
+        submit="resetPassword"
     >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showResetPasswordModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-4 sm:space-y-5">
-                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Reset Kata Sandi Teknisi</h3>
-                    <button
-                        type="button"
-                        @click="$wire.showResetPasswordModal = false"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <form wire:submit="resetPassword" class="space-y-4">
-                    <div>
-                        <label for="rt_password" class="block text-sm font-semibold text-slate-800 mb-2">
-                            Kata Sandi Baru <span class="text-rose-500">*</span>
-                        </label>
-                        <input
-                            wire:model="new_password"
-                            type="password"
-                            id="rt_password"
-                            required
-                            placeholder="Minimal 8 karakter"
-                            class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                        >
-                        @error('new_password') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showResetPasswordModal = false" class="w-full sm:w-auto">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" loading="resetPassword" class="w-full sm:w-auto">
-                            Reset Kata Sandi
-                        </x-button>
-                    </div>
-                </form>
-            </div>
+        <div>
+            <label for="rt_password" class="block text-sm font-semibold text-slate-800 mb-2">
+                Kata Sandi Baru <span class="text-rose-500">*</span>
+            </label>
+            <input
+                wire:model="new_password"
+                type="password"
+                id="rt_password"
+                required
+                placeholder="Minimal 8 karakter"
+                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+            >
+            @error('new_password') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
         </div>
-    </div>
+
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showResetPasswordModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="resetPassword" class="w-full sm:w-auto">
+                Reset Kata Sandi
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 </div>

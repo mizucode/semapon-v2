@@ -26,14 +26,14 @@
 
     <form wire:submit="storeOrder" class="space-y-6">
         <!-- Data Pelanggan -->
-        <x-card title="Data Pelanggan" x-data="{ mode: $wire.entangle('customer_mode') }">
+        <x-card title="Data Pelanggan" rounded="rounded-lg" x-data="{ mode: $wire.entangle('customer_mode') }">
             <x-slot:action>
                 <div class="inline-flex p-1 bg-slate-100 rounded-lg">
                     <button
                         type="button"
                         @click="mode = 'existing'"
                         :class="mode === 'existing' ? 'bg-white text-slate-900 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 font-medium'"
-                        class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors"
+                        class="px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors"
                     >
                         Terdaftar
                     </button>
@@ -41,7 +41,7 @@
                         type="button"
                         @click="mode = 'new'"
                         :class="mode === 'new' ? 'bg-white text-slate-900 font-semibold shadow-xs' : 'text-slate-600 hover:text-slate-900 font-medium'"
-                        class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs cursor-pointer select-none transition-colors"
+                        class="px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors"
                     >
                         Pelanggan Baru
                     </button>
@@ -245,7 +245,7 @@
         </x-card>
 
         <!-- Data Perangkat Smartphone -->
-        <x-card title="Identitas Perangkat Smartphone" subtitle="Pilih dari katalog database atau isi secara manual">
+        <x-card title="Identitas Perangkat Smartphone" subtitle="Pilih dari katalog database atau isi secara manual" rounded="rounded-lg">
             <div
                 class="space-y-5 sm:space-y-6"
                 x-data="{
@@ -531,7 +531,7 @@
         </x-card>
 
         <!-- Keluhan & Kelengkapan -->
-        <x-card title="Keluhan Pelanggan & Kelengkapan">
+        <x-card title="Keluhan Pelanggan & Kelengkapan" rounded="rounded-lg">
             <div class="space-y-5 sm:space-y-6">
                 <div>
                     <label for="complaints" class="block text-sm font-semibold text-slate-800 mb-2">Keluhan Utama Kerusakan <span class="text-rose-500">*</span></label>
@@ -560,8 +560,8 @@
         </x-card>
 
         <!-- Checklist Kondisi Fisik Saat Masuk -->
-        <x-card title="Checklist Kondisi Fisik Awal">
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5 sm:gap-y-6">
+        <x-card title="Checklist Kondisi Fisik Awal" rounded="rounded-lg">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-5 sm:gap-y-6">
                 <div>
                     <label class="block text-sm font-semibold text-slate-800 mb-2">Kaca Layar</label>
                     <x-custom-select
@@ -839,7 +839,7 @@
         </x-card>
 
         <!-- Estimasi Biaya & Penugasan Teknisi -->
-        <x-card title="Estimasi Biaya & Penugasan">
+        <x-card title="Estimasi Biaya & Penugasan" rounded="rounded-lg">
             <div class="space-y-5 sm:space-y-6">
                 <div>
                     <label for="technician_id" class="block text-sm font-semibold text-slate-800 mb-2">Tugaskan Teknisi</label>
@@ -859,15 +859,13 @@
                             label="Tentukan Nanti"
                         />
                     </div>
-                    <div x-show="undeterminedCost" x-cloak class="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex items-center justify-between transition-all">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                                <i data-lucide="help-circle" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <span class="font-bold text-slate-900 block">Pending Estimasi Biaya</span>
-                                <span class="text-[11px] text-slate-600 block mt-0.5">Biaya Menunggu Diagnosa Teknisi</span>
-                            </div>
+                    <div x-show="undeterminedCost" x-cloak class="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs flex items-center gap-3 transition-all">
+                        <div class="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-slate-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <span class="text-sm font-semibold text-slate-800 block">Menunggu hasil diagnosa</span>
+                            <span class="text-xs text-slate-500 block mt-0.5">Biaya dapat diisi setelah teknisi memeriksa unit.</span>
                         </div>
                     </div>
                     <div x-show="!undeterminedCost" x-cloak>
@@ -893,15 +891,13 @@
                             label="Tentukan Nanti"
                         />
                     </div>
-                    <div x-show="undeterminedCompletion" x-cloak class="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex items-center justify-between transition-all">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                                <i data-lucide="clock" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <span class="font-bold text-slate-900 block">Pending Estimasi Selesai</span>
-                                <span class="text-[11px] text-slate-600 block mt-0.5">Estimasi Selesai Menyusul</span>
-                            </div>
+                    <div x-show="undeterminedCompletion" x-cloak class="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs flex items-center gap-3 transition-all">
+                        <div class="w-8 h-8 rounded-lg bg-white border border-slate-200/80 text-slate-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="clock" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <span class="text-sm font-semibold text-slate-800 block">Belum ditentukan</span>
+                            <span class="text-xs text-slate-500 block mt-0.5">Target selesai dapat diatur setelah pemeriksaan unit.</span>
                         </div>
                     </div>
                     <div x-show="!undeterminedCompletion" x-cloak>
@@ -928,14 +924,14 @@
                         onkeydown="if(!/[0-9]/.test(event.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End','Enter','.'].includes(event.key) && !event.ctrlKey && !event.metaKey){ event.preventDefault(); }"
                         class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
                     >
-                    <span class="block mt-1.5 text-2xs text-slate-400">Isi 0 jika tidak ada pembayaran di awal</span>
+                    <span class="block mt-1.5 text-xs text-slate-400">Isi 0 jika tidak ada pembayaran di awal</span>
                 </div>
             </div>
         </x-card>
 
-        <div class="flex items-center sm:justify-end pt-4">
+        <div class="flex items-center sm:justify-end">
             <x-button type="submit" variant="primary" size="lg" loading="storeOrder" class="w-full sm:w-auto">
-                Buat Orderan
+                Buat Order
             </x-button>
         </div>
     </form>

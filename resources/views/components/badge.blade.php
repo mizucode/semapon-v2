@@ -1,1 +1,3 @@
-<x-status-badge {{ $attributes }}>{{ $slot }}</x-status-badge>
+@props(['tinted' => true])
+
+<x-status-badge :tinted="$tinted" {{ $attributes }}>{{ $slot }}</x-status-badge>

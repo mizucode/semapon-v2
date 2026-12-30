@@ -5,7 +5,9 @@
 ])
 
 @php
-$wireModel = $attributes->wire('model')->value();
+$wireDirective = $attributes->wire('model');
+$wireModel = $wireDirective->value();
+$isLive = $wireDirective->hasModifier('live');
 $currentValue = $wireModel ? data_get($this, $wireModel) : null;
 $labelsJson = json_encode($options);
 @endphp
@@ -13,7 +15,7 @@ $labelsJson = json_encode($options);
 <div
     x-data="{
         open: false,
-        selected: $wire.entangle('{{ $wireModel }}'),
+        selected: $wire.entangle('{{ $wireModel }}'){{ $isLive ? '.live' : '' }},
         labels: {{ $labelsJson }},
         get label() {
             return this.labels[this.selected] ?? '{{ $placeholder }}';
@@ -21,7 +23,7 @@ $labelsJson = json_encode($options);
     }"
     @click.outside="open = false"
     @keydown.escape.window="open = false"
-    class="relative"
+    {{ $attributes->only('class')->merge(['class' => 'relative']) }}
 >
     <button
         type="button"
@@ -56,7 +58,7 @@ $labelsJson = json_encode($options);
         class="absolute left-0 right-0 mt-1.5 bg-white rounded-lg shadow-xl border border-slate-100 py-1.5 z-40 max-h-60 overflow-y-auto divide-y divide-slate-50"
     >
         @if($header)
-            <div class="px-3.5 py-1.5 text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">
+            <div class="px-3.5 py-2 sm:py-1.5 text-[11px] sm:text-3xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 mb-1">
                 {{ $header }}
             </div>
         @endif
@@ -66,10 +68,10 @@ $labelsJson = json_encode($options);
                 <button
                     type="button"
                     @click="selected = '{{ $val }}'; open = false"
-                    class="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left transition-colors cursor-pointer"
+                    class="w-full flex items-center justify-between px-3.5 py-2.5 sm:py-2 text-sm sm:text-xs text-left transition-colors cursor-pointer"
                     :class="selected == '{{ $val }}' ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-slate-700 hover:bg-slate-50'"
                 >
-                    <span>{{ $text }}</span>
+                    <span class="truncate">{{ $text }}</span>
                     <svg
                         x-show="selected == '{{ $val }}'"
                         class="w-4 h-4 text-primary-600 shrink-0 ml-2"

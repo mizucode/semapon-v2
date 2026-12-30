@@ -79,7 +79,6 @@
                                 :href="$item['url']"
                                 wire:navigate
                                 variant="outline"
-                                size="sm"
                                 iconRight="arrow-right"
                                 class="w-full sm:w-auto"
                             >

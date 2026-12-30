@@ -217,7 +217,6 @@
                             <x-button
                                 type="button"
                                 variant="success"
-                                size="sm"
                                 icon="check"
                                 wire:click="toggleSuspend('{{ $t->id }}')"
                                 wire:confirm="Aktifkan kembali toko '{{ $t->name }}'?"
@@ -229,7 +228,6 @@
                             <x-button
                                 type="button"
                                 variant="danger"
-                                size="sm"
                                 icon="slash"
                                 wire:click="toggleSuspend('{{ $t->id }}')"
                                 wire:confirm="Yakin ingin menangguhkan (suspend) toko '{{ $t->name }}'? Owner dan teknisi tidak akan dapat mengakses sistem."

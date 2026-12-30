@@ -106,7 +106,6 @@
                                     :href="route('orders.show', $item->reference_id)"
                                     wire:navigate
                                     variant="primary"
-                                    size="sm"
                                     iconRight="arrow-right"
                                     class="flex-1 sm:flex-initial"
                                 >
@@ -117,7 +116,6 @@
                                     :href="route('inventory.index')"
                                     wire:navigate
                                     variant="primary"
-                                    size="sm"
                                     iconRight="arrow-right"
                                     class="flex-1 sm:flex-initial"
                                 >
@@ -129,7 +127,6 @@
                                 <x-button
                                     type="button"
                                     variant="outline"
-                                    size="sm"
                                     icon="check"
                                     wire:click="markAsRead('{{ $item->id }}')"
                                     loading="markAsRead('{{ $item->id }}')"

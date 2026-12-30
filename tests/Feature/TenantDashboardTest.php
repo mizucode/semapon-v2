@@ -257,5 +257,5 @@ test('dashboard hides revenue for salaried technician and shows commission from 
     Livewire::test(TenantDashboard::class)
         ->assertSee('Pendapatan Hari Ini')
         ->assertSee('Rp 700.000')
-        ->assertSee('dari 2 servis selesai hari ini');
+        ->assertSee('Selesai Hari Ini');
 });

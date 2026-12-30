@@ -157,14 +157,14 @@
                         </div>
 
                         <!-- 2. Contact, Address & Devices -->
-                        <div class="space-y-1.5 text-xs text-slate-600">
+                        <div class="space-y-2.5 text-xs text-slate-600">
                             <div class="flex items-center justify-between gap-2 tabular-nums">
-                                <span class="inline-flex items-center gap-1.5 min-w-0 truncate font-medium text-slate-700">
+                                <span class="inline-flex items-center gap-2 min-w-0 truncate font-medium text-slate-700">
                                     <x-whatsapp-icon class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                                     <span class="truncate">{{ $customer->phone }}</span>
                                 </span>
                                 @if(($customer->devices_count ?? 0) > 0)
-                                    <span class="inline-flex items-center gap-1 text-slate-500 whitespace-nowrap shrink-0">
+                                    <span class="inline-flex items-center gap-1.5 text-slate-500 whitespace-nowrap shrink-0">
                                         <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-400"></i>
                                         <span>{{ $customer->devices_count }} unit</span>
                                     </span>
@@ -172,7 +172,7 @@
                             </div>
 
                             @if($customer->address)
-                                <p class="text-slate-500 flex items-start gap-1.5 leading-relaxed">
+                                <p class="text-slate-500 flex items-start gap-2 leading-relaxed">
                                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i>
                                     <span class="line-clamp-2 break-words">{{ $customer->address }}</span>
                                 </p>
@@ -182,22 +182,24 @@
                         <!-- 3. Actions -->
                         <div class="pt-3 border-t border-slate-100 grid {{ $customer->formatted_phone ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
                             @if($customer->formatted_phone)
-                                <a
+                                <x-button
                                     href="https://wa.me/{{ $customer->formatted_phone }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="inline-flex items-center justify-center gap-1.5 h-10 px-3 text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-lg active:translate-y-px transition-all"
+                                    variant="success"
+                                    icon="whatsapp"
+                                    aria-label="Chat WhatsApp {{ $customer->name }}"
+                                    class="w-full px-3! whitespace-nowrap"
                                 >
-                                    <x-whatsapp-icon class="w-4 h-4 text-emerald-600 shrink-0" />
-                                    <span>WhatsApp</span>
-                                </a>
+                                    WhatsApp
+                                </x-button>
                             @endif
                             <x-button
                                 href="{{ route('customers.show', $customer->id) }}"
                                 wire:navigate
                                 variant="primary"
                                 icon="eye"
-                                class="w-full"
+                                class="w-full px-3! whitespace-nowrap"
                             >
                                 Detail
                             </x-button>
@@ -214,30 +216,13 @@
     @endif
 
     <!-- Create Customer Modal -->
-    <div
-        x-data
-        x-show="$wire.showCreateModal"
-        x-cloak
-        @keydown.escape.window="$wire.showCreateModal = false"
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
+    <x-modal
+        show="$wire.showCreateModal"
+        close="$wire.showCreateModal = false"
+        title="Tambah Pelanggan Baru"
+        maxWidth="xl"
+        submit="createCustomer"
     >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCreateModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-4 sm:space-y-5">
-                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Tambah Pelanggan Baru</h3>
-                    <button
-                        type="button"
-                        @click="$wire.showCreateModal = false"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <form wire:submit="createCustomer" class="space-y-4">
                     <div>
                         <label for="c_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
                             Nama Lengkap <span class="text-rose-500">*</span>
@@ -299,7 +284,7 @@
                     </div>
 
                     <div>
-                        <label for="c_notes" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Catatan Tambahan (Opsional)</label>
+                        <label for="c_notes" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Catatan Tambahan</label>
                         <input
                             wire:model="notes"
                             type="text"
@@ -310,44 +295,24 @@
                         @error('notes') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showCreateModal = false" class="w-full sm:w-auto">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" loading="createCustomer" class="w-full sm:w-auto">
-                            Simpan Pelanggan
-                        </x-button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showCreateModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="createCustomer" class="w-full sm:w-auto">
+                Simpan Pelanggan
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 
     <!-- Edit Customer Modal -->
-    <div
-        x-data
-        x-show="$wire.showEditModal"
-        x-cloak
-        @keydown.escape.window="$wire.showEditModal = false"
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
+    <x-modal
+        show="$wire.showEditModal"
+        close="$wire.showEditModal = false"
+        title="Ubah Data Pelanggan"
+        maxWidth="xl"
+        submit="updateCustomer"
     >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showEditModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-xl border border-slate-200 space-y-4 sm:space-y-5">
-                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Ubah Data Pelanggan</h3>
-                    <button
-                        type="button"
-                        @click="$wire.showEditModal = false"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <form wire:submit="updateCustomer" class="space-y-4">
                     <div>
                         <label for="e_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
                             Nama Lengkap <span class="text-rose-500">*</span>
@@ -405,7 +370,7 @@
                     </div>
 
                     <div>
-                        <label for="e_notes" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Catatan Tambahan (Opsional)</label>
+                        <label for="e_notes" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Catatan Tambahan</label>
                         <input
                             wire:model="notes"
                             type="text"
@@ -415,16 +380,13 @@
                         @error('notes') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showEditModal = false" class="w-full sm:w-auto">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" loading="updateCustomer" class="w-full sm:w-auto">
-                            Simpan Perubahan
-                        </x-button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showEditModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="updateCustomer" class="w-full sm:w-auto">
+                Simpan Perubahan
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 </div>

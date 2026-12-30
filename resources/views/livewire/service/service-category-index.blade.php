@@ -169,7 +169,7 @@
             @foreach($categories as $category)
                 <x-card wire:key="cat-card-{{ $category->id }}">
                     <div class="space-y-3">
-                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                        <div class="flex items-center justify-between gap-2 {{ $category->description ? 'pb-2.5 border-b border-slate-100' : '' }}">
                             <x-badge :variant="$category->badge_color ?: 'primary'" size="sm" class="max-w-[70%] truncate">
                                 {{ $category->name }}
                             </x-badge>
@@ -240,105 +240,85 @@
     @endif
 
     <!-- Add/Edit Category Modal -->
-    <div
-        x-data
-        x-show="$wire.showCategoryModal"
-        x-cloak
-        @keydown.escape.window="$wire.showCategoryModal = false"
-        class="fixed inset-0 z-50 overflow-y-auto"
-        aria-modal="true"
+    <x-modal
+        show="$wire.showCategoryModal"
+        close="$wire.showCategoryModal = false"
+        :title="$editingCategoryId ? 'Ubah Kategori' : 'Tambah Kategori Baru'"
+        maxWidth="lg"
+        submit="saveCategory"
     >
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" @click="$wire.showCategoryModal = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative transform overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-2xl transition-all w-full max-w-lg border border-slate-200 space-y-4 sm:space-y-5">
-                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="text-base sm:text-lg font-bold text-slate-900">{{ $editingCategoryId ? 'Ubah Kategori' : 'Tambah Kategori Baru' }}</h3>
-                    <button
-                        type="button"
-                        @click="$wire.showCategoryModal = false"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <form wire:submit="saveCategory" class="space-y-4">
-                    <div>
-                        <label for="cat_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
-                            Nama Kategori <span class="text-rose-500">*</span>
-                        </label>
-                        <input
-                            wire:model="name"
-                            type="text"
-                            id="cat_name"
-                            required
-                            placeholder="Contoh: Layar & Touchscreen"
-                            class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                        >
-                        @error('name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div>
-                        <label for="cat_desc" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Deskripsi</label>
-                        <textarea
-                            wire:model="description"
-                            id="cat_desc"
-                            rows="2"
-                            placeholder="Keterangan singkat kategori layanan (opsional)..."
-                            class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                        ></textarea>
-                        @error('description') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div x-data="{ selectedColor: $wire.entangle('badge_color') }">
-                        <label class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
-                            Warna Badge <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            @foreach($badgeColors as $colorKey => $colorMeta)
-                                <label
-                                    class="relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border cursor-pointer transition-all"
-                                    :class="selectedColor === '{{ $colorKey }}' ? 'bg-primary-50/70 border-primary-500 ring-2 ring-primary-500/15' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'"
-                                >
-                                    <input
-                                        type="radio"
-                                        name="badge_color"
-                                        x-model="selectedColor"
-                                        value="{{ $colorKey }}"
-                                        class="sr-only"
-                                    >
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <span class="w-3 h-3 rounded-full shrink-0 {{ $colorMeta['dot'] }}"></span>
-                                        <span
-                                            class="text-xs truncate"
-                                            :class="selectedColor === '{{ $colorKey }}' ? 'font-semibold text-primary-900' : 'font-medium text-slate-700'"
-                                        >
-                                            {{ $colorMeta['label'] }}
-                                        </span>
-                                    </div>
-                                    <span
-                                        class="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0"
-                                        :class="selectedColor === '{{ $colorKey }}' ? 'bg-primary-600 text-white' : 'border border-slate-300 bg-white'"
-                                    >
-                                        <svg x-show="selectedColor === '{{ $colorKey }}'" x-cloak class="w-2.5 h-2.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                    </span>
-                                </label>
-                            @endforeach
-                        </div>
-                        @error('badge_color') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                        <x-button type="button" variant="secondary" @click="$wire.showCategoryModal = false" class="w-full sm:w-auto">
-                            Batal
-                        </x-button>
-                        <x-button type="submit" variant="primary" loading="saveCategory" class="w-full sm:w-auto">
-                            Simpan Kategori
-                        </x-button>
-                    </div>
-                </form>
-            </div>
+        <div>
+            <label for="cat_name" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
+                Nama Kategori <span class="text-rose-500">*</span>
+            </label>
+            <input
+                wire:model="name"
+                type="text"
+                id="cat_name"
+                required
+                placeholder="Contoh: Layar & Touchscreen"
+                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+            >
+            @error('name') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
         </div>
-    </div>
+
+        <div>
+            <label for="cat_desc" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">Deskripsi</label>
+            <textarea
+                wire:model="description"
+                id="cat_desc"
+                rows="2"
+                placeholder="Keterangan singkat kategori layanan (opsional)..."
+                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
+            ></textarea>
+            @error('description') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+        </div>
+
+        <div x-data="{ selectedColor: $wire.entangle('badge_color') }">
+            <label class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
+                Warna Badge <span class="text-rose-500">*</span>
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                @foreach($badgeColors as $colorKey => $colorMeta)
+                    <label
+                        class="relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border cursor-pointer transition-all"
+                        :class="selectedColor === '{{ $colorKey }}' ? 'bg-primary-50/70 border-primary-500 ring-2 ring-primary-500/15' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'"
+                    >
+                        <input
+                            type="radio"
+                            name="badge_color"
+                            x-model="selectedColor"
+                            value="{{ $colorKey }}"
+                            class="sr-only"
+                        >
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3 h-3 rounded-full shrink-0 {{ $colorMeta['dot'] }}"></span>
+                            <span
+                                class="text-xs truncate"
+                                :class="selectedColor === '{{ $colorKey }}' ? 'font-semibold text-primary-900' : 'font-medium text-slate-700'"
+                            >
+                                {{ $colorMeta['label'] }}
+                            </span>
+                        </div>
+                        <span
+                            class="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0"
+                            :class="selectedColor === '{{ $colorKey }}' ? 'bg-primary-600 text-white' : 'border border-slate-300 bg-white'"
+                        >
+                            <svg x-show="selectedColor === '{{ $colorKey }}'" x-cloak class="w-2.5 h-2.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            @error('badge_color') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
+        </div>
+
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showCategoryModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="saveCategory" class="w-full sm:w-auto">
+                Simpan Kategori
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 </div>

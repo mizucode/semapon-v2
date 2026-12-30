@@ -250,108 +250,88 @@
 
     <!-- Modal: Checkout / Payment Details -->
     @if ($showCheckoutModal && $selectedPlanForCheckout)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-xl w-full p-4 sm:p-7 space-y-4 sm:space-y-5 border border-slate-200">
-                <div class="pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Upgrade ke Paket {{ $selectedPlanForCheckout->name }}</h2>
-                        <span class="text-xs text-slate-500">Siklus: {{ ucfirst($billingCycle) }}</span>
-                    </div>
-                    <button
-                        type="button"
-                        wire:click="$set('showCheckoutModal', false)"
-                        aria-label="Tutup modal"
-                        class="p-1.5 -mr-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                @if (!$activeInvoice)
-                    <!-- Step 1: Review & Generate Invoice -->
-                    <div class="space-y-4 text-xs">
-                        <div class="p-4 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-100 space-y-2 tabular-nums">
-                            <div class="flex justify-between">
-                                <span class="text-slate-600">Paket:</span>
-                                <span class="font-bold text-slate-900">{{ $selectedPlanForCheckout->name }}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-600">Periode:</span>
-                                <span class="font-medium text-slate-800">{{ $billingCycle === 'yearly' ? '1 Tahun' : '1 Bulan' }}</span>
-                            </div>
-                            <div class="flex justify-between pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
-                                <span>Total Tagihan:</span>
-                                <span>
-                                    Rp{{ number_format($billingCycle === 'yearly' ? $selectedPlanForCheckout->price_yearly : $selectedPlanForCheckout->price_monthly, 0, ',', '.') }}
-                                </span>
-                            </div>
+        <x-modal
+            close="$wire.set('showCheckoutModal', false)"
+            :title="'Upgrade ke Paket ' . $selectedPlanForCheckout->name"
+            :subtitle="'Siklus: ' . ucfirst($billingCycle)"
+            maxWidth="xl"
+        >
+            @if (!$activeInvoice)
+                <!-- Step 1: Review & Generate Invoice -->
+                <div class="space-y-4 text-xs">
+                    <div class="p-4 rounded-lg bg-slate-50 border border-slate-100 space-y-2 tabular-nums">
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Paket:</span>
+                            <span class="font-bold text-slate-900">{{ $selectedPlanForCheckout->name }}</span>
                         </div>
-
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Dengan mengklik tombol di bawah, invoice resmi akan diterbitkan dengan nomor rekening tujuan transfer.
-                        </p>
-
-                        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-slate-100">
-                            <x-button
-                                type="button"
-                                variant="secondary"
-                                wire:click="$set('showCheckoutModal', false)"
-                                class="w-full sm:w-auto"
-                            >
-                                Batal
-                            </x-button>
-                            <x-button
-                                type="button"
-                                variant="primary"
-                                wire:click="generateInvoice"
-                                loading="generateInvoice"
-                                class="w-full sm:flex-1"
-                            >
-                                Terbitkan Invoice Pembayaran
-                            </x-button>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600">Periode:</span>
+                            <span class="font-medium text-slate-800">{{ $billingCycle === 'yearly' ? '1 Tahun' : '1 Bulan' }}</span>
                         </div>
-                    </div>
-                @else
-                    <!-- Step 2: Payment Instructions -->
-                    <div class="space-y-4 text-xs">
-                        <div class="p-4 rounded-xl sm:rounded-2xl bg-primary-50 border border-primary-100 space-y-2 text-center tabular-nums">
-                            <span class="text-xs uppercase tracking-wider text-primary-800 font-semibold block">Total yang Harus Ditransfer</span>
-                            <span class="text-2xl font-bold text-primary-950 block">
-                                Rp{{ number_format($activeInvoice->amount, 0, ',', '.') }}
+                        <div class="flex justify-between pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
+                            <span>Total Tagihan:</span>
+                            <span>
+                                Rp{{ number_format($billingCycle === 'yearly' ? $selectedPlanForCheckout->price_yearly : $selectedPlanForCheckout->price_monthly, 0, ',', '.') }}
                             </span>
-                            <span class="text-xs text-primary-700 block">No. Invoice: #{{ $activeInvoice->invoice_number }}</span>
-                        </div>
-
-                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5">
-                            <span class="font-bold text-slate-800 block text-xs uppercase">Rekening Tujuan Transfer:</span>
-                            <p class="text-slate-700">Bank Central Asia (BCA): <strong>8801-9922-3344</strong></p>
-                            <p class="text-slate-700">Atas Nama: <strong>PT SEMAPON TEKNOLOGI NUSANTARA</strong></p>
-                        </div>
-
-                        <div class="pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 border-t border-slate-100">
-                            <x-button
-                                type="button"
-                                variant="secondary"
-                                wire:click="$set('showCheckoutModal', false)"
-                                class="w-full sm:w-auto"
-                            >
-                                Batal
-                            </x-button>
-                            <x-button
-                                type="button"
-                                variant="success"
-                                icon="check-circle"
-                                wire:click="simulatePay"
-                                loading="simulatePay"
-                                class="w-full sm:flex-1"
-                            >
-                                Saya Sudah Transfer (Konfirmasi)
-                            </x-button>
                         </div>
                     </div>
+
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        Dengan mengklik tombol di bawah, invoice resmi akan diterbitkan dengan nomor rekening tujuan transfer.
+                    </p>
+                </div>
+            @else
+                <!-- Step 2: Payment Instructions -->
+                <div class="space-y-4 text-xs">
+                    <div class="p-4 rounded-lg bg-primary-50 border border-primary-100 space-y-2 text-center tabular-nums">
+                        <span class="text-xs uppercase tracking-wider text-primary-800 font-semibold block">Total yang Harus Ditransfer</span>
+                        <span class="text-2xl font-bold text-primary-950 block">
+                            Rp{{ number_format($activeInvoice->amount, 0, ',', '.') }}
+                        </span>
+                        <span class="text-xs text-primary-700 block">No. Invoice: #{{ $activeInvoice->invoice_number }}</span>
+                    </div>
+
+                    <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-100 space-y-1.5">
+                        <span class="font-bold text-slate-800 block text-xs uppercase">Rekening Tujuan Transfer:</span>
+                        <p class="text-slate-700">Bank Central Asia (BCA): <strong>8801-9922-3344</strong></p>
+                        <p class="text-slate-700">Atas Nama: <strong>PT SEMAPON TEKNOLOGI NUSANTARA</strong></p>
+                    </div>
+                </div>
+            @endif
+
+            <x-slot:footer>
+                <x-button
+                    type="button"
+                    variant="secondary"
+                    wire:click="$set('showCheckoutModal', false)"
+                    class="w-full sm:w-auto"
+                >
+                    Batal
+                </x-button>
+                @if (!$activeInvoice)
+                    <x-button
+                        type="button"
+                        variant="primary"
+                        wire:click="generateInvoice"
+                        loading="generateInvoice"
+                        class="w-full sm:w-auto"
+                    >
+                        Terbitkan Invoice Pembayaran
+                    </x-button>
+                @else
+                    <x-button
+                        type="button"
+                        variant="success"
+                        icon="check-circle"
+                        wire:click="simulatePay"
+                        loading="simulatePay"
+                        class="w-full sm:w-auto"
+                    >
+                        Saya Sudah Transfer (Konfirmasi)
+                    </x-button>
                 @endif
-            </div>
-        </div>
+            </x-slot:footer>
+        </x-modal>
     @endif
 </div>
 
