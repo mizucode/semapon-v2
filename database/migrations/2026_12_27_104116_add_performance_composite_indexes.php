@@ -43,9 +43,11 @@ return new class extends Migration
             $table->dropIndex('ct_store_type_created_idx');
         });
 
-        Schema::table('purchases', function (Blueprint $table) {
-            $table->dropIndex('purchases_store_date_idx');
-        });
+        if (Schema::hasTable('purchases') && Schema::hasIndex('purchases', 'purchases_store_date_idx')) {
+            Schema::table('purchases', function (Blueprint $table): void {
+                $table->dropIndex('purchases_store_date_idx');
+            });
+        }
 
         Schema::table('reminders', function (Blueprint $table) {
             $table->dropIndex('reminders_store_type_read_ref_idx');

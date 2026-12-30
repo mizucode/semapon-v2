@@ -160,6 +160,8 @@ class InventoryService
         }
 
         return DB::transaction(function () use ($order, $product, $quantity, $userId) {
+            $order = $order->lockedForUpdate();
+            $order->ensureItemsEditable();
             /** @var Product $lockedProduct */
             $lockedProduct = Product::withoutGlobalScopes()
                 ->lockForUpdate()
@@ -218,6 +220,8 @@ class InventoryService
         }
 
         return DB::transaction(function () use ($order, $product, $quantity, $userId) {
+            $order = $order->lockedForUpdate();
+            $order->ensureItemsEditable();
             /** @var Product $lockedProduct */
             $lockedProduct = Product::withoutGlobalScopes()
                 ->lockForUpdate()
@@ -273,18 +277,7 @@ class InventoryService
                 'technician_id' => $order->technician_id,
             ]);
 
-            $newTotal = $order->items()->sum('price');
-            $order->total_cost = $newTotal;
-
-            if ($order->paid_amount >= $newTotal && $newTotal > 0) {
-                $order->payment_status = 'paid';
-            } elseif ($order->paid_amount > 0) {
-                $order->payment_status = 'partially_paid';
-            } else {
-                $order->payment_status = 'unpaid';
-            }
-
-            $order->save();
+            $order->recalculateItems();
 
             return $orderPart;
         });
@@ -296,12 +289,15 @@ class InventoryService
     public function returnPartFromOrder(ServiceOrderPart $part, ?string $userId = null): void
     {
         DB::transaction(function () use ($part, $userId) {
+            $order = ServiceOrder::where('store_id', $part->store_id)->lockForUpdate()->findOrFail($part->service_order_id);
+            $part = $order->parts()->lockForUpdate()->find($part->id);
+            if (! $part) {
+                return;
+            }
             /** @var Product $lockedProduct */
             $lockedProduct = Product::withoutGlobalScopes()
                 ->lockForUpdate()
                 ->findOrFail($part->product_id);
-
-            $order = ServiceOrder::withoutGlobalScopes()->findOrFail($part->service_order_id);
 
             $stockBefore = $lockedProduct->stock;
             $stockAfter = $stockBefore + $part->quantity;

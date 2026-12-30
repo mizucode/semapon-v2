@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DocumentSequence;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -36,22 +37,9 @@ class Payment extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (Payment $payment) {
+        static::creating(function (Payment $payment): void {
             if (empty($payment->payment_number)) {
-                $prefix = 'PAY-'.date('Ym').'-';
-                $latest = static::withoutGlobalScopes()
-                    ->where('store_id', $payment->store_id)
-                    ->where('payment_number', 'like', "{$prefix}%")
-                    ->latest('id')
-                    ->value('payment_number');
-
-                $nextNumber = 1;
-                if ($latest) {
-                    $parts = explode('-', $latest);
-                    $nextNumber = ((int) end($parts)) + 1;
-                }
-
-                $payment->payment_number = $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+                $payment->payment_number = app(DocumentSequence::class)->next('PAY-'.now()->format('Ym').'-', $payment->store_id);
             }
         });
     }

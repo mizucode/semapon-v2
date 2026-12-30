@@ -26,20 +26,27 @@ class SimpleXlsxBuilder
     public const STYLE_INTEGER = 8;
 
     /**
-     * @var list<array{name: string, rows: list<list<array{value: string|int|float|null, type: string, style: int}>>}>
+     * @var list<array{name: string, rows: iterable}>
      */
     protected array $sheets = [];
 
     /**
      * Add a new worksheet.
      *
-     * @param  list<list<array{value: string|int|float|null, type?: string, style?: int}|string|int|float|null>>  $rows
+     * @param  iterable<list<array{value: string|int|float|null, type?: string, style?: int}|string|int|float|null>>  $rows
      */
-    public function addSheet(string $name, array $rows): self
+    public function addSheet(string $name, iterable $rows): self
     {
-        $sanitizedName = $this->sanitizeSheetName($name);
-        $normalizedRows = [];
+        $this->sheets[] = [
+            'name' => $this->sanitizeSheetName($name),
+            'rows' => $rows,
+        ];
 
+        return $this;
+    }
+
+    private function normalizedRows(iterable $rows): \Generator
+    {
         foreach ($rows as $row) {
             $normalizedRow = [];
             foreach ($row as $cell) {
@@ -53,15 +60,8 @@ class SimpleXlsxBuilder
                     $normalizedRow[] = ['value' => $cell, 'type' => $type, 'style' => self::STYLE_CELL];
                 }
             }
-            $normalizedRows[] = $normalizedRow;
+            yield $normalizedRow;
         }
-
-        $this->sheets[] = [
-            'name' => $sanitizedName,
-            'rows' => $normalizedRows,
-        ];
-
-        return $this;
     }
 
     /**
@@ -90,15 +90,32 @@ class SimpleXlsxBuilder
         $zip->addFromString('xl/_rels/workbook.xml.rels', $this->buildWorkbookRelsXml());
         $zip->addFromString('xl/styles.xml', $this->buildStylesXml());
 
-        foreach ($this->sheets as $index => $sheet) {
-            $sheetNumber = $index + 1;
-            $zip->addFromString("xl/worksheets/sheet{$sheetNumber}.xml", $this->buildWorksheetXml($sheet['rows']));
+        $paths = [];
+        try {
+            foreach ($this->sheets as $index => $sheet) {
+                $sheetNumber = $index + 1;
+                $path = tempnam(sys_get_temp_dir(), 'sheet_');
+                if ($path === false) {
+                    throw new RuntimeException('Unable to create worksheet.');
+                }
+                $paths[] = $path;
+                $this->writeWorksheet($sheet['rows'], $path);
+                if (! $zip->addFile($path, "xl/worksheets/sheet{$sheetNumber}.xml")) {
+                    throw new RuntimeException('Unable to add worksheet.');
+                }
+            }
+
+            if (! $zip->close()) {
+                throw new RuntimeException('Unable to close workbook.');
+            }
+            $content = file_get_contents($tempPath);
+        } finally {
+            unset($zip);
+            foreach ($paths as $path) {
+                @unlink($path);
+            }
+            @unlink($tempPath);
         }
-
-        $zip->close();
-
-        $content = file_get_contents($tempPath);
-        @unlink($tempPath);
 
         if ($content === false) {
             throw new RuntimeException('Unable to read generated XLSX content.');
@@ -245,15 +262,16 @@ class SimpleXlsxBuilder
             .'</styleSheet>';
     }
 
-    /**
-     * @param  list<list<array{value: string|int|float|null, type: string, style: int}>>  $rows
-     */
-    protected function buildWorksheetXml(array $rows): string
+    private function writeWorksheet(iterable $rows, string $path): void
     {
         $colWidths = [];
-        $rowsXml = '';
+        $body = tmpfile();
+        $output = fopen($path, 'wb');
+        if (! $body || ! $output) {
+            throw new RuntimeException('Unable to open worksheet streams.');
+        }
 
-        foreach ($rows as $rowIndex => $row) {
+        foreach ($this->normalizedRows($rows) as $rowIndex => $row) {
             $rowNum = $rowIndex + 1;
             $cellsXml = '';
 
@@ -278,7 +296,10 @@ class SimpleXlsxBuilder
                 }
             }
 
-            $rowsXml .= '<row r="'.$rowNum.'">'.$cellsXml.'</row>';
+            $xml = '<row r="'.$rowNum.'">'.$cellsXml.'</row>';
+            if (fwrite($body, $xml) !== strlen($xml)) {
+                throw new RuntimeException('Unable to write worksheet row.');
+            }
         }
 
         $colsXml = '';
@@ -292,10 +313,18 @@ class SimpleXlsxBuilder
             $colsXml .= '</cols>';
         }
 
-        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        $header = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            .$colsXml
-            .'<sheetData>'.$rowsXml.'</sheetData>'
-            .'</worksheet>';
+            .$colsXml.'<sheetData>';
+        $footer = '</sheetData></worksheet>';
+        $length = ftell($body);
+        rewind($body);
+        if (fwrite($output, $header) !== strlen($header)
+            || stream_copy_to_stream($body, $output) !== $length
+            || fwrite($output, $footer) !== strlen($footer)) {
+            throw new RuntimeException('Unable to write worksheet.');
+        }
+        fclose($body);
+        fclose($output);
     }
 }

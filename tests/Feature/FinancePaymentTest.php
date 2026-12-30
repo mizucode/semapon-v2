@@ -261,6 +261,10 @@ test('financial summary computes correct net balance, receivables, and debts', f
     ]);
     $financeService->recordOrderPayment($order, 100000, 'cash', $this->owner->id);
 
+    $overpaid = $order->replicate(['tracking_token', 'order_number']);
+    $overpaid->paid_amount = 350000;
+    $overpaid->save();
+
     $summary = $financeService->getFinancialSummary($this->store);
 
     expect($summary['total_income'])->toBe(100000.0);

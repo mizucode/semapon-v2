@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'store_id',
@@ -155,7 +157,7 @@ class ServiceOrder extends Model
 
     public function getRemainingBalanceAttribute(): float
     {
-        return max(0.0, (float) $this->total_cost - (float) $this->paid_amount);
+        return max(0.0, round((float) $this->total_cost - (float) $this->paid_amount, 2));
     }
 
     public function getOverpaidAmountAttribute(): float
@@ -164,7 +166,7 @@ class ServiceOrder extends Model
             return 0.0;
         }
 
-        return max(0.0, (float) $this->paid_amount - (float) $this->total_cost);
+        return max(0.0, round((float) $this->paid_amount - (float) $this->total_cost, 2));
     }
 
     public function getComplaintAttribute(): ?string
@@ -184,11 +186,80 @@ class ServiceOrder extends Model
 
     public function updateStatus(string $newStatus, ?string $notes = null, ?string $userId = null): void
     {
+        DB::transaction(function () use ($newStatus, $notes, $userId): void {
+            $order = $this->lockedForUpdate();
+            if ($order->status !== $newStatus && $order->status !== $this->status) {
+                throw ValidationException::withMessages(['new_status' => 'Status telah berubah. Muat ulang order terlebih dahulu.']);
+            }
+            if ($order->status !== $newStatus) {
+                $order->applyStatus($newStatus, $notes, $userId);
+            }
+            $this->setRawAttributes($order->getAttributes(), true);
+            $this->unsetRelations();
+        }, 3);
+    }
+
+    public function lockedForUpdate(): self
+    {
+        return self::where('store_id', $this->store_id)->lockForUpdate()->findOrFail($this->id);
+    }
+
+    public function syncPaymentStatus(): void
+    {
+        $this->payment_status = match (true) {
+            $this->paid_amount <= 0 => 'unpaid',
+            $this->total_cost > 0 && $this->paid_amount >= $this->total_cost => 'paid',
+            default => 'partially_paid',
+        };
+    }
+
+    public function itemsEditable(): bool
+    {
+        return ! in_array($this->status, ['completed', 'picked_up', 'cancelled', 'unrepairable'], true);
+    }
+
+    public function ensureItemsEditable(): void
+    {
+        if (! $this->itemsEditable()) {
+            throw ValidationException::withMessages(['item_price' => 'Buka kembali order sebelum mengubah rincian biaya.']);
+        }
+    }
+
+    public function recalculateItems(): void
+    {
+        $this->total_cost = $this->items()->sum('price');
+        if ($this->total_cost > 0) {
+            $this->is_cost_undetermined = false;
+        }
+        $this->syncPaymentStatus();
+        $this->save();
+    }
+
+    public function reverseCommission(): void
+    {
+        if ($this->commission_amount === null) {
+            return;
+        }
+        $profile = TechnicianProfile::where('store_id', $this->store_id)
+            ->where('user_id', $this->technician_id)->lockForUpdate()->firstOrFail();
+        $profile->decrement('total_jobs_completed');
+        $profile->decrement('total_commission_earned', (float) $this->commission_amount);
+        $this->commission_amount = null;
+        $this->completed_at = null;
+    }
+
+    private function applyStatus(string $newStatus, ?string $notes, ?string $userId): void
+    {
         $oldStatus = $this->status;
+        $finished = in_array($newStatus, ['completed', 'picked_up'], true);
+        if (! $finished) {
+            $this->reverseCommission();
+        }
+        $firstCompletion = $finished && ! $this->completed_at && ! in_array($oldStatus, ['completed', 'picked_up'], true);
 
         $this->status = $newStatus;
 
-        if ($newStatus === 'completed' && ! $this->completed_at) {
+        if ($finished && ! $this->completed_at) {
             $this->completed_at = now();
         }
 
@@ -202,19 +273,21 @@ class ServiceOrder extends Model
 
         if (in_array($newStatus, ['cancelled', 'unrepairable'], true) && ! in_array($oldStatus, ['cancelled', 'unrepairable'], true)) {
             $inventoryService = app(InventoryService::class);
-            foreach ($this->parts()->get() as $part) {
+            foreach ($this->parts()->orderBy('product_id')->get() as $part) {
                 $inventoryService->returnPartFromOrder($part, $userId ?: auth()->id());
             }
         }
 
-        if ($newStatus === 'completed' && $oldStatus !== 'completed' && $this->technician_id) {
+        if ($firstCompletion && $this->technician_id) {
             $techProfile = TechnicianProfile::withoutGlobalScopes()
                 ->where('store_id', $this->store_id)
                 ->where('user_id', $this->technician_id)
-                ->first();
+                ->lockForUpdate()->first();
 
             if ($techProfile) {
                 $commission = $techProfile->calculateOrderCommission($this);
+                $this->commission_amount = $commission;
+                $this->save();
                 $techProfile->increment('total_jobs_completed');
                 if ($commission > 0) {
                     $techProfile->increment('total_commission_earned', $commission);

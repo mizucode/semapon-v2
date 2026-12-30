@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DocumentSequence;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -36,21 +37,9 @@ class SubscriptionPayment extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (SubscriptionPayment $invoice) {
+        static::creating(function (SubscriptionPayment $invoice): void {
             if (empty($invoice->invoice_number)) {
-                $prefix = 'INV-'.date('Ym').'-';
-                $latest = static::withoutGlobalScopes()
-                    ->where('invoice_number', 'like', "{$prefix}%")
-                    ->latest('id')
-                    ->value('invoice_number');
-
-                $nextNumber = 1;
-                if ($latest) {
-                    $parts = explode('-', $latest);
-                    $nextNumber = ((int) end($parts)) + 1;
-                }
-
-                $invoice->invoice_number = $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+                $invoice->invoice_number = app(DocumentSequence::class)->next('INV-'.now()->format('Ym').'-');
             }
         });
     }

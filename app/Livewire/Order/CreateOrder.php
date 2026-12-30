@@ -2,19 +2,19 @@
 
 namespace App\Livewire\Order;
 
-use App\Models\CashTransaction;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\DeviceCatalog;
-use App\Models\Payment;
 use App\Models\ServiceOrder;
 use App\Models\TechnicianProfile;
+use App\Services\FinanceService;
 use App\Services\ImageOptimizer;
 use App\Services\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -240,9 +240,14 @@ class CreateOrder extends Component
         $this->passcode = $device->passcode ?? '';
     }
 
+    /** @var list<array<string, mixed>> */
+    #[Locked]
+    public array $catalogSuggestions = [];
+
     public function updatedDeviceCatalogSearch(): void
     {
         $this->show_catalog_dropdown = true;
+        $this->catalogSuggestions = DeviceCatalog::suggestions(app(TenantContext::class)->getStoreId(), $this->device_catalog_search);
     }
 
     public function selectCatalogDevice(string $catalogId): void
@@ -272,6 +277,7 @@ class CreateOrder extends Component
     {
         $this->selected_catalog_id = null;
         $this->device_catalog_search = '';
+        $this->catalogSuggestions = [];
         $this->suggested_colors = [];
         $this->suggested_variants = [];
         $this->show_catalog_dropdown = false;
@@ -430,13 +436,6 @@ class CreateOrder extends Component
             }
 
             // 3. Create Service Order
-            $paymentStatus = 'unpaid';
-            if ($this->down_payment > 0) {
-                $paymentStatus = (! $this->is_cost_undetermined && $this->down_payment >= $this->estimated_cost && $this->estimated_cost > 0)
-                    ? 'paid'
-                    : 'partially_paid';
-            }
-
             $order = ServiceOrder::create([
                 'store_id' => $store->id,
                 'customer_id' => $customer->id,
@@ -451,8 +450,8 @@ class CreateOrder extends Component
                 'estimated_cost' => $this->is_cost_undetermined ? 0 : $this->estimated_cost,
                 'total_cost' => $this->is_cost_undetermined ? 0 : $this->estimated_cost,
                 'down_payment' => $this->down_payment,
-                'paid_amount' => $this->down_payment,
-                'payment_status' => $paymentStatus,
+                'paid_amount' => 0,
+                'payment_status' => 'unpaid',
                 'technician_id' => $this->technician_id ?: null,
                 'created_by' => Auth::id(),
                 'estimated_completion_at' => (! $this->is_completion_undetermined && $this->estimated_completion_at) ? date('Y-m-d H:i:s', strtotime($this->estimated_completion_at)) : null,
@@ -469,28 +468,13 @@ class CreateOrder extends Component
 
             // Record initial down payment if provided
             if ((float) $this->down_payment > 0) {
-                Payment::create([
-                    'store_id' => $store->id,
-                    'service_order_id' => $order->id,
-                    'customer_id' => $customer->id,
-                    'user_id' => Auth::id(),
-                    'amount' => (float) $this->down_payment,
-                    'type' => 'dp',
-                    'payment_method' => 'cash',
-                    'status' => 'success',
-                    'notes' => 'Uang Muka (DP) saat penerimaan unit',
-                ]);
-
-                CashTransaction::create([
-                    'store_id' => $store->id,
-                    'user_id' => Auth::id(),
-                    'type' => 'in',
-                    'category' => 'service_income',
-                    'amount' => (float) $this->down_payment,
-                    'reference_type' => 'service_orders',
-                    'reference_id' => $order->id,
-                    'description' => "Penerimaan DP Order #{$order->order_number} (cash)",
-                ]);
+                app(FinanceService::class)->recordOrderPayment(
+                    order: $order,
+                    amount: (float) $this->down_payment,
+                    userId: Auth::id(),
+                    notes: 'Uang Muka (DP) saat penerimaan unit',
+                    initialDeposit: true,
+                );
             }
 
             // 5. Increment customer orders count
@@ -533,25 +517,6 @@ class CreateOrder extends Component
             $duplicateCustomer = Customer::where('phone', $this->customer_phone)->first();
         }
 
-        $storeId = $tenantContext->getStoreId();
-        $allCatalogDevices = DeviceCatalog::availableFor($storeId)
-            ->select(['id', 'brand', 'model_name', 'series', 'specs_summary', 'chipset', 'is_verified', 'default_colors', 'default_variants'])
-            ->orderBy('is_verified', 'desc')
-            ->orderBy('brand')
-            ->orderBy('model_name')
-            ->get();
-
-        $catalogSuggestions = collect();
-        if (strlen(trim($this->device_catalog_search)) >= 2) {
-            $query = trim($this->device_catalog_search);
-            $catalogSuggestions = $allCatalogDevices->filter(function ($item) use ($query) {
-                return str_contains(strtolower($item->model_name), strtolower($query))
-                    || str_contains(strtolower($item->brand), strtolower($query))
-                    || str_contains(strtolower($item->series ?? ''), strtolower($query))
-                    || str_contains(strtolower($item->chipset ?? ''), strtolower($query));
-            })->take(8)->values();
-        }
-
         $existingCustomers = Customer::with('devices')->latest()->take(8)->get();
         $recentCustomers = $existingCustomers->take(5);
         $technicians = TechnicianProfile::with('user')->whereHas('membership', fn ($q) => $q->where('status', 'active'))->get();
@@ -562,8 +527,6 @@ class CreateOrder extends Component
             'matchingCustomers' => $matchingCustomers,
             'duplicateCustomer' => $duplicateCustomer,
             'technicians' => $technicians,
-            'catalogSuggestions' => $catalogSuggestions,
-            'allCatalogDevices' => $allCatalogDevices,
         ]);
     }
 }

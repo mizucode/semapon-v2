@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductType;
 use App\Models\ServiceOrder;
+use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\StoreMembership;
 use App\Models\User;
@@ -197,7 +198,10 @@ test('service order can deduct sparepart atomically and record snapshot prices',
     ]);
 
     // Return / reversal test
+    $stalePart = $orderPart->fresh();
     $inventoryService->returnPartFromOrder($orderPart, $this->owner->id);
+    $inventoryService->returnPartFromOrder($stalePart, $this->owner->id);
+    expect(StockMovement::where('product_id', $product->id)->where('type', 'service_return')->count())->toBe(1);
     $product->refresh();
 
     expect($product->stock)->toBe(4);

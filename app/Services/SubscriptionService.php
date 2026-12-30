@@ -50,6 +50,10 @@ class SubscriptionService
         }
 
         return DB::transaction(function () use ($invoice) {
+            $invoice = SubscriptionPayment::where('store_id', $invoice->store_id)->lockForUpdate()->findOrFail($invoice->id);
+            if ($invoice->status !== 'pending') {
+                throw new Exception('Invoice ini sudah pernah diproses.');
+            }
             $invoice->update([
                 'status' => 'paid',
                 'paid_at' => now(),

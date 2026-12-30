@@ -15,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -456,6 +457,8 @@ class OrderDetail extends Component
 
         try {
             DB::transaction(function () use ($inventoryService, $isSparepartTab) {
+                $this->order = $this->order->lockedForUpdate();
+                $this->order->ensureItemsEditable();
                 $orderPart = null;
 
                 if ($isSparepartTab && $this->selected_product_id) {
@@ -477,23 +480,7 @@ class OrderDetail extends Component
                     'technician_id' => $this->order->technician_id,
                 ]);
 
-                // Recalculate total cost
-                $totalCost = $this->order->items()->sum('price');
-                $this->order->total_cost = $totalCost;
-                if ($totalCost > 0) {
-                    $this->order->is_cost_undetermined = false;
-                }
-
-                // Update payment status
-                if ($this->order->paid_amount >= $totalCost && $totalCost > 0) {
-                    $this->order->payment_status = 'paid';
-                } elseif ($this->order->paid_amount > 0) {
-                    $this->order->payment_status = 'partially_paid';
-                } else {
-                    $this->order->payment_status = 'unpaid';
-                }
-
-                $this->order->save();
+                $this->order->recalculateItems();
             });
         } catch (Exception $e) {
             $this->addError('selected_product_id', $e->getMessage());
@@ -516,6 +503,8 @@ class OrderDetail extends Component
     public function removeItem(string $itemId, InventoryService $inventoryService): void
     {
         DB::transaction(function () use ($itemId, $inventoryService) {
+            $this->order = $this->order->lockedForUpdate();
+            $this->order->ensureItemsEditable();
             $item = $this->order->items()->with('orderPart')->findOrFail($itemId);
 
             if ($item->orderPart) {
@@ -524,18 +513,7 @@ class OrderDetail extends Component
 
             $item->delete();
 
-            $totalCost = $this->order->items()->sum('price');
-            $this->order->total_cost = $totalCost;
-
-            if ($this->order->paid_amount >= $totalCost && $totalCost > 0) {
-                $this->order->payment_status = 'paid';
-            } elseif ($this->order->paid_amount > 0) {
-                $this->order->payment_status = 'partially_paid';
-            } else {
-                $this->order->payment_status = 'unpaid';
-            }
-
-            $this->order->save();
+            $this->order->recalculateItems();
         });
 
         $this->order->load(['items.service', 'items.orderPart.product']);
@@ -618,47 +596,58 @@ class OrderDetail extends Component
         $methodLabel = self::PAYMENT_METHODS[$this->payment_method]['label'] ?? $this->payment_method;
         $noteText = $this->payment_notes ? " - Catatan: {$this->payment_notes}" : '';
 
-        if ($this->editing_payment_id) {
-            $payment = $this->order->payments()->findOrFail($this->editing_payment_id);
-            $financeService->updateOrderPayment(
-                payment: $payment,
-                amount: (float) $this->payment_amount,
-                method: $this->payment_method,
-                notes: $this->payment_notes ?: null,
-                proofPath: $proofPath,
-                removeProof: $this->remove_existing_payment_proof,
-            );
+        try {
+            [$toastTitle, $toastMessage] = DB::transaction(function () use ($financeService, $proofPath, $methodLabel, $noteText): array {
+                $this->order = $this->order->lockedForUpdate();
+                if ($this->editing_payment_id) {
+                    $payment = $this->order->payments()->lockForUpdate()->findOrFail($this->editing_payment_id);
+                    $financeService->updateOrderPayment(
+                        payment: $payment,
+                        amount: (float) $this->payment_amount,
+                        method: $this->payment_method,
+                        notes: $this->payment_notes ?: null,
+                        proofPath: $proofPath,
+                        removeProof: $this->remove_existing_payment_proof,
+                    );
 
-            $this->order->histories()->create([
-                'store_id' => $this->order->store_id,
-                'user_id' => Auth::id(),
-                'from_status' => $this->order->status,
-                'to_status' => $this->order->status,
-                'notes' => 'Koreksi pembayaran: Rp '.number_format($this->payment_amount, 0, ',', '.')." ({$methodLabel}){$noteText}.",
-            ]);
+                    $this->order->histories()->create([
+                        'store_id' => $this->order->store_id,
+                        'user_id' => Auth::id(),
+                        'from_status' => $this->order->status,
+                        'to_status' => $this->order->status,
+                        'notes' => 'Koreksi pembayaran: Rp '.number_format($this->payment_amount, 0, ',', '.')." ({$methodLabel}){$noteText}.",
+                    ]);
 
-            $toastTitle = 'Pembayaran Diperbarui';
-            $toastMessage = 'Perubahan data pembayaran berhasil disimpan.';
-        } else {
-            $financeService->recordOrderPayment(
-                order: $this->order,
-                amount: (float) $this->payment_amount,
-                method: $this->payment_method,
-                userId: Auth::id(),
-                notes: $this->payment_notes ?: null,
-                proofPath: $proofPath,
-            );
+                    $toastTitle = 'Pembayaran Diperbarui';
+                    $toastMessage = 'Perubahan data pembayaran berhasil disimpan.';
+                } else {
+                    $financeService->recordOrderPayment(
+                        order: $this->order,
+                        amount: (float) $this->payment_amount,
+                        method: $this->payment_method,
+                        userId: Auth::id(),
+                        notes: $this->payment_notes ?: null,
+                        proofPath: $proofPath,
+                    );
 
-            $this->order->histories()->create([
-                'store_id' => $this->order->store_id,
-                'user_id' => Auth::id(),
-                'from_status' => $this->order->status,
-                'to_status' => $this->order->status,
-                'notes' => 'Pembayaran diterima: Rp '.number_format($this->payment_amount, 0, ',', '.')." ({$methodLabel}){$noteText}.",
-            ]);
+                    $this->order->histories()->create([
+                        'store_id' => $this->order->store_id,
+                        'user_id' => Auth::id(),
+                        'from_status' => $this->order->status,
+                        'to_status' => $this->order->status,
+                        'notes' => 'Pembayaran diterima: Rp '.number_format($this->payment_amount, 0, ',', '.')." ({$methodLabel}){$noteText}.",
+                    ]);
 
-            $toastTitle = 'Pembayaran Dicatat';
-            $toastMessage = 'Penerimaan pembayaran kasir berhasil dibukukan.';
+                    $toastTitle = 'Pembayaran Dicatat';
+                    $toastMessage = 'Penerimaan pembayaran kasir berhasil dibukukan.';
+                }
+
+                return [$toastTitle, $toastMessage];
+            }, 3);
+        } catch (\DomainException $error) {
+            $this->addError('payment_amount', $error->getMessage());
+
+            return;
         }
 
         $this->showPaymentModal = false;
@@ -682,21 +671,31 @@ class OrderDetail extends Component
     {
         abort_if(app(TenantContext::class)->isTechnician(), 403);
 
-        $payment = $this->order->payments()->findOrFail($paymentId);
-        if ($payment->status !== 'success') {
+        try {
+            DB::transaction(function () use ($paymentId, $financeService): void {
+                $this->order = $this->order->lockedForUpdate();
+                $payment = $this->order->payments()->lockForUpdate()->findOrFail($paymentId);
+                if ($payment->status !== 'success') {
+                    return;
+                }
+
+                $amountFormatted = number_format((float) $payment->amount, 0, ',', '.');
+                $financeService->voidPayment($payment, Auth::id(), 'Dibatalkan oleh kasir');
+
+                $this->order->histories()->create([
+                    'store_id' => $this->order->store_id,
+                    'user_id' => Auth::id(),
+                    'from_status' => $this->order->status,
+                    'to_status' => $this->order->status,
+                    'notes' => "Pembayaran dibatalkan: Rp {$amountFormatted}.",
+                ]);
+
+            }, 3);
+        } catch (\DomainException $error) {
+            $this->dispatch('toast', ['type' => 'error', 'title' => 'Pembatalan gagal', 'message' => $error->getMessage()]);
+
             return;
         }
-
-        $amountFormatted = number_format((float) $payment->amount, 0, ',', '.');
-        $financeService->voidPayment($payment, Auth::id(), 'Dibatalkan oleh kasir');
-
-        $this->order->histories()->create([
-            'store_id' => $this->order->store_id,
-            'user_id' => Auth::id(),
-            'from_status' => $this->order->status,
-            'to_status' => $this->order->status,
-            'notes' => "Pembayaran dibatalkan: Rp {$amountFormatted}.",
-        ]);
 
         $this->order->refresh();
         $this->order->load(['payments.user', 'histories.user']);
@@ -713,19 +712,26 @@ class OrderDetail extends Component
     {
         abort_if(app(TenantContext::class)->isTechnician(), 403);
 
-        $this->order->update([
-            'technician_id' => $this->assigned_technician_id ?: null,
-        ]);
+        DB::transaction(function (): void {
+            $this->order = $this->order->lockedForUpdate();
+            if (in_array($this->order->status, ['completed', 'picked_up'], true)) {
+                throw ValidationException::withMessages(['assigned_technician_id' => 'Buka kembali order sebelum mengubah teknisi.']);
+            }
+            $this->order->update([
+                'technician_id' => $this->assigned_technician_id ?: null,
+            ]);
 
-        $techName = $this->order->technician?->name ?? 'Antrean Terbuka';
+            $techName = $this->order->technician?->name ?? 'Antrean Terbuka';
 
-        $this->order->histories()->create([
-            'store_id' => $this->order->store_id,
-            'user_id' => Auth::id(),
-            'from_status' => $this->order->status,
-            'to_status' => $this->order->status,
-            'notes' => "Penugasan teknisi diubah ke: {$techName}.",
-        ]);
+            $this->order->histories()->create([
+                'store_id' => $this->order->store_id,
+                'user_id' => Auth::id(),
+                'from_status' => $this->order->status,
+                'to_status' => $this->order->status,
+                'notes' => "Penugasan teknisi diubah ke: {$techName}.",
+            ]);
+
+        });
 
         $this->showAssignTechModal = false;
         $this->order->load('technician');
@@ -744,10 +750,12 @@ class OrderDetail extends Component
         $orderNumber = $this->order->order_number;
 
         DB::transaction(function () use ($inventoryService) {
-            foreach ($this->order->parts()->get() as $part) {
+            $this->order = $this->order->lockedForUpdate();
+            foreach ($this->order->parts()->orderBy('product_id')->get() as $part) {
                 $inventoryService->returnPartFromOrder($part, Auth::id());
             }
 
+            $this->order->reverseCommission();
             $this->order->delete();
         });
 

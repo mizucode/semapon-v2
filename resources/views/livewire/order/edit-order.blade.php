@@ -273,16 +273,8 @@
                     suggestedVariants: $wire.entangle('suggested_variants'),
                     deviceColor: $wire.entangle('device_color'),
                     deviceVariant: $wire.entangle('device_variant'),
-                    catalogs: {{ \Illuminate\Support\Js::from($allCatalogDevices) }},
                     get results() {
-                        if (!this.search || this.search.trim().length < 2) return [];
-                        let q = this.search.toLowerCase().trim();
-                        return this.catalogs.filter(c => {
-                            return (c.model_name && c.model_name.toLowerCase().includes(q)) ||
-                                   (c.brand && c.brand.toLowerCase().includes(q)) ||
-                                   (c.series && c.series.toLowerCase().includes(q)) ||
-                                   (c.chipset && c.chipset.toLowerCase().includes(q));
-                        }).slice(0, 8);
+                        return this.search.trim().length >= 2 ? $wire.catalogSuggestions : [];
                     },
                     select(item) {
                         this.open = false;
@@ -353,6 +345,7 @@
                             x-model="search"
                             @focus="open = true"
                             @input="open = true; activeIndex = -1"
+                            @input.debounce.300ms="if (open) $wire.$set('device_catalog_search', search)"
                             @keydown.arrow-down.prevent="if (results.length) { open = true; activeIndex = (activeIndex + 1) % results.length }"
                             @keydown.arrow-up.prevent="if (results.length) { open = true; activeIndex = activeIndex <= 0 ? results.length - 1 : activeIndex - 1 }"
                             @keydown.enter.prevent="if (open && activeIndex >= 0 && results[activeIndex]) { select(results[activeIndex]) }"
@@ -423,10 +416,10 @@
                         </div>
                     </div>
 
-                    @if($catalogSuggestions->isNotEmpty())
+                    @if($catalogSuggestions)
                         <div class="hidden">
                             @foreach($catalogSuggestions as $item)
-                                <span>{{ $item->brand }} {{ $item->model_name }}</span>
+                                <span>{{ $item['brand'] }} {{ $item['model_name'] }}</span>
                             @endforeach
                         </div>
                     @endif

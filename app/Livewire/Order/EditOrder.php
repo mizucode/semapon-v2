@@ -12,6 +12,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -223,9 +224,14 @@ class EditOrder extends Component
         $this->passcode = $device->passcode ?? '';
     }
 
+    /** @var list<array<string, mixed>> */
+    #[Locked]
+    public array $catalogSuggestions = [];
+
     public function updatedDeviceCatalogSearch(): void
     {
         $this->show_catalog_dropdown = true;
+        $this->catalogSuggestions = DeviceCatalog::suggestions(app(TenantContext::class)->getStoreId(), $this->device_catalog_search);
     }
 
     public function selectCatalogDevice(string $catalogId): void
@@ -255,6 +261,7 @@ class EditOrder extends Component
     {
         $this->selected_catalog_id = null;
         $this->device_catalog_search = '';
+        $this->catalogSuggestions = [];
         $this->suggested_colors = [];
         $this->suggested_variants = [];
         $this->show_catalog_dropdown = false;
@@ -469,25 +476,6 @@ class EditOrder extends Component
                 ->first();
         }
 
-        $storeId = $tenantContext->getStoreId() ?: $this->order->store_id;
-        $allCatalogDevices = DeviceCatalog::availableFor($storeId)
-            ->select(['id', 'brand', 'model_name', 'series', 'specs_summary', 'chipset', 'is_verified', 'default_colors', 'default_variants'])
-            ->orderBy('is_verified', 'desc')
-            ->orderBy('brand')
-            ->orderBy('model_name')
-            ->get();
-
-        $catalogSuggestions = collect();
-        if (strlen(trim($this->device_catalog_search)) >= 2) {
-            $query = trim($this->device_catalog_search);
-            $catalogSuggestions = $allCatalogDevices->filter(function ($item) use ($query) {
-                return str_contains(strtolower($item->model_name), strtolower($query))
-                    || str_contains(strtolower($item->brand), strtolower($query))
-                    || str_contains(strtolower($item->series ?? ''), strtolower($query))
-                    || str_contains(strtolower($item->chipset ?? ''), strtolower($query));
-            })->take(8)->values();
-        }
-
         $existingCustomers = Customer::with('devices')->latest()->take(8)->get();
         $recentCustomers = $existingCustomers->take(5);
 
@@ -496,8 +484,6 @@ class EditOrder extends Component
             'recentCustomers' => $recentCustomers,
             'matchingCustomers' => $matchingCustomers,
             'duplicateCustomer' => $duplicateCustomer,
-            'catalogSuggestions' => $catalogSuggestions,
-            'allCatalogDevices' => $allCatalogDevices,
         ])->layoutData([
             'title' => "Edit Order #{$this->order->order_number}",
             'breadcrumbs' => [

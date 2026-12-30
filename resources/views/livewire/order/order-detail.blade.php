@@ -565,7 +565,7 @@
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="text-base font-semibold text-slate-900">Teknisi Bertugas</h3>
                     @if (!$isTechnician)
-                        <button type="button" wire:click="$set('showAssignTechModal', true)"
+                        <button type="button" wire:click="$set('showAssignTechModal', true)" @disabled(in_array($order->status, ['completed', 'picked_up'], true))
                             class="text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline cursor-pointer">
                             Ganti Teknisi
                         </button>
@@ -645,6 +645,7 @@
                         variant="primary"
                         icon="plus"
                         wire:click="openAddItemModal"
+                        :disabled="! $order->itemsEditable()"
                         class="shrink-0"
                     >
                         Tambah Biaya
@@ -725,7 +726,7 @@
                                                         @endif
                                                     </td>
                                                     <td class="py-2.5 sm:py-3.5 px-2 sm:px-3 text-center">
-                                                        <button type="button" data-item-id="{{ $item->id }}"
+                                                        <button type="button" @disabled(! $order->itemsEditable()) data-item-id="{{ $item->id }}"
                                                             data-confirm-text="{{ $deleteItemPrompt }}"
                                                             @click="
                                                                                                                                         const itemId = $el.dataset.itemId;
@@ -795,8 +796,7 @@
                         @if (($order->paid_amount ?? 0) > 0)
                             <div class="flex justify-between items-center gap-4 text-slate-700">
                                 <span class="font-medium">Pembayaran Diterima</span>
-                                <span class="font-semibold text-emerald-700 whitespace-nowrap shrink-0">Rp
-                                    {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                                <span class="font-semibold text-emerald-700 whitespace-nowrap shrink-0">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                             </div>
                         @endif
 
@@ -1108,8 +1108,7 @@
             <x-slot:header>
                 <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">Riwayat Pembayaran</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Total diterima: <span
-                        class="font-semibold text-emerald-700 tabular-nums">Rp
-                        {{ number_format($order->paid_amount, 0, ',', '.') }}</span></p>
+                        class="font-semibold text-emerald-700 tabular-nums">Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span></p>
             </x-slot:header>
                     @forelse ($order->payments as $pmt)
                         <x-card wire:key="history-pmt-{{ $pmt->id }}" rounded="rounded-lg"
@@ -1215,8 +1214,7 @@
                                     <span class="font-semibold text-slate-800">Pembayaran Awal / DP</span>
                                     <div class="text-slate-500">Tercatat saat pembuatan order</div>
                                 </div>
-                                <span class="text-sm font-bold text-emerald-600">+Rp
-                                    {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
+                                <span class="text-sm font-bold text-emerald-600">+Rp {{ number_format($order->paid_amount, 0, ',', '.') }}</span>
                             </div>
                         </x-card>
                     @endforelse

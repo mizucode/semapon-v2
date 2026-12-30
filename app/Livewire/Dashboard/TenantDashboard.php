@@ -8,6 +8,7 @@ use App\Models\TechnicianProfile;
 use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -34,7 +35,7 @@ class TenantDashboard extends Component
         $monthStart = $today->copy()->startOfMonth();
         $monthEnd = $today->copy()->endOfMonth();
 
-        $completedTodayScope = fn ($query) => $query->where('status', 'completed')
+        $completedTodayScope = fn ($query) => $query->whereIn('status', ['completed', 'picked_up'])
             ->where(function ($q) use ($todayStart, $todayEnd) {
                 $q->whereBetween('completed_at', [$todayStart, $todayEnd])
                     ->orWhere(function ($sub) use ($todayStart, $todayEnd) {
@@ -42,7 +43,7 @@ class TenantDashboard extends Component
                     });
             });
 
-        $completedMonthScope = fn ($query) => $query->where('status', 'completed')
+        $completedMonthScope = fn ($query) => $query->whereIn('status', ['completed', 'picked_up'])
             ->where(function ($q) use ($monthStart, $monthEnd) {
                 $q->whereBetween('completed_at', [$monthStart, $monthEnd])
                     ->orWhere(function ($sub) use ($monthStart, $monthEnd) {
@@ -75,13 +76,19 @@ class TenantDashboard extends Component
         $commissionToday = 0.0;
         $commissionMonth = 0.0;
         if ($isTechnician && $hasCommission && $techProfile) {
-            $commissionToday = (float) $completedTodayScope($orderQuery())
-                ->get()
-                ->sum(fn (ServiceOrder $order) => $techProfile->calculateOrderCommission($order));
-
-            $commissionMonth = (float) $completedMonthScope($orderQuery())
-                ->get()
-                ->sum(fn (ServiceOrder $order) => $techProfile->calculateOrderCommission($order));
+            $orders = $completedMonthScope($orderQuery())
+                ->select(['id', 'total_cost', 'completed_at', 'updated_at', 'commission_amount'])
+                ->withSum('parts as parts_cost', DB::raw('cost_price * quantity'))
+                ->lazyById(500);
+            foreach ($orders as $order) {
+                $commission = $techProfile->calculateOrderCommission($order);
+                $commissionMonth += $commission;
+                if (($order->completed_at ?? $order->updated_at)->isSameDay($today)) {
+                    $commissionToday += $commission;
+                }
+            }
+            $commissionMonth = round($commissionMonth, 2);
+            $commissionToday = round($commissionToday, 2);
         }
 
         $lowStockCount = $isTechnician
@@ -90,7 +97,7 @@ class TenantDashboard extends Component
                 ->whereColumn('stock', '<=', 'min_stock')
                 ->count();
 
-        $overdueOrdersCount = $orderQuery()->whereNotIn('status', ['completed', 'cancelled', 'unrepairable'])
+        $overdueOrdersCount = $orderQuery()->whereNotIn('status', ['completed', 'picked_up', 'cancelled', 'unrepairable'])
             ->whereNotNull('estimated_completion_at')
             ->where('estimated_completion_at', '<', now())
             ->count();

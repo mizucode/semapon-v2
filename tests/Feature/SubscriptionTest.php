@@ -74,7 +74,10 @@ test('owner can generate invoice and upgrade plan to Business', function () {
 
     // Confirm Payment
     $subscriptionService = app(SubscriptionService::class);
+    $staleInvoice = $invoice->fresh();
     $subscription = $subscriptionService->confirmPayment($invoice);
+    expect(fn () => $subscriptionService->confirmPayment($staleInvoice))->toThrow(Exception::class, 'sudah pernah diproses');
+    expect($invoice->fresh()->subscription_id)->toBe($subscription->id);
 
     expect($invoice->fresh()->status)->toBe('paid');
     expect($this->store->fresh()->plan)->toBe('business');

@@ -478,6 +478,10 @@ test('tab-aware CSV and XLSX exports match active report page and filters', func
     $invCsv = $service->exportTabCsv($this->store, 'inventory');
     expect($invCsv)->toContain('Baterai Original A54')->not->toContain('Pembayaran Servis LCD');
 
+    ob_start();
+    $service->exportTabCsv($this->store, 'financial', stream: true);
+    expect(ob_get_clean())->toBe($cashCsv);
+
     $cashXlsx = $service->exportTabXlsx($this->store, 'financial');
     expect(substr($cashXlsx, 0, 2))->toBe('PK');
 });

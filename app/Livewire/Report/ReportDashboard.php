@@ -71,18 +71,18 @@ class ReportDashboard extends Component
     public function exportOrders(TenantContext $tenantContext, ReportService $reportService): StreamedResponse
     {
         $store = $tenantContext->getStore();
-        $csvContent = $reportService->exportTabCsv(
-            $store,
-            $this->activeTab,
-            $this->startDate ?: null,
-            $this->endDate ?: null,
-            $this->orderStatus ?: null,
-            $this->technicianStatus
-        );
         $fileName = $this->exportFilePrefix().'_'.date('Ymd_His').'.csv';
 
-        return response()->streamDownload(function () use ($csvContent) {
-            echo $csvContent;
+        return response()->streamDownload(function () use ($store, $reportService): void {
+            $reportService->exportTabCsv(
+                $store,
+                $this->activeTab,
+                $this->startDate ?: null,
+                $this->endDate ?: null,
+                $this->orderStatus ?: null,
+                $this->technicianStatus,
+                stream: true,
+            );
         }, $fileName, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);

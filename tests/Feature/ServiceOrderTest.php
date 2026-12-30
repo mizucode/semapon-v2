@@ -4,6 +4,7 @@ use App\Livewire\Order\CreateOrder;
 use App\Livewire\Order\EditOrder;
 use App\Livewire\Order\OrderDetail;
 use App\Livewire\Order\OrderIndex;
+use App\Models\CashTransaction;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\Product;
@@ -12,7 +13,10 @@ use App\Models\ServiceCategory;
 use App\Models\ServiceOrder;
 use App\Models\Store;
 use App\Models\StoreMembership;
+use App\Models\TechnicianProfile;
 use App\Models\User;
+use App\Services\FinanceService;
+use App\Services\ReportService;
 use App\Services\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -923,4 +927,68 @@ test('backward status change and reopening final order require reason and lock t
         ->assertSee('Status akhir (terkunci)')
         ->call('openUpdateStatusModal')
         ->assertForbidden();
+});
+
+test('stale payments and legacy deposits keep the balance and ledger in sync', function () {
+    $this->actingAs($this->ownerUser);
+    $order = ServiceOrder::create([
+        'store_id' => $this->store->id, 'customer_id' => $this->customer->id,
+        'customer_device_id' => $this->device->id, 'created_by' => $this->ownerUser->id,
+        'status' => 'received', 'complaints' => 'LCD', 'total_cost' => 300000, 'down_payment' => 100000,
+    ]);
+    $stale = $order->fresh();
+    $finance = app(FinanceService::class);
+    $deposit = $finance->recordOrderPayment($order, 100000, initialDeposit: true);
+    $ledger = CashTransaction::where('reference_id', $deposit->id)->sole();
+    $ledger->update(['reference_type' => 'service_orders', 'reference_id' => $order->id]);
+    $finance->recordOrderPayment($stale, 150000);
+    $this->artisan('orders:check-balances', ['store' => $this->store->id])->assertSuccessful();
+    $ledger->update(['amount' => 50000]);
+    $this->artisan('orders:check-balances', ['store' => $this->store->id])->assertFailed();
+    expect(fn () => $finance->updateOrderPayment($deposit, 150000))->toThrow(Exception::class, 'tidak cocok');
+    expect((float) $deposit->fresh()->amount)->toBe(100000.0);
+    $ledger->update(['amount' => 100000]);
+    $finance->updateOrderPayment($deposit, 150000);
+    expect($order->fresh()->payment_status)->toBe('paid')
+        ->and((float) $order->fresh()->paid_amount)->toBe(300000.0)
+        ->and($ledger->fresh()->reference_id)->toBe($deposit->id)
+        ->and((float) $ledger->fresh()->amount)->toBe(150000.0);
+
+    $finance->voidPayment($deposit);
+    expect(fn () => $finance->voidPayment($deposit))->toThrow(Exception::class, 'sudah tidak aktif');
+    expect((float) $order->fresh()->paid_amount)->toBe(150000.0)
+        ->and((float) $order->fresh()->down_payment)->toBe(0.0)
+        ->and(CashTransaction::where('reference_type', 'payment_void')->count())->toBe(1);
+});
+
+test('profit split is calculated per order and a reopened job is credited only once', function () {
+    $this->actingAs($this->ownerUser);
+    $technician = User::factory()->create();
+    $membership = StoreMembership::create([
+        'store_id' => $this->store->id, 'user_id' => $technician->id, 'role' => 'technician', 'status' => 'active',
+    ]);
+    $profile = TechnicianProfile::create([
+        'store_id' => $this->store->id, 'user_id' => $technician->id, 'membership_id' => $membership->id,
+        'commission_type' => 'profit_split', 'commission_rate' => 30,
+    ]);
+    $order = ServiceOrder::create([
+        'store_id' => $this->store->id, 'customer_id' => $this->customer->id,
+        'customer_device_id' => $this->device->id, 'created_by' => $this->ownerUser->id,
+        'technician_id' => $technician->id, 'status' => 'in_progress', 'complaints' => 'LCD', 'total_cost' => 1000000,
+    ]);
+    $product = Product::create(['store_id' => $this->store->id, 'name' => 'LCD', 'stock' => 3, 'buy_price' => 300000, 'sell_price' => 450000]);
+    $order->parts()->create(['store_id' => $this->store->id, 'product_id' => $product->id, 'quantity' => 2, 'cost_price' => 300000]);
+    $stale = $order->fresh();
+    $order->updateStatus('completed');
+    $stale->updateStatus('completed');
+    $report = app(ReportService::class);
+    expect($report->getTechnicianStats($this->store)[0]['commission_earned'])->toBe(120000.0);
+    $order->updateStatus('in_progress');
+    expect((float) $profile->fresh()->total_commission_earned)->toBe(0.0);
+    $order->updateStatus('completed');
+    $order->updateStatus('picked_up');
+    $profile->update(['commission_rate' => 50]);
+    expect($report->getTechnicianStats($this->store)[0]['commission_earned'])->toBe(120000.0)
+        ->and((float) $profile->fresh()->total_commission_earned)->toBe(120000.0)
+        ->and((int) $profile->fresh()->total_jobs_completed)->toBe(1);
 });

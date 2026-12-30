@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'store_id',
@@ -115,25 +116,19 @@ class TechnicianProfile extends Model
 
     public function calculateOrderCommission(ServiceOrder $order): float
     {
+        if ($order->commission_amount !== null) {
+            return (float) $order->commission_amount;
+        }
         if ($this->isSalaried() || (float) $this->commission_rate <= 0) {
             return 0.0;
         }
 
-        $totalCost = (float) $order->total_cost;
+        $partsCost = $this->commission_type === 'profit_split'
+            ? (array_key_exists('parts_cost', $order->getAttributes())
+                ? (float) $order->parts_cost
+                : (float) $order->parts()->sum(DB::raw('cost_price * quantity')))
+            : 0.0;
 
-        if ($this->commission_type === 'profit_split') {
-            $partsCost = (float) $order->parts()
-                ->get()
-                ->sum(fn (ServiceOrderPart $part) => (float) $part->cost_price * $part->quantity);
-            $profit = max(0.0, $totalCost - $partsCost);
-
-            return round(($profit * (float) $this->commission_rate) / 100, 2);
-        }
-
-        return match ($this->commission_type) {
-            'percentage' => round(($totalCost * (float) $this->commission_rate) / 100, 2),
-            'fixed' => (float) $this->commission_rate,
-            default => 0.0,
-        };
+        return $this->calculateCommission((float) $order->total_cost, max(0, round((float) $order->total_cost - $partsCost, 2)));
     }
 }

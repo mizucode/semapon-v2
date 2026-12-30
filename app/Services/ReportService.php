@@ -70,11 +70,17 @@ class ReportService
             $query->where('status', $status);
         }
 
-        $totalOrders = (clone $query)->count();
-        $completedOrders = (clone $query)->whereIn('status', ['completed', 'picked_up'])->count();
-        $cancelledOrders = (clone $query)->whereIn('status', ['cancelled', 'unrepairable'])->count();
-        $inProgressOrders = (clone $query)->whereNotIn('status', ['completed', 'picked_up', 'cancelled', 'unrepairable'])->count();
-        $totalRevenue = (float) (clone $query)->whereIn('status', ['completed', 'picked_up'])->sum('total_cost');
+        $counts = $query->selectRaw("
+            COUNT(*) AS total,
+            SUM(CASE WHEN status IN ('completed', 'picked_up') THEN 1 ELSE 0 END) AS finished,
+            SUM(CASE WHEN status IN ('cancelled', 'unrepairable') THEN 1 ELSE 0 END) AS cancelled,
+            SUM(CASE WHEN status IN ('completed', 'picked_up') THEN total_cost ELSE 0 END) AS revenue
+        ")->first();
+        $totalOrders = (int) $counts->total;
+        $completedOrders = (int) $counts->finished;
+        $cancelledOrders = (int) $counts->cancelled;
+        $inProgressOrders = $totalOrders - $completedOrders - $cancelledOrders;
+        $totalRevenue = (float) $counts->revenue;
 
         // Popular services within the same date range
         $popularQuery = ServiceOrderItem::where('service_order_items.store_id', $store->id)
@@ -139,16 +145,27 @@ class ReportService
             $orderQuery->where('created_at', '<=', $end);
         }
 
-        $aggregated = $orderQuery
+        $aggregated = (clone $orderQuery)
             ->selectRaw("
                 technician_id,
                 COUNT(*) as total_assigned,
+                SUM(CASE WHEN status IN ('completed', 'picked_up') THEN commission_amount ELSE 0 END) as commissions,
                 SUM(CASE WHEN status IN ('completed', 'picked_up') THEN 1 ELSE 0 END) as completed_count,
                 COALESCE(SUM(CASE WHEN status IN ('completed', 'picked_up') THEN total_cost ELSE 0 END), 0) as total_revenue
             ")
             ->groupBy('technician_id')
             ->get()
             ->keyBy('technician_id');
+
+        $profiles = $technicians->keyBy('user_id');
+        $legacyCommissions = [];
+        $legacyOrders = $orderQuery->whereIn('status', ['completed', 'picked_up'])->whereNull('commission_amount')
+            ->select(['id', 'technician_id', 'total_cost'])
+            ->withSum('parts as parts_cost', DB::raw('cost_price * quantity'))->lazyById(500);
+        foreach ($legacyOrders as $order) {
+            $id = $order->technician_id;
+            $legacyCommissions[$id] = ($legacyCommissions[$id] ?? 0) + $profiles[$id]->calculateOrderCommission($order);
+        }
 
         $stats = [];
         foreach ($technicians as $tech) {
@@ -157,15 +174,7 @@ class ReportService
             $completed = (int) ($row->completed_count ?? 0);
             $totalLabor = (float) ($row->total_revenue ?? 0);
 
-            // Commission calculation based on tech compensation scheme
-            $commission = match ($tech->commission_type) {
-                'salary' => 0.0,
-                'fixed' => $completed * (float) $tech->commission_rate,
-                'percentage', 'profit_split' => $tech->commission_rate > 0
-                    ? ($totalLabor * ((float) $tech->commission_rate / 100))
-                    : 0.0,
-                default => 0.0,
-            };
+            $commission = round((float) ($row->commissions ?? 0) + ($legacyCommissions[$tech->user_id] ?? 0), 2);
 
             $stats[] = [
                 'technician_id' => $tech->user_id,
@@ -223,7 +232,7 @@ class ReportService
     /**
      * Export service orders as standard CSV string.
      */
-    public function exportOrdersCsv(Store $store, ?string $startDate = null, ?string $endDate = null, ?string $status = null): string
+    public function exportOrdersCsv(Store $store, ?string $startDate = null, ?string $endDate = null, ?string $status = null, bool $stream = false): string
     {
         [$start, $end] = $this->normalizeDateRange($startDate, $endDate);
 
@@ -241,9 +250,9 @@ class ReportService
             $query->where('status', $status);
         }
 
-        $orders = $query->get();
+        $orders = $query->orderByDesc('id')->lazy(500);
 
-        $handle = fopen('php://temp', 'r+');
+        $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
         fputcsv($handle, ['No. Order', 'Tanggal Masuk', 'Pelanggan', 'No. HP', 'Tipe Perangkat', 'Status', 'Total Biaya (Rp)', 'Terbayar (Rp)', 'Teknisi']);
 
         foreach ($orders as $o) {
@@ -260,11 +269,7 @@ class ReportService
             ]);
         }
 
-        rewind($handle);
-        $csv = stream_get_contents($handle);
-        fclose($handle);
-
-        return $csv;
+        return $this->finishCsv($handle, $stream);
     }
 
     /**
@@ -276,13 +281,14 @@ class ReportService
         ?string $startDate = null,
         ?string $endDate = null,
         ?string $orderStatus = null,
-        string $technicianStatus = 'all'
+        string $technicianStatus = 'all',
+        bool $stream = false
     ): string {
         return match ($tab) {
-            'financial' => $this->exportCashFlowCsv($store, $startDate, $endDate),
-            'technicians' => $this->exportTechniciansCsv($store, $startDate, $endDate, $technicianStatus),
-            'inventory' => $this->exportInventoryCsv($store),
-            default => $this->exportOrdersCsv($store, $startDate, $endDate, $orderStatus),
+            'financial' => $this->exportCashFlowCsv($store, $startDate, $endDate, $stream),
+            'technicians' => $this->exportTechniciansCsv($store, $startDate, $endDate, $technicianStatus, $stream),
+            'inventory' => $this->exportInventoryCsv($store, $stream),
+            default => $this->exportOrdersCsv($store, $startDate, $endDate, $orderStatus, $stream),
         };
     }
 
@@ -339,7 +345,7 @@ class ReportService
         return ($startDate ?: 'Awal').' s/d '.($endDate ?: 'Sekarang');
     }
 
-    private function exportCashFlowCsv(Store $store, ?string $startDate = null, ?string $endDate = null): string
+    private function exportCashFlowCsv(Store $store, ?string $startDate = null, ?string $endDate = null, bool $stream = false): string
     {
         [$rangeStart, $rangeEnd] = $this->normalizeDateRange($startDate, $endDate);
 
@@ -355,10 +361,10 @@ class ReportService
             $txQuery->where('created_at', '<=', $rangeEnd);
         }
 
-        $handle = fopen('php://temp', 'r+');
+        $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
         fputcsv($handle, ['Tanggal & Waktu', 'Tipe', 'Kategori', 'Keterangan', 'Petugas', 'Masuk (Rp)', 'Keluar (Rp)']);
 
-        foreach ($txQuery->get() as $tx) {
+        foreach ($txQuery->orderByDesc('id')->lazy(500) as $tx) {
             fputcsv($handle, [
                 $tx->created_at->format('Y-m-d H:i'),
                 $tx->type === 'in' ? 'Masuk' : 'Keluar',
@@ -370,22 +376,19 @@ class ReportService
             ]);
         }
 
-        rewind($handle);
-        $csv = stream_get_contents($handle);
-        fclose($handle);
-
-        return $csv;
+        return $this->finishCsv($handle, $stream);
     }
 
     private function exportTechniciansCsv(
         Store $store,
         ?string $startDate = null,
         ?string $endDate = null,
-        string $statusFilter = 'all'
+        string $statusFilter = 'all',
+        bool $stream = false
     ): string {
         $techStats = $this->getTechnicianStats($store, $startDate, $endDate, $statusFilter);
 
-        $handle = fopen('php://temp', 'r+');
+        $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
         fputcsv($handle, ['Nama Teknisi', 'Sistem Kerja', 'Status', 'Ditugaskan', 'Selesai', 'Omset Perbaikan (Rp)', 'Estimasi Komisi (Rp)']);
 
         foreach ($techStats as $ts) {
@@ -400,14 +403,10 @@ class ReportService
             ]);
         }
 
-        rewind($handle);
-        $csv = stream_get_contents($handle);
-        fclose($handle);
-
-        return $csv;
+        return $this->finishCsv($handle, $stream);
     }
 
-    private function exportInventoryCsv(Store $store): string
+    private function exportInventoryCsv(Store $store, bool $stream = false): string
     {
         $typeMap = ProductType::withoutGlobalScopes()
             ->where('store_id', $store->id)
@@ -417,10 +416,10 @@ class ReportService
         $products = Product::withoutGlobalScopes()
             ->where('store_id', $store->id)
             ->with('category')
-            ->orderBy('name')
-            ->get();
+            ->orderBy('name')->orderBy('id')
+            ->lazy(500);
 
-        $handle = fopen('php://temp', 'r+');
+        $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
         fputcsv($handle, ['Nama Produk', 'SKU', 'Tipe', 'Kategori', 'Harga Modal (Rp)', 'Harga Jual (Rp)', 'Stok', 'Satuan', 'Nilai Stok Modal (Rp)', 'Status']);
 
         foreach ($products as $prod) {
@@ -436,6 +435,18 @@ class ReportService
                 (float) $prod->buy_price * (int) $prod->stock,
                 $prod->is_active ? 'Aktif' : 'Nonaktif',
             ]);
+        }
+
+        return $this->finishCsv($handle, $stream);
+    }
+
+    /** @param resource $handle */
+    private function finishCsv(mixed $handle, bool $stream): string
+    {
+        if ($stream) {
+            fclose($handle);
+
+            return '';
         }
 
         rewind($handle);
@@ -466,7 +477,7 @@ class ReportService
         if ($rangeEnd) {
             $txQuery->where('created_at', '<=', $rangeEnd);
         }
-        $transactions = $txQuery->get();
+        $transactions = $txQuery->orderByDesc('id')->lazy(500);
 
         $ledgerRows = [
             [['value' => "LAPORAN BUKU KAS — {$store->name}", 'style' => SimpleXlsxBuilder::STYLE_TITLE]],
@@ -504,36 +515,39 @@ class ReportService
             ],
         ];
 
-        $totalIn = 0.0;
-        $totalOut = 0.0;
-        foreach ($transactions as $tx) {
-            $inVal = $tx->type === 'in' ? (float) $tx->amount : 0.0;
-            $outVal = $tx->type === 'out' ? (float) $tx->amount : 0.0;
-            $totalIn += $inVal;
-            $totalOut += $outVal;
+        $rows = (function () use ($ledgerRows, $transactions): \Generator {
+            yield from $ledgerRows;
+            $totalIn = 0.0;
+            $totalOut = 0.0;
+            foreach ($transactions as $tx) {
+                $inVal = $tx->type === 'in' ? (float) $tx->amount : 0.0;
+                $outVal = $tx->type === 'out' ? (float) $tx->amount : 0.0;
+                $totalIn += $inVal;
+                $totalOut += $outVal;
 
-            $ledgerRows[] = [
-                ['value' => $tx->created_at->format('d/m/Y H:i'), 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $tx->type === 'in' ? 'Masuk' : 'Keluar', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => ucwords(str_replace('_', ' ', (string) $tx->category)), 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $tx->description ?: '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $tx->user?->name ?? 'Sistem', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $inVal, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
-                ['value' => $outVal, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                yield [
+                    ['value' => $tx->created_at->format('d/m/Y H:i'), 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $tx->type === 'in' ? 'Masuk' : 'Keluar', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => ucwords(str_replace('_', ' ', (string) $tx->category)), 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $tx->description ?: '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $tx->user?->name ?? 'Sistem', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $inVal, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                    ['value' => $outVal, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                ];
+            }
+
+            yield [
+                ['value' => 'TOTAL MUTASI', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => $totalIn, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
+                ['value' => $totalOut, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
             ];
-        }
 
-        $ledgerRows[] = [
-            ['value' => 'TOTAL MUTASI', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => $totalIn, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
-            ['value' => $totalOut, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
-        ];
-
-        $xlsx->addSheet('Buku Kas', $ledgerRows);
+        })();
+        $xlsx->addSheet('Buku Kas', $rows);
     }
 
     private function appendServiceSheet(
@@ -561,7 +575,7 @@ class ReportService
         if ($orderStatus) {
             $ordersQuery->where('status', $orderStatus);
         }
-        $orders = $ordersQuery->get();
+        $orders = $ordersQuery->orderByDesc('id')->lazy(500);
 
         $subtitle = "Periode: {$periodLabel}";
         if ($orderStatus) {
@@ -606,40 +620,43 @@ class ReportService
             ],
         ];
 
-        $totalOrderCost = 0.0;
-        $totalOrderPaid = 0.0;
-        foreach ($orders as $o) {
-            $cost = (float) $o->total_cost;
-            $paid = (float) $o->paid_amount;
-            $totalOrderCost += $cost;
-            $totalOrderPaid += $paid;
+        $rows = (function () use ($serviceRows, $orders): \Generator {
+            yield from $serviceRows;
+            $totalOrderCost = 0.0;
+            $totalOrderPaid = 0.0;
+            foreach ($orders as $o) {
+                $cost = (float) $o->total_cost;
+                $paid = (float) $o->paid_amount;
+                $totalOrderCost += $cost;
+                $totalOrderPaid += $paid;
 
-            $serviceRows[] = [
-                ['value' => $o->order_number, 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $o->created_at->format('d/m/Y H:i'), 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $o->customer?->name ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $o->customer?->phone ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $o->device?->device_name ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => strtoupper((string) $o->status), 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $cost, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
-                ['value' => $paid, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
-                ['value' => $o->technician?->name ?? 'Belum ditugaskan', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                yield [
+                    ['value' => $o->order_number, 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $o->created_at->format('d/m/Y H:i'), 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $o->customer?->name ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $o->customer?->phone ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $o->device?->device_name ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => strtoupper((string) $o->status), 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $cost, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                    ['value' => $paid, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                    ['value' => $o->technician?->name ?? 'Belum ditugaskan', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                ];
+            }
+
+            yield [
+                ['value' => 'TOTAL ORDER', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => $totalOrderCost, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
+                ['value' => $totalOrderPaid, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
             ];
-        }
 
-        $serviceRows[] = [
-            ['value' => 'TOTAL ORDER', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => $totalOrderCost, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
-            ['value' => $totalOrderPaid, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-        ];
-
-        $xlsx->addSheet('Ringkasan Servis', $serviceRows);
+        })();
+        $xlsx->addSheet('Ringkasan Servis', $rows);
     }
 
     private function appendTechnicianSheet(
@@ -716,8 +733,8 @@ class ReportService
         $products = Product::withoutGlobalScopes()
             ->where('store_id', $store->id)
             ->with('category')
-            ->orderBy('name')
-            ->get();
+            ->orderBy('name')->orderBy('id')
+            ->lazy(500);
 
         $invRows = [
             [['value' => "VALUASI INVENTARIS & STOK — {$store->name}", 'style' => SimpleXlsxBuilder::STYLE_TITLE]],
@@ -758,39 +775,42 @@ class ReportService
             ],
         ];
 
-        $totalAsset = 0.0;
-        foreach ($products as $prod) {
-            $assetVal = (float) $prod->buy_price * (int) $prod->stock;
-            $totalAsset += $assetVal;
+        $rows = (function () use ($invRows, $products, $typeMap): \Generator {
+            yield from $invRows;
+            $totalAsset = 0.0;
+            foreach ($products as $prod) {
+                $assetVal = (float) $prod->buy_price * (int) $prod->stock;
+                $totalAsset += $assetVal;
 
-            $invRows[] = [
-                ['value' => $prod->name, 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $prod->sku ?: '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $typeMap[$prod->type] ?? ucfirst((string) $prod->type), 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $prod->category?->name ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => (float) $prod->buy_price, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
-                ['value' => (float) $prod->sell_price, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
-                ['value' => (int) $prod->stock, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_INTEGER],
-                ['value' => $prod->unit, 'style' => SimpleXlsxBuilder::STYLE_CELL],
-                ['value' => $assetVal, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
-                ['value' => $prod->is_active ? 'Aktif' : 'Nonaktif', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                yield [
+                    ['value' => $prod->name, 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $prod->sku ?: '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $typeMap[$prod->type] ?? ucfirst((string) $prod->type), 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $prod->category?->name ?? '-', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => (float) $prod->buy_price, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                    ['value' => (float) $prod->sell_price, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                    ['value' => (int) $prod->stock, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_INTEGER],
+                    ['value' => $prod->unit, 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                    ['value' => $assetVal, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_CURRENCY],
+                    ['value' => $prod->is_active ? 'Aktif' : 'Nonaktif', 'style' => SimpleXlsxBuilder::STYLE_CELL],
+                ];
+            }
+
+            yield [
+                ['value' => 'TOTAL NILAI ASET STOK', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
+                ['value' => $totalAsset, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
+                ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
             ];
-        }
 
-        $invRows[] = [
-            ['value' => 'TOTAL NILAI ASET STOK', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-            ['value' => $totalAsset, 'type' => 'n', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_CURRENCY],
-            ['value' => '', 'style' => SimpleXlsxBuilder::STYLE_TOTAL_LABEL],
-        ];
-
-        $xlsx->addSheet('Valuasi Inventaris', $invRows);
+        })();
+        $xlsx->addSheet('Valuasi Inventaris', $rows);
     }
 
     /**
