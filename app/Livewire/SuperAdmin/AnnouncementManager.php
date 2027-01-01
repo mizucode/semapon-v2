@@ -7,6 +7,7 @@ use App\Models\PlatformAnnouncement;
 use App\Services\SuperAdminService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
@@ -16,6 +17,7 @@ class AnnouncementManager extends PlatformComponent
 
     public bool $showModal = false;
 
+    #[Locked]
     public ?string $editingId = null;
 
     public string $title = '';

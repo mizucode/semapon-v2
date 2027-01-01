@@ -26,6 +26,10 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function (): void {
+    session()->put('auth.password_confirmed_at', now()->timestamp);
+});
+
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
 
@@ -121,6 +125,7 @@ test('user can create a service order via intake form', function () {
 
 test('user can create a service order with customer address and photos', function () {
     Storage::fake('public');
+    Storage::fake('local');
     $this->actingAs($this->ownerUser);
     session(['active_store_id' => $this->store->id]);
 
@@ -148,7 +153,8 @@ test('user can create a service order with customer address and photos', functio
     $order = ServiceOrder::whereHas('customer', fn ($q) => $q->where('name', 'Doni Salman'))->first();
     expect($order)->not->toBeNull();
     expect($order->photos)->toBeArray()->toHaveCount(1);
-    Storage::disk('public')->assertExists($order->photos[0]);
+    Storage::disk('local')->assertExists($order->photos[0]);
+    Storage::disk('public')->assertMissing($order->photos[0]);
 });
 
 test('user can advance service order status and log history', function () {
@@ -868,6 +874,8 @@ test('backward status change and reopening final order require reason and lock t
         'complaints' => 'Touchscreen loncat',
         'created_by' => $this->ownerUser->id,
     ]);
+
+    $this->actingAs($this->ownerUser);
 
     // Moving backward from testing -> in_progress without notes fails validation
     Livewire::test(OrderDetail::class, ['id' => $order->id])

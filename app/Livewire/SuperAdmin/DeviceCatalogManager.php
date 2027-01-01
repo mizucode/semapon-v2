@@ -7,6 +7,7 @@ use Database\Seeders\DeviceCatalogSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app', ['title' => 'Master Katalog Smartphone'])]
@@ -21,6 +22,7 @@ class DeviceCatalogManager extends PlatformComponent
     // Modal state
     public bool $showModal = false;
 
+    #[Locked]
     public ?string $editingId = null;
 
     // Form fields

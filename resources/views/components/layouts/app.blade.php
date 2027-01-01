@@ -475,6 +475,7 @@
                         </a>
                     @endif
 
+                    @if($currentRole !== 'technician' || in_array('orders', $technicianMenus ?? \App\Models\TechnicianProfile::DEFAULT_MENU_PERMISSIONS, true))
                     <!-- 3. Order (Center) -->
                     <a
                         href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}"
@@ -488,6 +489,7 @@
                         <span class="text-[11px] leading-tight">Order</span>
                     </a>
 
+                    @endif
                     @if($currentRole !== 'technician')
                         @if($currentRole === 'owner')
                             <!-- 4. Kas / Keuangan (Owner) -->

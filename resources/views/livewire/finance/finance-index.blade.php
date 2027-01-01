@@ -14,6 +14,7 @@
         @if ($mode === 'income' || $mode === 'expenses')
             <div class="hidden lg:flex items-center gap-2.5 shrink-0">
                 @if ($mode === 'income')
+                    @unless (app(\App\Services\TenantContext::class)->isTechnician())
                     <x-button
                         type="button"
                         variant="primary"
@@ -22,8 +23,10 @@
                     >
                         Tambah Kas Masuk
                     </x-button>
+                    @endunless
                 @endif
                 @if ($mode === 'expenses')
+                    @unless (app(\App\Services\TenantContext::class)->isTechnician())
                     <x-button
                         type="button"
                         variant="danger"
@@ -32,6 +35,7 @@
                     >
                         Tambah Pengeluaran
                     </x-button>
+                    @endunless
                 @endif
             </div>
         @endif
@@ -39,6 +43,7 @@
 
     <!-- Floating Action Button (Mobile) -->
     @if ($mode === 'income')
+        @unless (app(\App\Services\TenantContext::class)->isTechnician())
         <button
             type="button"
             wire:click="openCashInModal"
@@ -48,7 +53,9 @@
         >
             <i data-lucide="plus" class="w-6 h-6"></i>
         </button>
+        @endunless
     @elseif ($mode === 'expenses')
+        @unless (app(\App\Services\TenantContext::class)->isTechnician())
         <button
             type="button"
             wire:click="openExpenseModal"
@@ -58,6 +65,7 @@
         >
             <i data-lucide="plus" class="w-6 h-6"></i>
         </button>
+        @endunless
     @endif
 
     <!-- Financial KPI Cards -->
@@ -89,7 +97,9 @@
     @endif
 
     @if ($mode === 'summary')
+        @unless (app(\App\Services\TenantContext::class)->isTechnician())
         <x-button type="button" size="sm" variant="outline" wire:click="exportExcel" loading="exportExcel" :icon="$canExportExcel ? 'download' : 'lock'">Excel gabungan {{ $limits['full_excel'] ? '' : '· Lihat paket' }}</x-button>
+        @endunless
     @endif
     <!-- Filter & Date Range Bar -->
     <div class="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs">

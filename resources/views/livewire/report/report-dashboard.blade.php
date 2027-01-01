@@ -23,6 +23,7 @@
     <div class="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5">
+                @unless (app(\App\Services\TenantContext::class)->isTechnician())
                 <x-button
                     type="button"
                     variant="success"
@@ -33,6 +34,8 @@
                 >
                     Export Excel
                 </x-button>
+                @endunless
+                @unless (app(\App\Services\TenantContext::class)->isTechnician())
                 <x-button
                     type="button"
                     variant="primary"
@@ -43,6 +46,7 @@
                 >
                     Export CSV
                 </x-button>
+                @endunless
             </div>
 
             @if ($activeTab !== 'inventory')

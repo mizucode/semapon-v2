@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
@@ -27,6 +28,7 @@ class UserManager extends PlatformComponent
 
     public bool $showStatusModal = false;
 
+    #[Locked]
     public ?string $statusTargetUserId = null;
 
     public string $statusAction = 'suspend'; // suspend | reactivate
@@ -97,7 +99,7 @@ class UserManager extends PlatformComponent
             'statusReason.min' => 'Alasan minimal 5 karakter.',
         ]);
 
-        $target = User::findOrFail($this->statusTargetUserId);
+        $target = User::where('status', '!=', 'pending_email')->findOrFail($this->statusTargetUserId);
         $actor = Auth::user();
 
         try {

@@ -13,6 +13,7 @@
             <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Pusat Pengingat & Notifikasi</h1>
         </div>
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 shrink-0">
+            @unless (app(\App\Services\TenantContext::class)->isTechnician())
             <x-button
                 type="button"
                 variant="outline"
@@ -23,6 +24,7 @@
             >
                 Pindai
             </x-button>
+            @endunless
             <x-button
                 type="button"
                 variant="primary"

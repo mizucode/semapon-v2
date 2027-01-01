@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductType;
 use App\Services\TenantContext;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -18,6 +19,7 @@ class ProductTypeIndex extends Component
 
     public bool $showTypeModal = false;
 
+    #[Locked]
     public ?string $editingTypeId = null;
 
     public string $name = '';

@@ -5,12 +5,17 @@ namespace App\Livewire\Technician;
 use App\Models\StoreMembership;
 use App\Models\TechnicianProfile;
 use App\Models\User;
+use App\Notifications\EmailChanged;
 use App\Services\TenantContext;
 use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('components.layouts.app', ['title' => 'Manajemen Teknisi', 'breadcrumbs' => [['label' => 'Teknisi']]])]
@@ -26,6 +31,7 @@ class TechnicianIndex extends Component
 
     public string $statusFilter = 'all'; // all, active, inactive
 
+    #[Locked]
     public ?string $editingTechnicianId = null;
 
     // Form fields
@@ -241,16 +247,26 @@ class TechnicianIndex extends Component
         DB::transaction(function () use ($tech, $validated, $isSalary): void {
             $store = $this->lockStore();
             $tech->refresh();
+            $this->checkMembership($tech);
             $wasInactive = $tech->membership?->status !== 'active';
             if ($wasInactive && $validated['membership_status'] === 'active') {
                 $this->requirePlanAccess($store->canAddTechnician(), 'technicians', $store->getTechnicianLimit(), 'membership_status');
             }
 
-            $tech->user->update([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'phone' => $validated['phone'],
-            ]);
+            $user = $tech->user;
+            $changes = array_intersect_key($validated, array_flip(['name', 'email', 'phone']));
+            $user->fill($changes);
+            if ($user->isDirty(['name', 'email', 'phone'])) {
+                $this->checkExclusiveAccount($tech);
+                if ($user->isDirty('email')) {
+                    abort_unless(in_array($user->status, ['active', 'pending_email'], true), 403);
+                    $previousEmail = $user->getRawOriginal('email');
+                    $user->forceFill(['status' => 'pending_email', 'email_verified_at' => null, 'remember_token' => Str::random(60)]);
+                    $this->revokeTechnicianSessions($tech);
+                    DB::afterCommit(static fn () => Notification::route('mail', $previousEmail)->notify(new EmailChanged));
+                }
+                $user->save();
+            }
 
             $tech->membership?->update([
                 'status' => $validated['membership_status'],
@@ -279,6 +295,7 @@ class TechnicianIndex extends Component
         DB::transaction(function () use ($id): void {
             $store = $this->lockStore();
             $tech = TechnicianProfile::with('membership')->findOrFail($id);
+            $this->checkMembership($tech);
             $newStatus = $tech->membership->status === 'active' ? 'inactive' : 'active';
 
             if ($newStatus === 'active' && ! $store->canAddTechnician()) {
@@ -305,6 +322,26 @@ class TechnicianIndex extends Component
         $this->showResetPasswordModal = true;
     }
 
+    private function checkMembership(TechnicianProfile $tech): void
+    {
+        abort_unless($tech->membership?->role === 'technician' && $tech->membership->store_id === $tech->store_id
+            && $tech->store_id === app(TenantContext::class)->getStoreId()
+            && $tech->user_id === $tech->membership->user_id, 403);
+    }
+
+    private function checkExclusiveAccount(TechnicianProfile $tech): void
+    {
+        abort_if($tech->user->memberships()->whereKeyNot($tech->membership_id)->exists()
+            || $tech->user->ownedStores()->exists(), 403);
+    }
+
+    private function revokeTechnicianSessions(TechnicianProfile $tech): void
+    {
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $tech->user_id)->delete();
+        }
+    }
+
     public function resetPassword(): void
     {
         $this->validate([
@@ -313,9 +350,15 @@ class TechnicianIndex extends Component
 
         $tech = TechnicianProfile::with('user')->findOrFail($this->editingTechnicianId);
 
-        $tech->user->update([
+        $this->checkMembership($tech);
+        $this->checkExclusiveAccount($tech);
+        $tech->user->forceFill([
             'password' => Hash::make($this->new_password),
-        ]);
+            'remember_token' => Str::random(60),
+        ])->save();
+        $this->revokeTechnicianSessions($tech);
+        Log::info('Technician password reset', ['actor' => auth()->id(), 'target' => $tech->user_id]);
+        $this->reset('new_password');
 
         $this->showResetPasswordModal = false;
 

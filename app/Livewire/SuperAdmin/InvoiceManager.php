@@ -9,6 +9,7 @@ use App\Services\SubscriptionService;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
@@ -30,6 +31,7 @@ class InvoiceManager extends PlatformComponent
 
     public bool $showDetailModal = false;
 
+    #[Locked]
     public ?string $selectedInvoiceId = null;
 
     public bool $showCancelModal = false;

@@ -613,7 +613,7 @@
                     <!-- Foto Lama (Tersimpan di Database) -->
                     @foreach($existing_photos as $index => $photo)
                         <div wire:key="existing-photo-{{ $index }}" class="relative group/thumb rounded-lg overflow-hidden border border-slate-200 bg-slate-100 min-h-[110px] flex items-center justify-center">
-                            <img src="{{ asset('storage/'.$photo) }}" alt="Foto Tersimpan" class="w-full h-[110px] object-cover">
+                            <img src="{{ $order->documentUrl($photo) }}" alt="Foto Tersimpan" class="w-full h-[110px] object-cover">
 
                             <button
                                 type="button"

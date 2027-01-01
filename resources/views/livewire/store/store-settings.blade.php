@@ -38,7 +38,8 @@
     </div>
 
     <!-- Section Content -->
-    <form wire:submit="updateStore" novalidate class="space-y-6">
+    <form wire:submit="updateStore" novalidate>
+        <fieldset class="min-w-0 space-y-6" @disabled(! app(\App\Services\TenantContext::class)->isOwner())>
             <!-- Section: Profil Toko -->
             <div x-show="section === 'profile' || !['profile', 'warranty', 'receipt', 'whatsapp', 'tenant'].includes(section)" x-cloak class="space-y-6">
                 <x-card title="Logo Toko">
@@ -805,7 +806,8 @@
                     @endif
                 </x-button>
             </div>
-        </form>
+        </fieldset>
+    </form>
 
     <!-- Modal Ubah Logo Toko (Crop 1:1) -->
     @if ($showLogoModal)

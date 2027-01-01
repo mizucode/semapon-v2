@@ -18,6 +18,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
     Storage::fake('public');
+    Storage::fake('local');
 
     $this->user = User::factory()->create();
     $this->store = Store::factory()->create([
@@ -90,10 +91,11 @@ test('create order stores compressed photos when saving order', function () {
         ->and(count($order->photos))->toBe(2);
 
     foreach ($order->photos as $storedPhoto) {
-        Storage::disk('public')->assertExists($storedPhoto);
+        Storage::disk('local')->assertExists($storedPhoto);
+        Storage::disk('public')->assertMissing($storedPhoto);
         expect($storedPhoto)->toMatch('/\.(webp|jpg)$/');
 
-        $fullPath = Storage::disk('public')->path($storedPhoto);
+        $fullPath = Storage::disk('local')->path($storedPhoto);
         $size = getimagesize($fullPath);
         expect($size[0])->toBeLessThanOrEqual(1600)
             ->and($size[1])->toBeLessThanOrEqual(1600);

@@ -83,6 +83,11 @@
         </div>
     </div>
 
+    @if ($role === 'technician')
+        <div class="rounded-xl bg-white p-3">
+            @include('components.layouts.partials.navigation-links', ['isMobile' => true, 'role' => $role])
+        </div>
+    @else
     <!-- Section 1: Operasional Servis -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100">
@@ -297,6 +302,7 @@
         </div>
     @endif
 
+    @endif
     <!-- Tombol Keluar Aplikasi (Logout) -->
     <div class="pt-2">
         <form method="POST" action="{{ route('logout') }}">

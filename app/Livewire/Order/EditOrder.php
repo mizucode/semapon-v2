@@ -215,7 +215,7 @@ class EditOrder extends Component
 
     public function selectDevice(string $deviceId): void
     {
-        $device = CustomerDevice::findOrFail($deviceId);
+        $device = CustomerDevice::where('customer_id', $this->customer_id)->findOrFail($deviceId);
         $this->customer_device_id = $device->id;
         $this->device_brand = $device->brand;
         $this->device_model = $device->model;
@@ -402,7 +402,7 @@ class EditOrder extends Component
                 ]);
                 $this->customer_device_id = $device->id;
             } else {
-                $device = CustomerDevice::findOrFail($this->customer_device_id);
+                $device = $customer->devices()->findOrFail($this->customer_device_id);
                 $device->update([
                     'brand' => $this->device_brand ?: $device->brand,
                     'model' => $this->device_model ?: $device->model,
@@ -418,7 +418,7 @@ class EditOrder extends Component
             $storedPhotos = $this->existing_photos;
             foreach ($this->device_photos as $photo) {
                 if ($photo instanceof UploadedFile) {
-                    $path = ImageOptimizer::optimizeAndStore($photo, 'orders/'.$store->id, 'public');
+                    $path = ImageOptimizer::optimizeAndStore($photo, 'orders/'.$store->id, 'local');
                     $storedPhotos[] = $path;
                 }
             }

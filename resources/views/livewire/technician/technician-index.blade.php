@@ -13,6 +13,7 @@
             <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Manajemen Teknisi</h1>
         </div>
         <div class="hidden lg:flex items-center gap-2.5 shrink-0">
+            @unless (app(\App\Services\TenantContext::class)->isTechnician())
             <x-button
                 type="button"
                 variant="primary"
@@ -21,10 +22,12 @@
             >
                 Tambah Teknisi
             </x-button>
+            @endunless
         </div>
     </div>
 
     <!-- Floating Action Button (Mobile) -->
+    @unless (app(\App\Services\TenantContext::class)->isTechnician())
     <button
         type="button"
         wire:click="openCreateModal"
@@ -34,6 +37,7 @@
     >
         <i data-lucide="{{ $canAdd ? 'plus' : 'lock' }}" class="w-6 h-6"></i>
     </button>
+    @endunless
 
     <!-- Quota & Performance Stats -->
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 tabular-nums">
@@ -170,6 +174,7 @@
                     </div>
 
                     <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                        @unless (app(\App\Services\TenantContext::class)->isTechnician())
                         <x-button
                             type="button"
                             variant="outline"
@@ -179,6 +184,8 @@
                         >
                             Reset Sandi
                         </x-button>
+                        @endunless
+                        @unless (app(\App\Services\TenantContext::class)->isTechnician())
                         <x-button
                             type="button"
                             variant="primary"
@@ -188,6 +195,7 @@
                         >
                             Edit
                         </x-button>
+                        @endunless
                     </div>
                 </x-card>
             @endforeach
@@ -389,6 +397,7 @@
                                 required
                                 class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
                             >
+                            <p class="mt-1 text-xs text-slate-500">Jika email diubah, teknisi harus memverifikasi email baru saat masuk kembali.</p>
                             @error('email') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
                         <div>

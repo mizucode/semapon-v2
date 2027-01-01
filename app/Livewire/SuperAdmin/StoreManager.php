@@ -9,6 +9,7 @@ use App\Models\SubscriptionPayment;
 use App\Services\SuperAdminService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
@@ -22,6 +23,7 @@ class StoreManager extends PlatformComponent
 
     public string $statusFilter = '';
 
+    #[Locked]
     public ?string $selectedStoreId = null;
 
     public bool $showDetailModal = false;
@@ -30,6 +32,7 @@ class StoreManager extends PlatformComponent
 
     public bool $showStatusModal = false;
 
+    #[Locked]
     public ?string $statusTargetStoreId = null;
 
     public string $statusAction = 'suspend'; // suspend | reactivate

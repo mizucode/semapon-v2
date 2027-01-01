@@ -186,10 +186,12 @@
                     Edit Order
                 </x-button>
 
+                @if (app(\App\Services\TenantContext::class)->getMembership()?->hasPermission('orders.delete'))
                 <x-button type="button" variant="danger" icon="trash-2" @click="showDeleteOrderModal = true"
                     class="w-full">
                     Hapus Order
                 </x-button>
+                @endif
             </div>
         </x-card>
     @endif
@@ -483,9 +485,9 @@
                     <div class="grid grid-cols-3 gap-2.5">
                         @foreach ($order->photos as $photo)
                             @php
-                                $photoUrl = asset('storage/' . $photo);
+                                $photoUrl = $order->documentUrl($photo);
                             @endphp
-                            <button type="button" @click="activePhotoUrl = '{{ $photoUrl }}'"
+                            <button type="button" @click="activePhotoUrl = @js($photoUrl)"
                                 class="block rounded-lg overflow-hidden border border-slate-200 aspect-square group bg-slate-50 relative hover:border-primary-400 hover:shadow-xs transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-primary-500">
                                 <img src="{{ $photoUrl }}" alt="Foto Fisik Unit"
                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
@@ -590,10 +592,12 @@
                             Edit Order
                         </x-button>
 
+                        @if (app(\App\Services\TenantContext::class)->getMembership()?->hasPermission('orders.delete'))
                         <x-button type="button" variant="danger" icon="trash-2" @click="showDeleteOrderModal = true"
                             class="w-full">
                             Hapus Order
                         </x-button>
+                        @endif
                     </div>
                 </x-card>
             @endif
@@ -635,7 +639,7 @@
                         variant="primary"
                         icon="plus"
                         wire:click="openAddItemModal"
-                        :disabled="! $order->itemsEditable()"
+                        :disabled="$isTechnician || ! $order->itemsEditable()"
                         class="shrink-0"
                     >
                         Tambah Biaya
@@ -717,7 +721,7 @@
                                                         @endif
                                                     </td>
                                                     <td class="py-2.5 sm:py-3.5 px-2 sm:px-3 text-center">
-                                                        <button type="button" @disabled(! $order->itemsEditable()) data-item-id="{{ $item->id }}"
+                                                        <button type="button" @disabled($isTechnician || ! $order->itemsEditable()) data-item-id="{{ $item->id }}"
                                                             data-confirm-text="{{ $deleteItemPrompt }}"
                                                             @click="
                                                                                                                                         const itemId = $el.dataset.itemId;
@@ -1184,7 +1188,7 @@
                                                 type="button"
                                                 variant="outline"
                                                 icon="image"
-                                                @click="activeProofUrl = '{{ asset('storage/' . $path) }}'"
+                                                @click="activeProofUrl = @js($order->documentUrl($path))"
                                                 class="w-full sm:w-auto"
                                             >
                                                 Lihat Bukti {{ $loop->count > 1 ? $loop->iteration : '' }}
@@ -1201,6 +1205,7 @@
                                                 >
                                                     Edit
                                                 </x-button>
+                                                @if (app(\App\Services\TenantContext::class)->getMembership()?->hasPermission('payments.void'))
                                                 <x-button
                                                     type="button"
                                                     variant="danger"
@@ -1212,6 +1217,9 @@
                                                         const paymentAmount = $el.dataset.paymentAmount;
                                                         Swal.fire({
                                                             title: 'Batalkan Pembayaran?',
+                                                            input: 'text',
+                                                            inputPlaceholder: 'Alasan pembatalan',
+                                                            inputValidator: value => value.trim().length < 5 || value.trim().length > 255 ? 'Isi alasan 5–255 karakter.' : undefined,
                                                             text: 'Batalkan pembayaran sebesar ' + paymentAmount + '? Saldo tagihan order akan disesuaikan kembali.',
                                                             icon: 'warning',
                                                             showCancelButton: true,
@@ -1227,7 +1235,7 @@
                                                             }
                                                         }).then((result) => {
                                                             if (result.isConfirmed) {
-                                                                $wire.voidPayment(paymentId);
+                                                                $wire.voidPayment(paymentId, result.value);
                                                             }
                                                         });
                                                     "
@@ -1235,6 +1243,7 @@
                                                 >
                                                     Batalkan
                                                 </x-button>
+                                                @endif
                                             </div>
                                         @endif
                                     </div>
@@ -1461,14 +1470,14 @@
                                 <div
                                     class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
                                     <div class="flex items-center gap-3 min-w-0">
-                                        <img src="{{ asset('storage/' . $existing_payment_proof_path) }}"
+                                        <img src="{{ $order->documentUrl($existing_payment_proof_path) }}"
                                             alt="Bukti Pembayaran Tersimpan"
                                             class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0 bg-white" />
                                         <div class="min-w-0">
                                             <p class="text-sm font-medium text-slate-800 truncate">Bukti pembayaran tersimpan
                                             </p>
                                             <button type="button"
-                                                @click="activeProofUrl = '{{ asset('storage/' . $existing_payment_proof_path) }}'"
+                                                @click="activeProofUrl = @js($order->documentUrl($existing_payment_proof_path))"
                                                 class="text-xs font-semibold text-primary-600 hover:underline cursor-pointer">
                                                 Lihat gambar
                                             </button>

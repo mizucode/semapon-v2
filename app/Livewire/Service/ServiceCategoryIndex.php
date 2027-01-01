@@ -6,6 +6,7 @@ use App\Models\ServiceCategory;
 use App\Services\TenantContext;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -29,6 +30,7 @@ class ServiceCategoryIndex extends Component
 
     public bool $showCategoryModal = false;
 
+    #[Locked]
     public ?string $editingCategoryId = null;
 
     public string $name = '';

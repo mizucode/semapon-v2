@@ -49,6 +49,7 @@
                 >
                     <option value="">Semua Status</option>
                     <option value="active">Aktif</option>
+                    <option value="pending_email">Menunggu verifikasi email</option>
                     <option value="suspended">Dinonaktifkan</option>
                 </select>
             </div>
@@ -111,6 +112,8 @@
                             <td class="py-3 px-4 text-center">
                                 @if ($user->status === 'active')
                                     <span class="px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-100 text-emerald-700">Aktif</span>
+                                @elseif ($user->status === 'pending_email')
+                                    <span class="text-xs font-medium text-amber-700">Menunggu verifikasi email</span>
                                 @else
                                     <span class="px-2 py-0.5 rounded-full text-2xs font-bold bg-rose-100 text-rose-700">Dinonaktifkan</span>
                                 @endif
@@ -137,7 +140,7 @@
                                     >
                                         Cabut Sesi
                                     </x-button>
-                                    @if ($user->id !== auth()->id())
+                                    @if ($user->id !== auth()->id() && $user->status !== 'pending_email')
                                         @if ($user->status === 'active')
                                             <x-button size="sm" variant="danger" icon="user-x" wire:click="openStatusModal('{{ $user->id }}', 'suspend')">
                                                 Nonaktifkan
@@ -176,6 +179,8 @@
                         </div>
                         @if ($user->status === 'active')
                             <span class="px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-100 text-emerald-700 shrink-0">Aktif</span>
+                        @elseif ($user->status === 'pending_email')
+                            <span class="text-xs font-medium text-amber-700">Menunggu verifikasi email</span>
                         @else
                             <span class="px-2 py-0.5 rounded-full text-2xs font-bold bg-rose-100 text-rose-700 shrink-0">Dinonaktifkan</span>
                         @endif
@@ -221,7 +226,7 @@
                         >
                             Cabut Sesi
                         </x-button>
-                        @if ($user->id !== auth()->id())
+                        @if ($user->id !== auth()->id() && $user->status !== 'pending_email')
                             @if ($user->status === 'active')
                                 <x-button size="sm" variant="danger" icon="user-x" wire:click="openStatusModal('{{ $user->id }}', 'suspend')" class="col-span-2 sm:col-span-1 w-full">
                                     Nonaktifkan

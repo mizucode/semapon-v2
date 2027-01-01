@@ -253,10 +253,10 @@ class ReportService
         $orders = $query->orderByDesc('id')->lazy(500);
 
         $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
-        fputcsv($handle, ['No. Order', 'Tanggal Masuk', 'Pelanggan', 'No. HP', 'Tipe Perangkat', 'Status', 'Total Biaya (Rp)', 'Terbayar (Rp)', 'Teknisi']);
+        $this->writeCsvRow($handle, ['No. Order', 'Tanggal Masuk', 'Pelanggan', 'No. HP', 'Tipe Perangkat', 'Status', 'Total Biaya (Rp)', 'Terbayar (Rp)', 'Teknisi']);
 
         foreach ($orders as $o) {
-            fputcsv($handle, [
+            $this->writeCsvRow($handle, [
                 $o->order_number,
                 $o->created_at->format('Y-m-d H:i'),
                 $o->customer?->name ?? 'Umum',
@@ -362,10 +362,10 @@ class ReportService
         }
 
         $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
-        fputcsv($handle, ['Tanggal & Waktu', 'Tipe', 'Kategori', 'Keterangan', 'Petugas', 'Masuk (Rp)', 'Keluar (Rp)']);
+        $this->writeCsvRow($handle, ['Tanggal & Waktu', 'Tipe', 'Kategori', 'Keterangan', 'Petugas', 'Masuk (Rp)', 'Keluar (Rp)']);
 
         foreach ($txQuery->orderByDesc('id')->lazy(500) as $tx) {
-            fputcsv($handle, [
+            $this->writeCsvRow($handle, [
                 $tx->created_at->format('Y-m-d H:i'),
                 $tx->type === 'in' ? 'Masuk' : 'Keluar',
                 ucwords(str_replace('_', ' ', (string) $tx->category)),
@@ -389,10 +389,10 @@ class ReportService
         $techStats = $this->getTechnicianStats($store, $startDate, $endDate, $statusFilter);
 
         $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
-        fputcsv($handle, ['Nama Teknisi', 'Sistem Kerja', 'Status', 'Ditugaskan', 'Selesai', 'Omset Perbaikan (Rp)', 'Estimasi Komisi (Rp)']);
+        $this->writeCsvRow($handle, ['Nama Teknisi', 'Sistem Kerja', 'Status', 'Ditugaskan', 'Selesai', 'Omset Perbaikan (Rp)', 'Estimasi Komisi (Rp)']);
 
         foreach ($techStats as $ts) {
-            fputcsv($handle, [
+            $this->writeCsvRow($handle, [
                 $ts['name'],
                 ($ts['commission_type'] ?? '') === 'salary' ? 'Karyawan (Gaji)' : 'Sistem Komisi',
                 ($ts['is_active'] ?? true) ? 'Aktif' : 'Nonaktif',
@@ -420,10 +420,10 @@ class ReportService
             ->lazy(500);
 
         $handle = $stream ? fopen('php://output', 'w') : fopen('php://temp', 'r+');
-        fputcsv($handle, ['Nama Produk', 'SKU', 'Tipe', 'Kategori', 'Harga Modal (Rp)', 'Harga Jual (Rp)', 'Stok', 'Satuan', 'Nilai Stok Modal (Rp)', 'Status']);
+        $this->writeCsvRow($handle, ['Nama Produk', 'SKU', 'Tipe', 'Kategori', 'Harga Modal (Rp)', 'Harga Jual (Rp)', 'Stok', 'Satuan', 'Nilai Stok Modal (Rp)', 'Status']);
 
         foreach ($products as $prod) {
-            fputcsv($handle, [
+            $this->writeCsvRow($handle, [
                 $prod->name,
                 $prod->sku ?: '-',
                 $typeMap[$prod->type] ?? ucfirst((string) $prod->type),
@@ -438,6 +438,20 @@ class ReportService
         }
 
         return $this->finishCsv($handle, $stream);
+    }
+
+    /**
+     * @param  resource  $handle
+     * @param  list<mixed>  $cells
+     */
+    private function writeCsvRow(mixed $handle, array $cells): void
+    {
+        foreach ($cells as $index => $value) {
+            if (is_string($value) && ! is_numeric($value) && preg_match('/^(?:[\t\r\n]|[\p{Z}\s\x{FEFF}]*[=+@\-＝＋＠－])/u', $value)) {
+                $cells[$index] = "'".$value;
+            }
+        }
+        fputcsv($handle, $cells, ',', '"', '');
     }
 
     /** @param resource $handle */

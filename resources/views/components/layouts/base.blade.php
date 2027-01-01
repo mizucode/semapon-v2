@@ -38,6 +38,9 @@
 <body class="h-full text-slate-800 font-sans selection:bg-primary-100 selection:text-primary-800">
     {{ $slot }}
 
+    @auth
+        <livewire:auth.confirm-action />
+    @endauth
     <x-toast />
     <x-confirm-dialog />
 

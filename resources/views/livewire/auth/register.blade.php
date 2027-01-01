@@ -4,7 +4,7 @@
     <form wire:submit="register" class="space-y-4">
         <div>
             <label for="name" class="auth-label" x-text="en ? 'Full name' : 'Nama lengkap'">Nama lengkap</label>
-            <input wire:model="name" type="text" id="name" required autocomplete="name" class="auth-field"
+            <input wire:model="name" type="text" id="name" maxlength="255" required autocomplete="name" class="auth-field"
                 aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}" :placeholder="en ? 'Your full name' : 'Nama lengkap Anda'">
             @error('name')
                 <p role="alert" class="auth-error">{{ $message }}</p>
@@ -12,7 +12,7 @@
         </div>
         <div>
             <label for="email" class="auth-label">Email</label>
-            <input wire:model="email" type="email" id="email" autocomplete="email" required placeholder="nama@email.com"
+            <input wire:model="email" type="email" id="email" maxlength="255" autocomplete="email" required placeholder="nama@email.com"
                 class="auth-field" aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}">
             @error('email')
                 <p role="alert" class="auth-error">{{ $message }}</p>
@@ -20,52 +20,8 @@
         </div>
         <div>
             <label for="phone" class="auth-label" x-text="en ? 'WhatsApp or phone number' : 'Nomor WhatsApp atau HP'">Nomor WhatsApp atau HP</label>
-            <input wire:model="phone" type="tel" id="phone" required autocomplete="tel" inputmode="numeric" maxlength="16"
-                placeholder="081234567890" class="auth-field" aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}"
-                x-on:keydown="
-                    if ($event.key.length === 1 && !/\d/.test($event.key) && !$event.ctrlKey && !$event.metaKey && !$event.altKey) {
-                        $event.preventDefault();
-                    }
-                "
-                x-on:paste="
-                    $event.preventDefault();
-                    let pasted = ($event.clipboardData || window.clipboardData).getData('text') || '';
-                    let digits = pasted.replace(/\D/g, '');
-                    if (digits.startsWith('628')) {
-                        digits = '08' + digits.slice(3);
-                    } else if (digits.startsWith('62')) {
-                        digits = '0' + digits.slice(2);
-                    } else if (digits.startsWith('8')) {
-                        digits = '08' + digits.slice(1);
-                    } else if (digits.length >= 2 && digits.startsWith('0') && digits[1] !== '8') {
-                        digits = '08' + digits.slice(1);
-                    } else if (digits.length >= 1 && !digits.startsWith('0')) {
-                        digits = '08' + digits;
-                    }
-                    digits = digits.slice(0, 16);
-                    $el.value = digits;
-                    $wire.phone = digits;
-                "
-                x-on:input="
-                    let val = $el.value.replace(/\D/g, '');
-                    if (val.startsWith('628')) {
-                        val = '08' + val.slice(3);
-                    } else if (val.startsWith('62')) {
-                        val = '0' + val.slice(2);
-                    } else if (val.startsWith('8')) {
-                        val = '08' + val.slice(1);
-                    } else if (val.length >= 2 && val.startsWith('0') && val[1] !== '8') {
-                        val = '08' + val.slice(1);
-                    } else if (val.length >= 1 && !val.startsWith('0')) {
-                        val = '08' + val;
-                    }
-                    val = val.slice(0, 16);
-                    if ($el.value !== val) {
-                        $el.value = val;
-                    }
-                    $wire.phone = val;
-                "
-            >
+            <input wire:model="phone" type="tel" id="phone" required autocomplete="tel" inputmode="numeric" maxlength="15"
+                placeholder="081234567890" class="auth-field" aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}">
             @error('phone')
                 <p role="alert" class="auth-error">{{ $message }}</p>
             @enderror
@@ -88,6 +44,8 @@
                 <p role="alert" class="auth-error">{{ $message }}</p>
             @enderror
         </div>
+        <input hidden type="text" wire:model="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <x-turnstile action="register" />
         <x-button type="submit" class="auth-action" loading="register">
             <span x-text="en ? 'Create account' : 'Daftar Sekarang'">Daftar Sekarang</span>
         </x-button>

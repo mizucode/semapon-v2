@@ -8,6 +8,7 @@ use App\Services\SuperAdminService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
@@ -19,6 +20,7 @@ class PromoManager extends PlatformComponent
 
     public bool $showModal = false;
 
+    #[Locked]
     public ?string $editingPromoId = null;
 
     public string $code = '';

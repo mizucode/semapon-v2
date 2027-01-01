@@ -4,6 +4,7 @@ namespace App\Livewire\Mobile;
 
 use App\Models\Product;
 use App\Models\ServiceOrder;
+use App\Models\TechnicianProfile;
 use App\Services\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +34,7 @@ class MobileMenu extends Component
             ->count();
 
         return view('livewire.mobile.mobile-menu', [
+            'technicianMenus' => $isTechnician ? (TechnicianProfile::where('user_id', $user->id)->first()?->getEffectiveMenuPermissions() ?? TechnicianProfile::DEFAULT_MENU_PERMISSIONS) : [],
             'user' => $user,
             'store' => $store,
             'role' => $role,

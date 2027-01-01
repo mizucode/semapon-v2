@@ -14,6 +14,7 @@ use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Renderless;
 use Livewire\Component;
@@ -229,7 +230,7 @@ class CreateOrder extends Component
 
     public function selectDevice(string $deviceId): void
     {
-        $device = CustomerDevice::findOrFail($deviceId);
+        $device = CustomerDevice::where('customer_id', $this->customer_id)->findOrFail($deviceId);
         $this->customer_device_id = $device->id;
         $this->device_brand = $device->brand;
         $this->device_model = $device->model;
@@ -337,7 +338,7 @@ class CreateOrder extends Component
             'complaints' => ['required', 'string', 'max:1000'],
             'accessories_included' => ['nullable', 'string', 'max:255'],
             'passcode' => ['nullable', 'string', 'max:100'],
-            'technician_id' => ['nullable', 'exists:users,id'],
+            'technician_id' => ['nullable', Rule::exists('store_memberships', 'user_id')->where('store_id', $tenantContext->getStoreId())->where('status', 'active')->where('role', 'technician')],
             'estimated_cost' => $this->is_cost_undetermined ? ['nullable', 'numeric', 'min:0'] : ['required', 'numeric', 'min:0'],
             'down_payment' => ['required', 'numeric', 'min:0'],
             'estimated_completion_at' => $this->is_completion_undetermined ? ['nullable'] : ['nullable', 'date'],
@@ -427,7 +428,7 @@ class CreateOrder extends Component
                     'passcode' => $this->passcode ?: null,
                 ]);
             } else {
-                $device = CustomerDevice::findOrFail($this->customer_device_id);
+                $device = $customer->devices()->findOrFail($this->customer_device_id);
                 // Update variant/specs if provided
                 if ($this->device_variant || $this->device_specs) {
                     $device->update([
@@ -441,7 +442,7 @@ class CreateOrder extends Component
             $storedPhotos = [];
             foreach ($this->device_photos as $photo) {
                 if ($photo instanceof UploadedFile) {
-                    $path = ImageOptimizer::optimizeAndStore($photo, 'orders/'.$store->id, 'public');
+                    $path = ImageOptimizer::optimizeAndStore($photo, 'orders/'.$store->id, 'local');
                     $storedPhotos[] = $path;
                 }
             }

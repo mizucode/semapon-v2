@@ -30,6 +30,10 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function (): void {
+    session()->put('auth.password_confirmed_at', now()->timestamp);
+});
+
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
     $this->owner = User::factory()->create();

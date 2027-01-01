@@ -4,16 +4,19 @@ namespace App\Livewire\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('components.layouts.auth', ['title' => 'Atur Ulang Kata Sandi', 'subtitle' => 'Buat kata sandi baru untuk akun SEMAPON Anda'])]
 class ResetPassword extends Component
 {
+    #[Locked]
     public string $token = '';
 
     public string $email = '';
@@ -31,9 +34,9 @@ class ResetPassword extends Component
     protected function rules(): array
     {
         return [
-            'token' => ['required'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+            'token' => ['required', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'confirmed', 'max:128', PasswordRule::defaults()],
         ];
     }
 
@@ -48,7 +51,7 @@ class ResetPassword extends Component
                 'password_confirmation' => $this->password_confirmation,
                 'token' => $this->token,
             ],
-            function (User $user, string $password) {
+            function (User $user, string $password): void {
                 $user->forceFill([
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
@@ -66,7 +69,7 @@ class ResetPassword extends Component
         }
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.auth.reset-password');
     }

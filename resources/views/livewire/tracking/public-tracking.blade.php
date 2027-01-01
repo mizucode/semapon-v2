@@ -35,7 +35,7 @@
                 </div>
                 <div>
                     <label for="phone_verification" class="mb-2 block text-sm font-semibold">Nomor HP atau WhatsApp</label>
-                    <input wire:model="phoneVerification" type="tel" inputmode="numeric" id="phone_verification" autocomplete="tel" required
+                    <input wire:model="phoneVerification" maxlength="32" type="tel" inputmode="numeric" id="phone_verification" autocomplete="tel" required
                         placeholder="Contoh 3210 atau 081234563210" aria-invalid="{{ $verificationError ? 'true' : 'false' }}"
                         aria-describedby="phone-hint{{ $verificationError ? ' phone-error' : '' }}"
                         class="h-12 w-full rounded-lg border border-slate-300 px-3 text-base tabular-nums placeholder:text-sm focus:border-primary-600 focus:ring-3 focus:ring-primary-100 focus:outline-none aria-invalid:border-rose-500 sm:h-14 sm:px-4">
@@ -459,11 +459,11 @@
                         <div class="grid grid-cols-3 gap-2.5">
                             @foreach ($order->photos as $photo)
                                 @php
-                                    $photoUrl = asset('storage/'.$photo);
+                                    $photoUrl = $order->documentUrl($photo, true);
                                 @endphp
                                 <button
                                     type="button"
-                                    @click="activePhotoUrl = '{{ $photoUrl }}'"
+                                    @click="activePhotoUrl = @js($photoUrl)"
                                     class="block rounded-lg overflow-hidden border border-slate-200 aspect-square group bg-slate-50 relative hover:border-primary-400 hover:shadow-xs transition-all cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 >
                                     <img
@@ -774,7 +774,7 @@
                                     type="button"
                                     variant="outline"
                                     icon="image"
-                                    @click="activeProofUrl = '{{ asset('storage/' . $pmt->proof_path) }}'"
+                                    @click="activeProofUrl = @js($order->documentUrl($pmt->proof_path, true))"
                                     class="w-full sm:w-auto"
                                 >
                                     Lihat Bukti

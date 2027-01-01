@@ -62,7 +62,7 @@
             </x-card>
 
             <x-card rounded="rounded-lg" title="Informasi Akun">
-                <form wire:submit="updateProfile" class="space-y-4">
+                <form x-data wire:submit="updateProfile" class="space-y-4">
                     <div>
                         <label for="name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
                         <input
@@ -111,6 +111,11 @@
                         </div>
                     </div>
 
+                    <div x-show="$wire.email !== @js(auth()->user()->email)" x-cloak>
+                        <label for="emailPassword" class="text-sm font-medium">Konfirmasi kata sandi untuk mengganti email</label>
+                        <input type="password" id="emailPassword" wire:model="emailPassword" autocomplete="current-password" class="mt-2 w-full rounded-lg border border-slate-200 p-3">
+                        @error('emailPassword') <p class="text-sm text-rose-600">{{ $message }}</p> @enderror
+                    </div>
                     <div class="pt-2 flex flex-col sm:flex-row sm:justify-end">
                         <x-button
                             type="submit"
@@ -123,6 +128,15 @@
                         </x-button>
                     </div>
                 </form>
+                @if ($pendingEmail)
+                    <form wire:submit="confirmEmail" class="mt-4 space-y-3 border-t pt-4">
+                        <label for="emailCode" class="text-sm">Masukkan kode yang dikirim ke {{ $pendingEmail }} dalam 5 menit. Alamat lama tetap berlaku sampai verifikasi berhasil.</label>
+                        <input id="emailCode" wire:model="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required class="w-full rounded-lg border border-slate-200 p-3">
+                        @error('emailCode') <p role="alert" class="text-sm text-rose-600">{{ $message }}</p> @enderror
+                        @error('pendingEmail') <p role="alert" class="text-sm text-rose-600">{{ $message }}</p> @enderror
+                        <x-button type="submit" loading="confirmEmail">Verifikasi email</x-button>
+                    </form>
+                @endif
             </x-card>
 
             <!-- 2. Ubah Kata Sandi -->

@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\TrackingTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -162,4 +163,37 @@ test('expired tracking token cannot be used', function () {
 
     $resolved = $tokenService->resolveOrder($plainToken);
     expect($resolved)->toBeNull();
+});
+
+test('tracking requires a current token even for printed order numbers', function (string $field) {
+    $this->order->trackingTokens()->update([$field => now()->subMinute()]);
+
+    foreach ([$this->order->tracking_token, $this->order->order_number] as $identifier) {
+        $this->get(route('tracking.show', $identifier))
+            ->assertOk()->assertSee('Tautan Pelacakan Tidak Valid')->assertDontSee($this->customer->name);
+    }
+})->with(['expires_at', 'revoked_at']);
+
+test('tracking expires during a session and rechecks revoked access on updates', function () {
+    $page = Livewire::test(PublicTracking::class, ['token' => $this->order->tracking_token])
+        ->set('phoneVerification', '3210')->call('verifyPhone')->assertSee($this->customer->name);
+
+    $this->travel(16)->minutes();
+    $page->call('$refresh')->assertSet('isVerified', false)->assertDontSee($this->customer->name);
+    $page->set('phoneVerification', '3210')->call('verifyPhone')->assertSee($this->customer->name);
+    $this->order->trackingTokens()->update(['revoked_at' => now()]);
+    $page->call('$refresh')->assertSee('Tautan Pelacakan Tidak Valid')->assertDontSee($this->customer->name);
+});
+
+test('tracking verification is server controlled', function () {
+    Livewire::test(PublicTracking::class, ['token' => $this->order->tracking_token])
+        ->set('isVerified', true);
+})->throws(CannotUpdateLockedPropertyException::class);
+
+test('verified tracking escapes customer names', function () {
+    $this->customer->update(['name' => 'Ana <b>Guest</b>']);
+
+    Livewire::test(PublicTracking::class, ['token' => $this->order->tracking_token])
+        ->set('phoneVerification', '3210')->call('verifyPhone')
+        ->assertSee('Ana &lt;b&gt;Guest&lt;/b&gt;', false)->assertDontSee('Ana <b>Guest</b>', false);
 });

@@ -8,6 +8,7 @@ use App\Models\SupportTicketMessage;
 use App\Services\SuperAdminService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
@@ -27,6 +28,7 @@ class TicketManager extends PlatformComponent
 
     public bool $showTicketModal = false;
 
+    #[Locked]
     public ?string $selectedTicketId = null;
 
     public string $replyMessage = '';

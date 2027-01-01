@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -167,6 +168,15 @@ class ServiceOrder extends Model
         } while (static::withoutGlobalScopes()->where('order_number', $orderNumber)->exists());
 
         return $orderNumber;
+    }
+
+    public function documentUrl(string $path, bool $publicTracking = false): string
+    {
+        $parameters = ['order' => $this->id, 'digest' => hash('sha256', $path)];
+
+        return $publicTracking
+            ? URL::temporarySignedRoute('documents.order', now()->addMinutes(15), $parameters)
+            : route('documents.order', $parameters);
     }
 
     public function trackingTokens(): HasMany

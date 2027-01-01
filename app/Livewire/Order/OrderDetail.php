@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -44,68 +45,7 @@ class OrderDetail extends Component
 
     public string $status_notes = '';
 
-    public const PAYMENT_METHODS = [
-        'cash' => [
-            'label' => 'Tunai (Cash)',
-            'short' => 'Tunai',
-            'description' => 'Pembayaran uang tunai langsung di kasir',
-        ],
-        'qris' => [
-            'label' => 'QRIS',
-            'short' => 'QRIS',
-            'description' => 'Scan QRIS semua m-banking & e-wallet',
-        ],
-        'transfer' => [
-            'label' => 'Transfer Bank',
-            'short' => 'Transfer',
-            'description' => 'BCA, BRI, BNI, Mandiri, atau bank lainnya',
-        ],
-        'debit' => [
-            'label' => 'Kartu Debit (EDC)',
-            'short' => 'Debit',
-            'description' => 'Gesek / tap kartu debit via mesin EDC',
-        ],
-        'credit' => [
-            'label' => 'Kartu Kredit (EDC)',
-            'short' => 'Kredit',
-            'description' => 'Pembayaran kartu kredit via mesin EDC',
-        ],
-        'va' => [
-            'label' => 'Virtual Account',
-            'short' => 'VA',
-            'description' => 'Pembayaran melalui nomor Virtual Account',
-        ],
-        'gopay' => [
-            'label' => 'GoPay',
-            'short' => 'GoPay',
-            'description' => 'Transfer langsung ke akun GoPay toko',
-        ],
-        'ovo' => [
-            'label' => 'OVO',
-            'short' => 'OVO',
-            'description' => 'Transfer langsung ke akun OVO toko',
-        ],
-        'dana' => [
-            'label' => 'DANA',
-            'short' => 'DANA',
-            'description' => 'Transfer langsung ke akun DANA toko',
-        ],
-        'shopeepay' => [
-            'label' => 'ShopeePay',
-            'short' => 'ShopeePay',
-            'description' => 'Transfer langsung ke akun ShopeePay toko',
-        ],
-        'linkaja' => [
-            'label' => 'LinkAja',
-            'short' => 'LinkAja',
-            'description' => 'Transfer langsung ke akun LinkAja toko',
-        ],
-        'other' => [
-            'label' => 'Lainnya',
-            'short' => 'Lainnya',
-            'description' => 'Metode pembayaran lain (tulis detail di catatan)',
-        ],
-    ];
+    public const PAYMENT_METHODS = FinanceService::PAYMENT_METHODS;
 
     public const ACTIVE_STATUSES = [
         'received',
@@ -212,8 +152,10 @@ class OrderDetail extends Component
 
     public mixed $payment_proof = null;
 
+    #[Locked]
     public ?string $editing_payment_id = null;
 
+    #[Locked]
     public ?string $existing_payment_proof_path = null;
 
     public bool $remove_existing_payment_proof = false;
@@ -436,7 +378,8 @@ class OrderDetail extends Component
         $this->validate([
             'item_name' => ['required', 'string', 'max:255'],
             'item_price' => ['required', 'numeric', 'min:0'],
-            'selected_product_id' => $isSparepartTab ? ['required', 'exists:products,id'] : ['nullable'],
+            'selected_service_id' => ['nullable', Rule::exists('services', 'id')->where('store_id', $this->order->store_id)],
+            'selected_product_id' => $isSparepartTab ? ['required', Rule::exists('products', 'id')->where('store_id', $this->order->store_id)] : ['nullable'],
             'part_quantity' => $isSparepartTab ? ['required', 'integer', 'min:1'] : ['nullable', 'integer', 'min:1'],
         ], [
             'item_name.required' => $isSparepartTab ? 'Nama sparepart wajib diisi.' : 'Nama jasa atau layanan wajib diisi.',
@@ -572,7 +515,7 @@ class OrderDetail extends Component
         abort_if(app(TenantContext::class)->isTechnician(), 403);
 
         $this->validate([
-            'payment_amount' => ['required', 'numeric', 'min:1'],
+            'payment_amount' => ['required', 'numeric', 'min:1', 'max:999999999999', 'decimal:0,2'],
             'payment_method' => ['required', 'string', Rule::in(array_keys(self::PAYMENT_METHODS))],
             'payment_notes' => ['nullable', 'string', 'max:500'],
             'payment_proof' => ['nullable', 'image', 'max:5120'],
@@ -598,7 +541,7 @@ class OrderDetail extends Component
                         ->get()->sum(fn ($other): int => count($other->proofPaths()));
                     $this->checkQuota($this->order->store, 'order_proofs', $count + $others);
                     foreach ($uploads as $upload) {
-                        $proofs[] = ImageOptimizer::optimizeAndStore($upload, 'payments/'.$this->order->store_id, 'public');
+                        $proofs[] = ImageOptimizer::optimizeAndStore($upload, 'payments/'.$this->order->store_id, 'local');
                     }
                 }
                 $proofPath = array_shift($proofs);
@@ -674,12 +617,14 @@ class OrderDetail extends Component
         ]);
     }
 
-    public function voidPayment(string $paymentId, FinanceService $financeService): void
+    public function voidPayment(string $paymentId, string $reason, FinanceService $financeService): void
     {
+        $reason = trim($reason);
+        validator(['reason' => $reason], ['reason' => 'required|string|min:5|max:255'])->validate();
         abort_if(app(TenantContext::class)->isTechnician(), 403);
 
         try {
-            DB::transaction(function () use ($paymentId, $financeService): void {
+            DB::transaction(function () use ($paymentId, $financeService, $reason): void {
                 $this->order = $this->order->lockedForUpdate();
                 $payment = $this->order->payments()->lockForUpdate()->findOrFail($paymentId);
                 if ($payment->status !== 'success') {
@@ -687,7 +632,7 @@ class OrderDetail extends Component
                 }
 
                 $amountFormatted = number_format((float) $payment->amount, 0, ',', '.');
-                $financeService->voidPayment($payment, Auth::id(), 'Dibatalkan oleh kasir');
+                $financeService->voidPayment($payment, Auth::id(), $reason);
 
                 $this->order->histories()->create([
                     'store_id' => $this->order->store_id,
@@ -724,6 +669,8 @@ class OrderDetail extends Component
             if (in_array($this->order->status, ['completed', 'picked_up'], true)) {
                 throw ValidationException::withMessages(['assigned_technician_id' => 'Buka kembali order sebelum mengubah teknisi.']);
             }
+            $this->validate(['assigned_technician_id' => ['nullable', Rule::exists('store_memberships', 'user_id')
+                ->where('store_id', $this->order->store_id)->where('role', 'technician')->where('status', 'active')]]);
             $this->order->update([
                 'technician_id' => $this->assigned_technician_id ?: null,
             ]);

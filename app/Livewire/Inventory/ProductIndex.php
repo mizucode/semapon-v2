@@ -11,7 +11,9 @@ use App\Services\TenantContext;
 use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -34,6 +36,7 @@ class ProductIndex extends Component
 
     public bool $isEditing = false;
 
+    #[Locked]
     public ?string $editingProductId = null;
 
     // Form fields
@@ -84,7 +87,7 @@ class ProductIndex extends Component
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'exists:product_categories,id'],
+            'category_id' => ['nullable', Rule::exists('product_categories', 'id')->where('store_id', app(TenantContext::class)->getStoreId())],
             'sku' => ['nullable', 'string', 'max:50'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'type' => ['required', 'string', 'max:100'],

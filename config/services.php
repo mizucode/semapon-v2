@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+        'hostname' => env('TURNSTILE_HOSTNAME') ?: parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST),
+    ],
+
     'midtrans' => [
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
         'merchant_id' => env('MIDTRANS_MERCHANT_ID'),

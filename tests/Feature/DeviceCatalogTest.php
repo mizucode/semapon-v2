@@ -103,10 +103,15 @@ test('super admin can create, update, and delete device catalog entry', function
 
     expect($device->fresh()->chipset)->toBe('Dimensity 7200 Pro+');
 
-    // Delete
-    Livewire::actingAs($this->superAdmin)
+    session()->forget('auth.password_confirmed_at');
+    $catalog = Livewire::actingAs($this->superAdmin)
         ->test(DeviceCatalogManager::class)
-        ->call('deleteDevice', $device->id);
+        ->call('deleteDevice', $device->id)
+        ->assertDispatched('confirm-dashboard-action');
+    $this->assertModelExists($device);
+
+    session()->put('auth.password_confirmed_at', now()->timestamp);
+    $catalog->call('deleteDevice', $device->id);
 
     expect(DeviceCatalog::find($device->id))->toBeNull();
 });

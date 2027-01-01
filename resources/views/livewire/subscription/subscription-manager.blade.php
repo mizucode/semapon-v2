@@ -128,7 +128,7 @@
                             </x-button>
                         @elseif ($plan->slug === 'free')
                             <p class="text-center text-xs text-slate-500">Berlaku otomatis setelah masa aktif dan tenggang berakhir.</p>
-                        @else
+                        @elseif (app(\App\Services\TenantContext::class)->isOwner())
                             <x-button
                                 type="button"
                                 variant="primary"
@@ -188,7 +188,7 @@
                                 <x-badge :variant="$statusVariant" size="sm">{{ $statusLabel }}</x-badge>
                             </td>
                             <td class="py-3 px-4 text-right text-slate-500">
-                            @if ($inv->status === 'pending' && ! $inv->payment_review && $midtransAvailable)
+                            @if (app(\App\Services\TenantContext::class)->isOwner() && $inv->status === 'pending' && ! $inv->payment_review && $midtransAvailable)
                                 <div class="inline-flex items-center justify-end gap-2">
                                     @if ($inv->snap_token)
                                         <x-button size="sm" variant="secondary" wire:click="syncMidtransStatus('{{ $inv->id }}')" loading="syncMidtransStatus('{{ $inv->id }}')">
@@ -244,7 +244,7 @@
                         <span class="text-slate-600">{{ $inv->plan?->name ?? $inv->plan_name_snapshot }} · <span class="capitalize">{{ $inv->billing_cycle }}</span></span>
                         <span class="font-bold text-slate-900">Rp{{ number_format($inv->amount, 0, ',', '.') }}</span>
                     </div>
-                    @if ($inv->status === 'pending' && ! $inv->payment_review && $midtransAvailable)
+                    @if (app(\App\Services\TenantContext::class)->isOwner() && $inv->status === 'pending' && ! $inv->payment_review && $midtransAvailable)
                         <div class="flex items-center gap-2 pt-1">
                             @if ($inv->snap_token)
                                 <x-button size="sm" variant="secondary" wire:click="syncMidtransStatus('{{ $inv->id }}')" loading="syncMidtransStatus('{{ $inv->id }}')">

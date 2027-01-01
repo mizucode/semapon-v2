@@ -32,36 +32,41 @@ class TrackingTokenService
         ];
     }
 
-    /**
-     * Resolve service order from a plain tracking token.
-     * Updates last_accessed_at and last_accessed_ip for audit trail.
-     */
     public function resolveOrder(string $plainToken, ?string $clientIp = null): ?ServiceOrder
     {
-        if (empty(trim($plainToken))) {
+        $identifier = trim($plainToken);
+        $orders = ServiceOrder::withoutTenant();
+
+        if (preg_match('/^ORD-[A-Za-z0-9-]{1,46}$/D', $identifier)) {
+            $matches = $orders->where('order_number', $identifier)->limit(2)->get(['id', 'tracking_token']);
+            if ($matches->count() !== 1) {
+                return null;
+            }
+
+            $orders = ServiceOrder::withoutTenant()->whereKey($matches->first()->id);
+            $identifier = (string) $matches->first()->tracking_token;
+        }
+
+        if (! preg_match('/^[a-f0-9]{64}$/D', $identifier)) {
             return null;
         }
 
-        $tokenHash = hash('sha256', trim($plainToken));
+        $record = ServiceTrackingToken::withoutTenant()
+            ->where('token_hash', hash('sha256', $identifier))->valid()->first();
 
-        // Use withoutGlobalScopes or tenant bypassed query since public tracking does not have active auth session
-        $tokenRecord = ServiceTrackingToken::withoutGlobalScopes()
-            ->where('token_hash', $tokenHash)
-            ->first();
-
-        if (! $tokenRecord || ! $tokenRecord->isValid()) {
+        if (! $record) {
             return null;
         }
 
-        // Record access audit
-        $tokenRecord->update([
-            'last_accessed_at' => now(),
-            'last_accessed_ip' => $clientIp,
-        ]);
+        $order = $orders->where('store_id', $record->store_id)
+            ->whereKey($record->service_order_id)
+            ->with('store:id,name,logo_path')->first(['id', 'store_id', 'customer_id', 'order_number', 'tracking_token']);
 
-        return ServiceOrder::withoutGlobalScopes()
-            ->with(['store', 'customer', 'device', 'items'])
-            ->find($tokenRecord->service_order_id);
+        if ($order && $clientIp !== null) {
+            $record->update(['last_accessed_at' => now(), 'last_accessed_ip' => $clientIp]);
+        }
+
+        return $order;
     }
 
     /**

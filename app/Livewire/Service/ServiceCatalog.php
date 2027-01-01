@@ -8,7 +8,9 @@ use App\Services\PlanAccess;
 use App\Services\TenantContext;
 use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -28,6 +30,7 @@ class ServiceCatalog extends Component
 
     public bool $showCategoryModal = false;
 
+    #[Locked]
     public ?string $editingServiceId = null;
 
     // Service fields
@@ -85,7 +88,7 @@ class ServiceCatalog extends Component
         abort_if(app(TenantContext::class)->isTechnician(), 403);
 
         $validated = $this->validate([
-            'category_id' => ['nullable', 'exists:service_categories,id'],
+            'category_id' => ['nullable', Rule::exists('service_categories', 'id')->where('store_id', app(TenantContext::class)->getStoreId())],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'numeric', 'min:0'],

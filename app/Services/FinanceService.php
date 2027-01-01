@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CashTransaction;
 use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Payment;
 use App\Models\ServiceOrder;
 use App\Models\Store;
@@ -12,6 +13,69 @@ use Illuminate\Support\Facades\DB;
 
 class FinanceService
 {
+    public const PAYMENT_METHODS = [
+        'cash' => [
+            'label' => 'Tunai (Cash)',
+            'short' => 'Tunai',
+            'description' => 'Pembayaran uang tunai langsung di kasir',
+        ],
+        'qris' => [
+            'label' => 'QRIS',
+            'short' => 'QRIS',
+            'description' => 'Scan QRIS semua m-banking & e-wallet',
+        ],
+        'transfer' => [
+            'label' => 'Transfer Bank',
+            'short' => 'Transfer',
+            'description' => 'BCA, BRI, BNI, Mandiri, atau bank lainnya',
+        ],
+        'debit' => [
+            'label' => 'Kartu Debit (EDC)',
+            'short' => 'Debit',
+            'description' => 'Gesek / tap kartu debit via mesin EDC',
+        ],
+        'credit' => [
+            'label' => 'Kartu Kredit (EDC)',
+            'short' => 'Kredit',
+            'description' => 'Pembayaran kartu kredit via mesin EDC',
+        ],
+        'va' => [
+            'label' => 'Virtual Account',
+            'short' => 'VA',
+            'description' => 'Pembayaran melalui nomor Virtual Account',
+        ],
+        'gopay' => [
+            'label' => 'GoPay',
+            'short' => 'GoPay',
+            'description' => 'Transfer langsung ke akun GoPay toko',
+        ],
+        'ovo' => [
+            'label' => 'OVO',
+            'short' => 'OVO',
+            'description' => 'Transfer langsung ke akun OVO toko',
+        ],
+        'dana' => [
+            'label' => 'DANA',
+            'short' => 'DANA',
+            'description' => 'Transfer langsung ke akun DANA toko',
+        ],
+        'shopeepay' => [
+            'label' => 'ShopeePay',
+            'short' => 'ShopeePay',
+            'description' => 'Transfer langsung ke akun ShopeePay toko',
+        ],
+        'linkaja' => [
+            'label' => 'LinkAja',
+            'short' => 'LinkAja',
+            'description' => 'Transfer langsung ke akun LinkAja toko',
+        ],
+        'other' => [
+            'label' => 'Lainnya',
+            'short' => 'Lainnya',
+            'description' => 'Metode pembayaran lain (tulis detail di catatan)',
+        ],
+    ];
+
     /**
      * Record payment for a service order with atomic cash ledger entry.
      */
@@ -25,6 +89,9 @@ class FinanceService
         ?string $proofPath = null,
         bool $initialDeposit = false
     ): Payment {
+        if (! isset(self::PAYMENT_METHODS[$method])) {
+            throw new \DomainException('Metode pembayaran tidak valid.');
+        }
         $amount = round($amount, 2);
         if (! is_finite($amount) || $amount <= 0) {
             throw new \DomainException('Nominal pembayaran harus lebih dari 0.');
@@ -93,6 +160,9 @@ class FinanceService
         ?string $proofPath = null,
         bool $removeProof = false
     ): Payment {
+        if (! isset(self::PAYMENT_METHODS[$method])) {
+            throw new \DomainException('Metode pembayaran tidak valid.');
+        }
         $amount = round($amount, 2);
         if (! is_finite($amount) || $amount <= 0) {
             throw new \DomainException('Nominal pembayaran harus lebih dari 0.');
@@ -223,11 +293,17 @@ class FinanceService
         ?string $userId = null,
         ?string $notes = null
     ): Expense {
-        if ($amount <= 0) {
+        $amount = round($amount, 2);
+        if (! is_finite($amount) || $amount <= 0 || $amount > 999999999999) {
             throw new \DomainException('Nominal pengeluaran harus lebih dari 0.');
         }
 
         return DB::transaction(function () use ($store, $amount, $categoryId, $method, $userId, $notes) {
+            if (! in_array($method, ['cash', 'transfer'], true)
+                || ($categoryId !== null && ! ExpenseCategory::where('store_id', $store->id)->whereKey($categoryId)->lockForUpdate()->first())) {
+                throw new \DomainException('Kategori atau metode pengeluaran tidak valid.');
+            }
+
             $expense = Expense::create([
                 'store_id' => $store->id,
                 'category_id' => $categoryId,

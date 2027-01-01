@@ -72,6 +72,9 @@ Route::post('/webhooks/midtrans', MidtransWebhookController::class)
     ->name('webhooks.midtrans');
 
 // Public Service Tracking (No authentication required, rate-limited)
+Route::get('/documents/orders/{order}/{digest}', [PrivateStoreFileController::class, 'orderDocument'])
+    ->where('digest', '[a-f0-9]{64}')->middleware('throttle:120,1')->name('documents.order');
+
 Route::view('/lacak', 'tracking-lookup')->name('tracking.lookup');
 Route::get('/track/{token}', PublicTracking::class)
     ->middleware('throttle:60,1')

@@ -5,6 +5,7 @@ namespace App\Livewire\Customer;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -19,6 +20,7 @@ class CustomerIndex extends Component
 
     public bool $showEditModal = false;
 
+    #[Locked]
     public ?string $editingCustomerId = null;
 
     // Form Fields

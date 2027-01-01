@@ -6,6 +6,7 @@ use App\Livewire\Auth\Register;
 use App\Livewire\Auth\ResetPassword;
 use App\Livewire\Profile\UserProfile;
 use App\Models\User;
+use App\Notifications\AccessCode;
 use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -65,6 +66,7 @@ test('users can request a recovery link and reset their password from the authen
 });
 
 test('new users can register', function () {
+    Notification::fake();
     Livewire::test(Register::class)
         ->set('name', 'Budi Santoso')
         ->set('email', 'budi@example.com')
@@ -73,7 +75,17 @@ test('new users can register', function () {
         ->set('password_confirmation', 'password123')
         ->set('terms', true)
         ->call('register')
+        ->assertRedirect(route('login', absolute: false));
+
+    $this->assertGuest();
+    $pending = User::where('email', 'budi@example.com')->firstOrFail();
+    expect($pending->status)->toBe('pending_email');
+    Notification::assertSentTo($pending, AccessCode::class);
+    $code = Notification::sent($pending, AccessCode::class)->first()->code;
+
+    Livewire::test(Login::class)->set('code', $code)->call('verifyCode')
         ->assertRedirect(route('dashboard', absolute: false));
+    expect($pending->fresh()->email_verified_at)->not->toBeNull();
 
     $this->assertAuthenticated();
 
@@ -158,11 +170,12 @@ test('users are rate limited after 5 failed login attempts', function () {
         ->set('password', 'wrong-password');
 
     for ($i = 0; $i < 5; $i++) {
-        $component->call('login');
+        $component->set('password', 'wrong-password')->call('login');
     }
 
-    $component->call('login')
-        ->assertHasErrors(['email']);
+    $component->set('password', 'password123')->call('login')
+        ->assertHasErrors(['email'])->assertSee('Terlalu banyak percobaan');
+    $this->assertGuest();
 });
 
 test('authenticated users can logout', function () {

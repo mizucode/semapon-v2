@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\ResolveTenant;
 use App\Models\User;
+use App\Services\DashboardSecurity;
 use App\Services\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! app()->isProduction());
+
+        app(DashboardSecurity::class)->register();
 
         Livewire::addPersistentMiddleware([ResolveTenant::class, CheckRole::class]);
 

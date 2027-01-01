@@ -2,13 +2,21 @@
 
 namespace App\Livewire\Profile;
 
+use App\Notifications\AccessCode;
+use App\Notifications\EmailChanged;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('components.layouts.app', ['title' => 'Profil & Keamanan', 'breadcrumbs' => [['label' => 'Profil & Keamanan']]])]
@@ -17,6 +25,13 @@ class UserProfile extends Component
     public string $name = '';
 
     public string $email = '';
+
+    public string $emailPassword = '';
+
+    public string $emailCode = '';
+
+    #[Locked]
+    public ?string $pendingEmail = null;
 
     public string $phone = '';
 
@@ -125,6 +140,32 @@ class UserProfile extends Component
             'phone' => ['required', 'string', 'max:20'],
         ]);
 
+        if ($user->email !== $validated['email']) {
+            if (RateLimiter::hit('email-change:'.$user->id, 3600) > 3) {
+                $this->reset('emailPassword');
+                $this->addError('email', 'Maksimal tiga permintaan perubahan email per jam.');
+
+                return;
+            }
+
+            try {
+                $this->validate(['emailPassword' => 'required|string|max:1024|current_password']);
+            } finally {
+                $this->reset('emailPassword');
+            }
+
+            $code = (string) random_int(100000, 999999);
+            Notification::route('mail', $validated['email'])->notify(new AccessCode($code));
+            $this->pendingEmail = $validated['email'];
+            $this->reset('emailCode');
+            Cache::put('email-code:'.$user->id, [
+                'digest' => $this->emailDigest($code),
+                'changes' => $validated,
+            ], now()->addMinutes(5));
+
+            return;
+        }
+
         $user->fill($validated);
         $user->save();
 
@@ -133,6 +174,49 @@ class UserProfile extends Component
             'title' => 'Profil Diperbarui',
             'message' => 'Informasi profil akun Anda berhasil disimpan.',
         ]);
+    }
+
+    private function emailDigest(string $code): string
+    {
+        $user = Auth::user();
+
+        return hash_hmac('sha256', implode('|', [$user->id, $user->email, $user->password, $this->pendingEmail, $code, session()->getId()]), config('app.key'));
+    }
+
+    public function confirmEmail(): void
+    {
+        $user = Auth::user();
+        $key = 'email-code:'.$user->id;
+        $pending = Cache::get($key);
+        $this->validate(['emailCode' => 'required|digits:6']);
+        if (! $pending || RateLimiter::hit('email-check:'.$user->id, 300) > 5
+            || ! hash_equals($pending['digest'], $this->emailDigest($this->emailCode))
+            || ! Cache::add('email-consumed:'.$pending['digest'], true, 300)) {
+            $this->addError('emailCode', 'Kode salah, dibatasi, atau kedaluwarsa. Minta kode baru bila perlu.');
+
+            return;
+        }
+
+        $this->validate(['pendingEmail' => 'required|email|unique:users,email']);
+        $oldEmail = $user->email;
+        $user->forceFill([...$pending['changes'], 'email_verified_at' => now(), 'remember_token' => Str::random(60)])->save();
+        $this->revokeOtherSessions();
+        Cache::forget($key);
+        $this->reset('pendingEmail', 'emailCode');
+        $this->email = $user->email;
+        Log::info('Account email changed', ['user_id' => $user->id]);
+        Notification::route('mail', $oldEmail)->notify(new EmailChanged);
+        $this->dispatch('toast', ['type' => 'success', 'title' => 'Email berhasil diverifikasi', 'message' => 'Gunakan email baru saat masuk.']);
+    }
+
+    private function revokeOtherSessions(): void
+    {
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table'))->where('user_id', auth()->id())
+                ->where('id', '!=', session()->getId())->delete();
+        }
+        session()->migrate(true);
     }
 
     public function updatePassword(): void
@@ -147,6 +231,9 @@ class UserProfile extends Component
             'password' => Hash::make($this->new_password),
         ]);
 
+        $user->forceFill(['remember_token' => Str::random(60)])->save();
+        $this->revokeOtherSessions();
+        Log::info('Account password changed', ['user_id' => $user->id]);
         $this->reset(['current_password', 'new_password', 'new_password_confirmation']);
 
         $this->dispatch('toast', [
@@ -163,6 +250,7 @@ class UserProfile extends Component
         ]);
 
         Auth::logoutOtherDevices($this->logout_other_password);
+        $this->revokeOtherSessions();
 
         $this->reset('logout_other_password');
 

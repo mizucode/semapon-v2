@@ -12,6 +12,7 @@ use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -91,8 +92,9 @@ class FinanceIndex extends Component
     public function submitExpense(TenantContext $tenantContext, FinanceService $financeService): void
     {
         $this->validate([
-            'expense_amount' => ['required', 'numeric', 'min:1'],
-            'expense_category_id' => ['nullable', 'exists:expense_categories,id'],
+            'expense_amount' => ['required', 'numeric', 'min:1', 'decimal:0,2', 'max:999999999999'],
+            'expense_category_id' => ['nullable', Rule::exists('expense_categories', 'id')->where('store_id', app(TenantContext::class)->getStoreId())],
+            'expense_method' => ['required', 'in:cash,transfer'],
             'expense_notes' => ['required', 'string', 'max:255'],
         ]);
 
@@ -129,7 +131,8 @@ class FinanceIndex extends Component
     public function submitCashIn(TenantContext $tenantContext): void
     {
         $this->validate([
-            'cash_in_amount' => ['required', 'numeric', 'min:1'],
+            'cash_in_amount' => ['required', 'numeric', 'min:1', 'decimal:0,2', 'max:999999999999'],
+            'cash_in_category' => ['required', 'in:modal_awal,pendapatan_lain'],
             'cash_in_desc' => ['required', 'string', 'max:255'],
         ]);
 

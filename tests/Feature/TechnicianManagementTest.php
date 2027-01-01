@@ -13,6 +13,10 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function (): void {
+    session()->put('auth.password_confirmed_at', now()->timestamp);
+});
+
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
 });
@@ -173,7 +177,7 @@ test('owner can toggle technician status and reset password', function () {
     // Reset password
     Livewire::actingAs($owner)
         ->test(TechnicianIndex::class)
-        ->set('editingTechnicianId', $tech->id)
+        ->call('openResetPasswordModal', $tech->id)
         ->set('new_password', 'brand-new-pass123')
         ->call('resetPassword')
         ->assertDispatched('toast');

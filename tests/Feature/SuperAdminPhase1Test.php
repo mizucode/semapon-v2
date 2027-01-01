@@ -8,15 +8,21 @@ use App\Models\Store;
 use App\Models\StoreMembership;
 use App\Models\SuperAdminActivityLog;
 use App\Models\User;
+use App\Notifications\AccessCode;
 use App\Services\SuperAdminService;
 use App\Services\TenantContext;
 use Database\Seeders\PlanSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    session()->put('auth.password_confirmed_at', now()->timestamp);
+});
 
 beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
@@ -119,10 +125,17 @@ test('super admin sees superadmin navigation instead of owner navigation', funct
 });
 
 test('login redirects super admin to superadmin dashboard and records last_login_at', function () {
-    Livewire::test(Login::class)
+    Notification::fake();
+    $login = Livewire::test(Login::class)
         ->set('email', $this->superAdmin->email)
         ->set('password', 'password')
-        ->call('login')
+        ->call('login')->assertSee('Kode verifikasi');
+    $this->assertGuest();
+    Notification::assertSentTo($this->superAdmin, AccessCode::class);
+    $code = Notification::sent($this->superAdmin, AccessCode::class)->first()->code;
+    $login->set('code', '000000')->call('verifyCode')->assertHasErrors('code');
+    $this->assertGuest();
+    $login->set('code', $code)->call('verifyCode')
         ->assertRedirect(route('superadmin.dashboard', absolute: false));
 
     expect($this->superAdmin->fresh()->last_login_at)->not->toBeNull();
@@ -221,4 +234,10 @@ test('super admin activity log index filters by action and search', function () 
         ->assertSee('Tagihan menunggak')
         ->set('actionFilter', 'user.suspended')
         ->assertDontSee('Tagihan menunggak');
+});
+
+test('pre-existing superadmin sessions must complete verification', function () {
+    $this->withSession([auth()->guard('web')->getName() => $this->superAdmin->id])
+        ->get(route('superadmin.dashboard'))->assertRedirect(route('login'));
+    $this->assertGuest();
 });

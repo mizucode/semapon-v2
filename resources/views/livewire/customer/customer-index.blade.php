@@ -5,6 +5,7 @@
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight truncate">Data Pelanggan</h1>
         </div>
         <div class="hidden lg:flex items-center gap-2.5 shrink-0">
+            @unless (app(\App\Services\TenantContext::class)->isTechnician())
             <x-button
                 type="button"
                 variant="primary"
@@ -13,10 +14,12 @@
             >
                 Tambah Pelanggan
             </x-button>
+            @endunless
         </div>
     </div>
 
     <!-- Floating Action Button (Mobile) -->
+    @unless (app(\App\Services\TenantContext::class)->isTechnician())
     <button
         type="button"
         wire:click="openCreateModal"
@@ -26,6 +29,7 @@
     >
         <i data-lucide="plus" class="w-6 h-6"></i>
     </button>
+    @endunless
 
     <!-- Quick Stats -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">

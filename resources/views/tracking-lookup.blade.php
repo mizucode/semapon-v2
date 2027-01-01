@@ -16,7 +16,7 @@
                 x-data="{ token: '' }" @submit.prevent="if (token.trim()) window.location.href = @js(route('tracking.show', ['token' => 'TOKEN_VALUE'])).replace('TOKEN_VALUE', encodeURIComponent(token.trim()))">
                 <label for="tracking-code" class="mb-2 block text-sm font-semibold sm:text-base">Nomor order</label>
                 <div class="flex flex-col gap-3 sm:flex-row">
-                    <input id="tracking-code" required pattern=".*\S.*" x-model="token" type="text" autocomplete="off" spellcheck="false"
+                    <input id="tracking-code" maxlength="64" required pattern=".*\S.*" x-model="token" type="text" autocomplete="off" spellcheck="false"
                         aria-describedby="tracking-hint" placeholder="Contoh ORD-261227-8K4M2P9X"
                         class="h-12 min-w-0 rounded-lg border border-slate-300 px-3 text-base placeholder:text-sm placeholder:text-slate-400 focus:border-primary-600 focus:ring-3 focus:ring-primary-100 focus:outline-none sm:h-14 sm:flex-1 sm:px-4 sm:placeholder:text-base">
                     <x-button type="submit" icon="scan-search" size="lg" class="h-12! sm:h-14!">Lacak Servis</x-button>

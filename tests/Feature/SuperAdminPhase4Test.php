@@ -23,6 +23,7 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    session()->put('auth.password_confirmed_at', now()->timestamp);
     $this->seed(RolePermissionSeeder::class);
     $this->seed(PlanSeeder::class);
     Plan::where('slug', 'business')->update(['price_monthly' => 199000, 'price_yearly' => 1990000]);

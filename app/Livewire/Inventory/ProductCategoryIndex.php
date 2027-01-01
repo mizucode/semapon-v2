@@ -5,6 +5,7 @@ namespace App\Livewire\Inventory;
 use App\Models\ProductCategory;
 use App\Services\TenantContext;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -17,6 +18,7 @@ class ProductCategoryIndex extends Component
 
     public bool $showCategoryModal = false;
 
+    #[Locked]
     public ?string $editingCategoryId = null;
 
     public string $name = '';
