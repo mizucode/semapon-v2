@@ -179,3 +179,36 @@ test('customers are strictly isolated between stores', function () {
     expect($customersB)->toHaveCount(1);
     expect($customersB->first()->name)->toBe('Pelanggan Toko B');
 });
+
+test('owner can edit customer from customer detail page', function () {
+    $owner = User::factory()->create();
+    $store = Store::factory()->create(['owner_id' => $owner->id]);
+
+    StoreMembership::create([
+        'store_id' => $store->id,
+        'user_id' => $owner->id,
+        'role' => 'owner',
+        'status' => 'active',
+    ]);
+
+    app(TenantContext::class)->setStore($store);
+
+    $customer = Customer::create([
+        'store_id' => $store->id,
+        'name' => 'Ahmad Lama',
+        'phone' => '08111111111',
+    ]);
+
+    Livewire::actingAs($owner)
+        ->test(CustomerDetail::class, ['id' => $customer->id])
+        ->call('openEditModal')
+        ->set('name', 'Ahmad Baru')
+        ->set('phone', '08999999999')
+        ->set('address', 'Jl. Merdeka No. 1')
+        ->call('updateCustomer')
+        ->assertHasNoErrors();
+
+    expect($customer->fresh()->name)->toBe('Ahmad Baru')
+        ->and($customer->fresh()->phone)->toBe('08999999999')
+        ->and($customer->fresh()->address)->toBe('Jl. Merdeka No. 1');
+});

@@ -17,6 +17,19 @@ class CustomerDetail extends Component
 
     public bool $showAddDeviceModal = false;
 
+    public bool $showEditModal = false;
+
+    // Customer Edit Fields
+    public string $name = '';
+
+    public string $phone = '';
+
+    public string $email = '';
+
+    public string $address = '';
+
+    public string $notes = '';
+
     // Device Form Fields
     public string $brand = '';
 
@@ -45,6 +58,38 @@ class CustomerDetail extends Component
             'passcode' => ['nullable', 'string', 'max:100'],
             'device_notes' => ['nullable', 'string', 'max:500'],
         ];
+    }
+
+    public function openEditModal(): void
+    {
+        $this->name = $this->customer->name;
+        $this->phone = $this->customer->phone ?? '';
+        $this->email = $this->customer->email ?? '';
+        $this->address = $this->customer->address ?? '';
+        $this->notes = $this->customer->notes ?? '';
+        $this->resetValidation();
+        $this->showEditModal = true;
+    }
+
+    public function updateCustomer(): void
+    {
+        $validated = $this->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $this->customer->update($validated);
+        $this->customer->refresh();
+        $this->showEditModal = false;
+
+        $this->dispatch('toast', [
+            'type' => 'success',
+            'title' => 'Pelanggan Diperbarui',
+            'message' => 'Data pelanggan berhasil diperbarui.',
+        ]);
     }
 
     public function openAddDeviceModal(): void

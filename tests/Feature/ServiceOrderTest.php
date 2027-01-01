@@ -1032,3 +1032,47 @@ test('profit split is calculated per order and a reopened job is credited only o
         ->and((float) $profile->fresh()->total_commission_earned)->toBe(120000.0)
         ->and((int) $profile->fresh()->total_jobs_completed)->toBe(1);
 });
+
+test('order detail provides send invoice modal and printable a4 invoice for unpaid and paid orders', function () {
+    $this->actingAs($this->ownerUser);
+    $this->customer->update(['phone' => '081234567890']);
+    $order = ServiceOrder::create([
+        'store_id' => $this->store->id,
+        'customer_id' => $this->customer->id,
+        'customer_device_id' => $this->device->id,
+        'created_by' => $this->ownerUser->id,
+        'status' => 'ready_for_pickup',
+        'complaints' => 'Baterai cepat habis',
+        'total_cost' => 350000,
+        'paid_amount' => 100000,
+        'payment_status' => 'partial',
+    ]);
+    $order->items()->create([
+        'store_id' => $this->store->id,
+        'name' => 'Ganti Baterai Original',
+        'price' => 350000,
+    ]);
+
+    Livewire::test(OrderDetail::class, ['id' => $order->id])
+        ->assertSee('Kirim Tagihan')
+        ->assertSee('Cetak Invoice')
+        ->assertSee('Kirim ke WhatsApp')
+        ->assertSee('Sisa Tagihan')
+        ->assertSee('Rp 250.000');
+
+    $this->withSession(['active_store_id' => $this->store->id])
+        ->get(route('orders.print', ['id' => $order->id, 'type' => 'invoice']))
+        ->assertOk()
+        ->assertSee('INVOICE')
+        ->assertSee('Simpan PDF / Cetak')
+        ->assertSee('sah tanpa tanda tangan')
+        ->assertDontSee('Pengaturan Tanda Tangan');
+
+    $order->update(['paid_amount' => 350000, 'payment_status' => 'paid']);
+
+    $this->withSession(['active_store_id' => $this->store->id])
+        ->get(route('orders.print', ['id' => $order->id, 'type' => 'invoice']))
+        ->assertOk()
+        ->assertSee('INVOICE')
+        ->assertDontSee('INVOICE LUNAS');
+});

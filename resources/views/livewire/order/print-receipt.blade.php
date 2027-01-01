@@ -22,7 +22,11 @@
         ? (int) max(1, round($order->warranty_ends_at->diffInDays($order->picked_up_at ?? now())))
         : $storeDefaultWarranty;
 
-    $docHeading = $type === 'intake' ? 'TANDA TERIMA SERVIS' : 'NOTA SERVIS';
+    $docHeading = match ($type) {
+        'intake' => 'TANDA TERIMA SERVIS',
+        'invoice' => 'INVOICE',
+        default => 'NOTA SERVIS',
+    };
     $customerDisplayName = $order->customer?->name ?? 'Pelanggan Umum';
     $staffDisplayName = $type === 'intake'
         ? ($order->creator?->name ?? $order->technician?->name ?? auth()->user()?->name ?? 'Petugas Toko')
@@ -136,8 +140,8 @@
             </x-button>
 
             <x-button type="button" variant="primary" icon="printer" onclick="window.print()" class="w-full sm:w-auto sm:order-last px-3! sm:px-5! whitespace-nowrap">
-                <span class="sm:hidden">Cetak</span>
-                <span class="hidden sm:inline">Cetak {{ $type === 'intake' ? 'Tanda Terima' : 'Nota Servis' }}</span>
+                <span class="sm:hidden">{{ $type === 'invoice' ? 'Simpan PDF' : 'Cetak' }}</span>
+                <span class="hidden sm:inline">{{ match ($type) { 'intake' => 'Cetak Tanda Terima', 'invoice' => 'Simpan PDF / Cetak', default => 'Cetak Nota Servis' } }}</span>
             </x-button>
         </div>
 
@@ -172,7 +176,7 @@
         </div>
     </div>
 
-    @if ($format !== 'thermal')
+    @if ($format !== 'thermal' && $type !== 'invoice')
         <!-- Form Edit Tanda Tangan (Hanya di layar) -->
         <x-card
             title="Pengaturan Tanda Tangan"
@@ -921,27 +925,33 @@
 
             <!-- 6. TANDA TANGAN + NAMA TERANG & CATATAN KAKI -->
             <div class="{{ $isA5 ? 'pt-3' : 'pt-4' }} sec-py sig-container">
-                <div class="grid grid-cols-2 gap-12 text-center {{ $a5Body }}">
-                    <div>
-                        <p class="{{ $isA5 ? 'text-[9.5px]' : 'text-[11px]' }} font-semibold text-slate-500">
-                            <span x-text="sigStaffRole.trim() || @js($type === 'intake' ? 'Petugas Penerima Toko' : 'Hormat Kami, Teknisi / Kasir')">{{ $type === 'intake' ? 'Petugas Penerima Toko' : 'Hormat Kami, Teknisi / Kasir' }}</span>
-                        </p>
-                        <div class="sig-space {{ $isA5 ? 'h-12' : 'h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
-                        <p class="mt-1.5 font-bold text-slate-900 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
-                            <span x-text="sigStaffName.trim() || '........................'">........................</span>
-                        </p>
+                @if ($type !== 'invoice')
+                    <div class="grid grid-cols-2 gap-12 text-center {{ $a5Body }}">
+                        <div>
+                            <p class="{{ $isA5 ? 'text-[9.5px]' : 'text-[11px]' }} font-semibold text-slate-500">
+                                <span x-text="sigStaffRole.trim() || @js($type === 'intake' ? 'Petugas Penerima Toko' : 'Hormat Kami, Teknisi / Kasir')">{{ $type === 'intake' ? 'Petugas Penerima Toko' : 'Hormat Kami, Teknisi / Kasir' }}</span>
+                            </p>
+                            <div class="sig-space {{ $isA5 ? 'h-12' : 'h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
+                            <p class="mt-1.5 font-bold text-slate-900 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
+                                <span x-text="sigStaffName.trim() || '........................'">........................</span>
+                            </p>
+                        </div>
+                        <div>
+                            <p class="{{ $isA5 ? 'text-[9.5px]' : 'text-[11px]' }} font-semibold text-slate-500">Pelanggan</p>
+                            <div class="sig-space {{ $isA5 ? 'h-12' : 'h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
+                            <p class="mt-1.5 font-bold text-slate-900 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
+                                <span x-text="sigCustomerName.trim() || '........................'">........................</span>
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <p class="{{ $isA5 ? 'text-[9.5px]' : 'text-[11px]' }} font-semibold text-slate-500">Pelanggan</p>
-                        <div class="sig-space {{ $isA5 ? 'h-12' : 'h-16' }} border-b border-slate-400 max-w-[200px] mx-auto"></div>
-                        <p class="mt-1.5 font-bold text-slate-900 {{ $isA5 ? 'text-[10px]' : 'text-[11.5px]' }}">
-                            <span x-text="sigCustomerName.trim() || '........................'">........................</span>
-                        </p>
-                    </div>
-                </div>
+                @else
+                    <p class="text-center {{ $a5Muted }} text-slate-400 italic">
+                        Tagihan ini dibuat secara elektronik dan sah tanpa tanda tangan.
+                    </p>
+                @endif
 
                 @if ($storeFooterNote)
-                    <p class="mt-4 pt-2.5 border-t border-dashed border-slate-200 text-center {{ $a5Muted }} text-slate-500">
+                    <p class="{{ $type === 'invoice' ? 'mt-2.5' : 'mt-4' }} pt-2.5 border-t border-dashed border-slate-200 text-center {{ $a5Muted }} text-slate-500">
                         {{ $storeFooterNote }}
                     </p>
                 @endif
@@ -961,7 +971,9 @@
                         <li>Pilih printer thermal dan sesuaikan lebar kertas (<strong>58mm / 80mm</strong>).</li>
                         <li>Set <strong>Margins: None</strong> dan matikan opsi <strong>Headers and footers</strong> di dialog cetak browser.</li>
                     @else
-                        <li>Gunakan form tanda tangan di atas preview jika ingin mengisi keterangan petugas atau nama sebelum mencetak (jika dikosongkan otomatis menjadi <strong>........................</strong>).</li>
+                        @if ($type !== 'invoice')
+                            <li>Gunakan form tanda tangan di atas preview jika ingin mengisi keterangan petugas atau nama sebelum mencetak (jika dikosongkan otomatis menjadi <strong>........................</strong>).</li>
+                        @endif
                         <li>Pilih ukuran kertas <strong>{{ strtoupper($format) }}</strong>, matikan <strong>Headers and footers</strong>, dan aktifkan <strong>Background graphics</strong> agar warna dan badge tercetak rapi.</li>
                     @endif
                 </ul>

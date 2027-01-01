@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6"
-    x-data="{ showPrintBlockedModal: false, showEditWarningModal: false, showDeleteOrderModal: false, activeProofUrl: null }"
+    x-data="{ showPrintBlockedModal: false, showInvoiceModal: false, showEditWarningModal: false, showDeleteOrderModal: false, activeProofUrl: null }"
     @keydown.escape.window="activeProofUrl = null">
     <!-- Flash Success Notification -->
     @if (session()->has('success'))
@@ -99,6 +99,25 @@
                 </a>
             @endif
 
+            <!-- Send Invoice / Kirim Tagihan Trigger -->
+            @if (Route::has('orders.print') && $canPrint)
+                @if ($order->items->isNotEmpty())
+                    <button type="button" @click="showInvoiceModal = true"
+                        class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                        title="Kirim tagihan / invoice ke pelanggan via PDF atau WhatsApp">
+                        <i data-lucide="receipt-text" class="w-4 h-4 shrink-0"></i>
+                        <span>Kirim Tagihan</span>
+                    </button>
+                @else
+                    <button type="button" @click="showPrintBlockedModal = true"
+                        class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-slate-400 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                        title="Klik untuk info: Rincian jasa & sparepart masih kosong">
+                        <i data-lucide="receipt-text" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                        <span>Kirim Tagihan</span>
+                    </button>
+                @endif
+            @endif
+
             <!-- Print Intake / Tanda Terima Link -->
             @if (Route::has('orders.print') && $canPrint)
                 <a href="{{ route('orders.print', ['id' => $order->id, 'type' => 'intake']) }}" target="_blank"
@@ -111,19 +130,15 @@
 
             <!-- Print Receipt Link -->
             @if (Route::has('orders.print') && $canPrint)
-                @php
-                    $isWaPresent = $order->customer && !empty($order->customer->whatsapp_number);
-                    $colSpanClass = $isWaPresent ? 'col-span-1' : 'col-span-2 sm:col-span-1';
-                @endphp
                 @if ($order->items->isNotEmpty())
                     <a href="{{ route('orders.print', ['id' => $order->id, 'type' => 'receipt']) }}" target="_blank"
-                        class="{{ $colSpanClass }} h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
+                        class="h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
                         <i data-lucide="printer" class="w-4 h-4 shrink-0"></i>
                         <span>Cetak Nota</span>
                     </a>
                 @else
                     <button type="button" @click="showPrintBlockedModal = true"
-                        class="{{ $colSpanClass }} h-10 px-4 text-xs sm:text-sm font-semibold text-slate-400 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                        class="h-10 px-4 text-xs sm:text-sm font-semibold text-slate-400 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                         title="Klik untuk info: Rincian jasa & sparepart masih kosong">
                         <i data-lucide="printer" class="w-4 h-4 text-slate-400 shrink-0"></i>
                         <span>Cetak Nota</span>
@@ -1825,6 +1840,95 @@
                     Simpan Status
                 </x-button>
             </x-slot:footer>
+        </x-modal>
+    @endif
+
+    <!-- Modal Dialog: Kirim Tagihan (Invoice PDF & WhatsApp) -->
+    @if ($canPrint && $order->items->isNotEmpty())
+        @php
+            $invoiceDevice = trim(($order->device?->brand ?? '') . ' ' . ($order->device?->model ?? '') . ($order->device?->variant ? ' (' . $order->device->variant . ')' : '')) ?: '-';
+            $invoiceItemLines = $order->items->map(function ($item): string {
+                $qty = ($item->service_order_part_id && $item->orderPart) ? " x{$item->orderPart->quantity}" : '';
+                return "- {$item->name}{$qty}: Rp " . number_format((float) $item->price, 0, ',', '.');
+            })->implode("\n");
+            $invoicePaid = (float) ($order->paid_amount ?? 0);
+            $invoiceRemaining = (float) $order->remaining_balance;
+            $invoiceStatusText = $order->payment_status === 'paid' ? 'LUNAS' : 'Sisa Tagihan: Rp ' . number_format($invoiceRemaining, 0, ',', '.');
+            $invoiceStoreName = $order->store?->name ?? config('app.name', 'SEMAPON');
+            $invoiceCustomerName = $order->customer?->name ?? 'Pelanggan';
+            $invoiceTrackingUrl = route('tracking.show', $order->order_number);
+            $invoiceTemplate = (string) ((\App\Services\PlanAccess::forStore($order->store)['whatsapp_template'] ? $order->store->getSetting('whatsapp_invoice_template') : null) ?: \App\Livewire\Store\StoreSettings::DEFAULT_WHATSAPP_INVOICE_TEMPLATE);
+            $invoiceDefaultText = strtr($invoiceTemplate, [
+                '{nama_pelanggan}' => $invoiceCustomerName,
+                '{perangkat}' => $invoiceDevice,
+                '{no_order}' => $order->order_number,
+                '{rincian_biaya}' => $invoiceItemLines,
+                '{total_biaya}' => 'Rp ' . number_format((float) $order->total_cost, 0, ',', '.'),
+                '{sudah_dibayar}' => 'Rp ' . number_format($invoicePaid, 0, ',', '.'),
+                '{sisa_tagihan}' => 'Rp ' . number_format($invoiceRemaining, 0, ',', '.'),
+                '{status_tagihan}' => $invoiceStatusText,
+                '{link_tracking}' => $invoiceTrackingUrl,
+                '{nama_toko}' => $invoiceStoreName,
+            ]);
+            $invoiceWaNumber = filled($order->customer?->phone) ? $order->customer->formatted_phone : null;
+        @endphp
+        <x-modal
+            wire:key="modal-send-invoice"
+            show="showInvoiceModal"
+            close="showInvoiceModal = false"
+            title="Kirim Tagihan (Invoice)"
+            maxWidth="lg"
+        >
+            <div class="space-y-4">
+                <div class="grid grid-cols-3 gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:text-sm tabular-nums">
+                    <div>
+                        <span class="block text-[11px] text-slate-500">Total Biaya</span>
+                        <span class="font-semibold text-slate-900">Rp {{ number_format((float) $order->total_cost, 0, ',', '.') }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] text-slate-500">Sudah Dibayar</span>
+                        <span class="font-semibold text-emerald-700">Rp {{ number_format($invoicePaid, 0, ',', '.') }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] text-slate-500">{{ $order->payment_status === 'paid' ? 'Status' : 'Sisa Tagihan' }}</span>
+                        @if ($order->payment_status === 'paid')
+                            <span class="font-semibold text-emerald-700">Lunas</span>
+                        @else
+                            <span class="font-semibold text-rose-600">Rp {{ number_format($invoiceRemaining, 0, ',', '.') }}</span>
+                        @endif
+                    </div>
+                </div>
+
+                <p class="text-xs leading-relaxed text-slate-500">
+                    Tip: Klik <strong>Cetak Invoice</strong> lalu pilih <em>Save as PDF</em> saat mencetak jika ingin melampirkan file PDF ke chat WhatsApp.
+                </p>
+
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-slate-100">
+                    <x-button type="button" variant="secondary" @click="showInvoiceModal = false" class="w-full sm:w-auto">
+                        Tutup
+                    </x-button>
+                    <x-button
+                        href="{{ route('orders.print', ['id' => $order->id, 'type' => 'invoice', 'format' => 'a4']) }}"
+                        target="_blank"
+                        variant="outline"
+                        icon="printer"
+                        class="w-full sm:w-auto"
+                    >
+                        Cetak Invoice
+                    </x-button>
+                    @if ($invoiceWaNumber)
+                        <a
+                            href="https://wa.me/{{ $invoiceWaNumber }}?text={{ rawurlencode($invoiceDefaultText) }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex h-10 w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-700 active:translate-y-px"
+                        >
+                            <x-whatsapp-icon class="w-4 h-4 shrink-0" />
+                            <span>Kirim ke WhatsApp</span>
+                        </a>
+                    @endif
+                </div>
+            </div>
         </x-modal>
     @endif
 

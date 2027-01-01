@@ -9,8 +9,8 @@
         .auth-shell .auth-brand { container: auth-brand / size; }
         @container auth-brand (height < 660px) {
             .auth-brand .brand-intro { padding-block: 1rem; }
-            .auth-brand h2 { font-size: 2rem; }
-            .auth-brand ul { margin-top: 1rem; font-size: .875rem; }
+            .auth-brand h2 { font-size: 2.35rem; }
+            .auth-brand ul { margin-top: 1.25rem; font-size: 1rem; }
         }
         @container auth-brand (height < 460px) {
             .auth-brand ul { display: none; }
@@ -48,29 +48,28 @@
             <img src="{{ asset('assets/logo/semapon-logo-primary.svg') }}" alt="SEMAPON" class="h-9 xl:h-10">
         </a>
         <div class="brand-intro my-auto py-14">
-            <h2 class="text-[clamp(2.35rem,3.1vw,3.55rem)] leading-[1.1] font-bold tracking-[-0.045em]">
-                <span x-show="!en">Semua urusan<br>servis HP di<br><span class="text-[var(--accent)]">satu tempat.</span></span>
-                <span x-show="en" x-cloak>Manage your<br>repair shop in<br><span class="text-[var(--accent)]">one place.</span></span>
+            <h2 class="text-[clamp(2.75rem,3.8vw,4.25rem)] leading-[1.08] font-bold tracking-[-0.045em]">
+                <span x-show="!en">Kelola toko<br>servis HP<br><span class="text-[var(--accent)]">tanpa ribet.</span></span>
+                <span x-show="en" x-cloak>Manage your<br>repair shop<br><span class="text-[var(--accent)]">without the hassle.</span></span>
             </h2>
-            <ul class="mt-9 space-y-5 text-base text-[var(--muted)] xl:text-lg">
+            <ul class="mt-10 space-y-5 text-lg leading-relaxed text-[var(--muted)] xl:text-xl">
                 @foreach ([
-                    ['Catat order dan pantau progres perbaikan.', 'Track repair orders and progress.'],
-                    ['Kelola teknisi, stok suku cadang, dan kas toko.', 'Manage technicians, parts, and cash flow.'],
-                    ['Kirim kabar servis ke pelanggan lewat WhatsApp.', 'Send repair updates to customers via WhatsApp.'],
+                    ['Catat order, bagi tugas teknisi, dan pantau stok suku cadang.', 'Record orders, assign technicians, and track spare parts stock.'],
+                    ['Lihat siapa yang menangani setiap order dan mana yang siap diambil.', 'See who handles each order and which devices are ready for pickup.'],
+                    ['Pelanggan bisa cek status servis tanpa perlu menghubungi toko.', 'Customers can check repair status without contacting the shop.'],
                 ] as [$id, $en])
-                    <li class="flex gap-3"><i data-lucide="check" class="mt-0.5 size-5 shrink-0 text-[var(--accent)]"></i><span x-text="en ? @js($en) : @js($id)">{{ $id }}</span></li>
+                    <li class="flex gap-3.5"><i data-lucide="check" class="mt-1 size-6 shrink-0 text-[var(--accent)]"></i><span x-text="en ? @js($en) : @js($id)">{{ $id }}</span></li>
                 @endforeach
             </ul>
         </div>
         <footer class="flex flex-wrap items-center gap-4 text-sm text-[var(--muted)]">
             <span class="w-full">{{ $copyright }}</span>
-            @if (request()->routeIs('stores.create'))
-                <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="hover:underline">Ketentuan Layanan</a>
-                <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="hover:underline">Kebijakan Privasi</a>
-            @else
+            @unless (request()->routeIs('stores.create'))
                 <a href="{{ route('home') }}" class="hover:underline">Beranda</a>
                 <a href="{{ route('home') }}#faq" class="hover:underline">Bantuan</a>
-            @endif
+            @endunless
+            <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="hover:underline">Ketentuan Layanan</a>
+            <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="hover:underline">Kebijakan Privasi</a>
         </footer>
     </aside>
     <main class="flex min-w-0 flex-col px-5 py-6 sm:px-10 lg:overflow-y-auto lg:px-[8%]">

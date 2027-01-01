@@ -30,20 +30,6 @@
             <x-auth-password />
             <x-auth-password field="password_confirmation" />
         </div>
-        <div>
-            <div class="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--muted)]">
-                <input id="terms" wire:model="terms" type="checkbox" class="mt-1 size-4 shrink-0 cursor-pointer accent-primary-600" aria-labelledby="terms-label">
-                <span id="terms-label">
-                    <label for="terms" class="cursor-pointer">Saya menyetujui</label>
-                    <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="font-medium text-primary-600 underline underline-offset-2 hover:text-primary-700">Syarat dan Ketentuan Layanan</a>
-                    serta
-                    <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="font-medium text-primary-600 underline underline-offset-2 hover:text-primary-700">Kebijakan Privasi</a> SEMAPON.
-                </span>
-            </div>
-            @error('terms')
-                <p role="alert" class="auth-error">{{ $message }}</p>
-            @enderror
-        </div>
         <input hidden type="text" wire:model="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <x-turnstile action="register" />
         <x-button type="submit" class="auth-action" loading="register">

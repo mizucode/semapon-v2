@@ -82,10 +82,10 @@
                                         </a>
                                     @endif
                                     <a href="{{ route('orders.show', $order->id) }}"
-                                        class="inline-flex shrink-0 items-center justify-center h-8 px-3 gap-1 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-all active:translate-y-px shadow-xs cursor-pointer"
-                                        title="Buka Lembar Kerja & Update Status">
-                                        <span>Kelola</span>
-                                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                        class="inline-flex shrink-0 items-center justify-center h-8 px-3 gap-1.5 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-all active:translate-y-px shadow-xs cursor-pointer"
+                                        title="Buka Detail & Update Status">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                        <span>Detail</span>
                                     </a>
                                 </div>
                             </td>
@@ -143,8 +143,8 @@
                             </x-button>
                         @endif
                         <x-button href="{{ route('orders.show', $order->id) }}" wire:navigate variant="primary"
-                            iconRight="chevron-right" class="w-full px-3! whitespace-nowrap">
-                            Kelola Servis
+                            icon="eye" class="w-full px-3! whitespace-nowrap">
+                            Detail
                         </x-button>
                     </div>
                 @endif

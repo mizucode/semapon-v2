@@ -61,7 +61,8 @@ test('guest sees phone verification gate before accessing order details', functi
     $response = $this->get(route('tracking.show', $token));
     $response->assertStatus(200);
     $response->assertSee('Verifikasi Akses Pelacakan');
-    $response->assertSee('Navigasi utama');
+    $response->assertDontSee('Navigasi utama');
+    $response->assertSee('Didukung oleh');
     $response->assertSee(route('tracking.lookup'));
     $response->assertDontSee('Rincian Biaya');
     $response->assertSee('ORD-202611-7777');
@@ -92,7 +93,7 @@ test('guest can unlock tracking with last 4 digits or full phone number and neve
         ->assertSee('089876543210')
         ->assertSee('iPhone 13')
         ->assertSeeInOrder(['Riwayat Servis', 'Rincian Biaya'])
-        ->assertSee('Lacak order lain')
+        ->assertDontSee('Lacak order lain')
         ->assertDontSee('998877_SECRET_PIN');
 });
 

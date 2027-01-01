@@ -20,7 +20,6 @@ beforeEach(function () {
         'phone' => '+6281234567890',
         'password' => 'example-password',
         'password_confirmation' => 'example-password',
-        'terms' => true,
     ];
 });
 

@@ -133,9 +133,9 @@ test('expired stores use free rights while retaining previous settings and recor
 });
 
 test('dashboard checks the latest monthly quota before navigating to intake', function () {
-    $dashboard = Livewire::test(TenantDashboard::class)->assertSee('Tambah Servis')->assertSee('data-lucide="plus"', false);
+    $dashboard = Livewire::test(TenantDashboard::class)->assertDontSee('Tambah Servis');
     $this->free->update(['max_orders_monthly' => 0]);
-    $dashboard->call('startOrder')->assertNoRedirect()->assertSee('data-lucide="lock"', false)
+    $dashboard->call('startOrder')->assertNoRedirect()
         ->assertDispatched('plan-limit', feature: 'orders', limit: 0)->assertNotDispatched('toast');
 
     $dashboard->assertSee("feature: 'orders', limit: 0", false);

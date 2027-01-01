@@ -19,19 +19,21 @@ class PrintReceipt extends Component
     public string $format = 'thermal'; // 'thermal' (58/80mm), 'a5' (Kertas A5), or 'a4' (Kertas A4)
 
     #[Url]
-    public string $type = 'receipt'; // 'receipt' (Nota Servis) or 'intake' (Tanda Terima)
+    public string $type = 'receipt'; // 'receipt' (Nota Servis), 'intake' (Tanda Terima), or 'invoice' (Invoice Tagihan)
 
     public function mount(string $id, ?string $format = null, ?string $type = null): void
     {
-        if ($type && in_array($type, ['receipt', 'intake'], true)) {
+        if ($type && in_array($type, ['receipt', 'intake', 'invoice'], true)) {
             $this->type = $type;
-        } elseif (request()->query('type') && in_array(request()->query('type'), ['receipt', 'intake'], true)) {
+        } elseif (request()->query('type') && in_array(request()->query('type'), ['receipt', 'intake', 'invoice'], true)) {
             $this->type = request()->query('type');
         }
 
         $requestedFormat = $format ?? request()->query('format');
         if ($requestedFormat && in_array($requestedFormat, ['thermal', 'standard', 'a4', 'a5'], true)) {
             $this->format = $requestedFormat === 'standard' ? 'a4' : $requestedFormat;
+        } elseif ($this->type === 'invoice') {
+            $this->format = 'a4';
         }
 
         $this->order = ServiceOrder::with([
@@ -66,9 +68,11 @@ class PrintReceipt extends Component
             'items',
         ]);
 
-        $docTitle = $this->type === 'intake'
-            ? "Tanda Terima Servis {$this->order->order_number}"
-            : "Nota Servis {$this->order->order_number}";
+        $docTitle = match ($this->type) {
+            'intake' => "Tanda Terima Servis {$this->order->order_number}",
+            'invoice' => "Invoice {$this->order->order_number}",
+            default => "Nota Servis {$this->order->order_number}",
+        };
 
         $trackingUrl = route('tracking.show', $this->order->order_number);
         $qrSizeClass = match ($this->format) {

@@ -22,6 +22,8 @@ class StoreSettings extends Component
 
     public const DEFAULT_WHATSAPP_TEMPLATE = "Halo *{nama_pelanggan}*, berikut update perbaikan perangkat Anda *{perangkat}* dengan nomor order *{no_order}*.\nStatus saat ini: *{status}*.\n\nPantau progres perbaikan secara live di:\n{link_tracking}\n\nTerima kasih telah mempercayakan servis kepada *{nama_toko}*.";
 
+    public const DEFAULT_WHATSAPP_INVOICE_TEMPLATE = "Halo {nama_pelanggan}, berikut tagihan servis dari *{nama_toko}*:\n\nNo. Order: *{no_order}*\nPerangkat: {perangkat}\n\n*Rincian Biaya:*\n{rincian_biaya}\n\nTotal Biaya: *{total_biaya}*\nSudah Dibayar: {sudah_dibayar}\n*{status_tagihan}*\n\nLihat detail & riwayat servis:\n{link_tracking}\n\nTerima kasih.";
+
     #[Url(as: 'section')]
     public string $activeSection = 'profile';
 
@@ -60,6 +62,8 @@ class StoreSettings extends Component
 
     public string $whatsapp_template = '';
 
+    public string $whatsapp_invoice_template = '';
+
     public bool $showLogoModal = false;
 
     public $logo;
@@ -90,11 +94,15 @@ class StoreSettings extends Component
             $this->thermal_paper_width = (int) $store->getSetting('thermal_paper_width', 58);
             $this->receipt_theme_color = (string) $store->getSetting('receipt_theme_color', '#0f172a');
             $this->whatsapp_template = (string) $store->getSetting('whatsapp_template', self::DEFAULT_WHATSAPP_TEMPLATE);
+            $this->whatsapp_invoice_template = (string) $store->getSetting('whatsapp_invoice_template', self::DEFAULT_WHATSAPP_INVOICE_TEMPLATE);
             $features = PlanAccess::forStore($store);
             foreach (['receipt_header' => $store->name, 'receipt_footer' => 'Terima kasih atas kepercayaan Anda.', 'receipt_theme_color' => '#0f172a', 'whatsapp_template' => self::DEFAULT_WHATSAPP_TEMPLATE] as $key => $default) {
                 if (! $features[$key]) {
                     $this->{$key} = $default;
                 }
+            }
+            if (! $features['whatsapp_template']) {
+                $this->whatsapp_invoice_template = self::DEFAULT_WHATSAPP_INVOICE_TEMPLATE;
             }
         }
     }
@@ -234,6 +242,7 @@ class StoreSettings extends Component
                 'thermal_paper_width' => ['required', 'in:58,80'],
                 'receipt_theme_color' => $features['receipt_theme_color'] ? ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'] : ['exclude'],
                 'whatsapp_template' => $features['whatsapp_template'] ? ['nullable', 'string', 'max:2000'] : ['exclude'],
+                'whatsapp_invoice_template' => $features['whatsapp_template'] ? ['nullable', 'string', 'max:2000'] : ['exclude'],
                 'logo' => ['nullable', 'image', 'max:2048'], // 2MB Max
             ]);
         } catch (ValidationException $e) {
@@ -245,7 +254,7 @@ class StoreSettings extends Component
                 $this->activeSection = 'warranty';
             } elseif (array_intersect($errorKeys, ['receipt_header', 'receipt_footer', 'intake_terms', 'thermal_paper_width', 'receipt_theme_color'])) {
                 $this->activeSection = 'receipt';
-            } elseif (in_array('whatsapp_template', $errorKeys, true)) {
+            } elseif (array_intersect($errorKeys, ['whatsapp_template', 'whatsapp_invoice_template'])) {
                 $this->activeSection = 'whatsapp';
             }
 
@@ -277,11 +286,15 @@ class StoreSettings extends Component
             'thermal_paper_width' => (int) $validated['thermal_paper_width'],
             'receipt_theme_color' => ($validated['receipt_theme_color'] ?? null) ?: '#0f172a',
             'whatsapp_template' => trim((string) ($validated['whatsapp_template'] ?? '')) ?: self::DEFAULT_WHATSAPP_TEMPLATE,
+            'whatsapp_invoice_template' => trim((string) ($validated['whatsapp_invoice_template'] ?? '')) ?: self::DEFAULT_WHATSAPP_INVOICE_TEMPLATE,
         ];
         foreach (['whatsapp_template', 'receipt_header', 'receipt_footer', 'receipt_theme_color'] as $key) {
             if (! $features[$key]) {
                 unset($settings[$key]);
             }
+        }
+        if (! $features['whatsapp_template']) {
+            unset($settings['whatsapp_invoice_template']);
         }
         $store->settings = array_merge($store->settings ?? [], $settings);
 
@@ -307,6 +320,11 @@ class StoreSettings extends Component
     public function loadDefaultWhatsappTemplate(): void
     {
         $this->whatsapp_template = self::DEFAULT_WHATSAPP_TEMPLATE;
+    }
+
+    public function loadDefaultWhatsappInvoiceTemplate(): void
+    {
+        $this->whatsapp_invoice_template = self::DEFAULT_WHATSAPP_INVOICE_TEMPLATE;
     }
 
     public function render(TenantContext $tenantContext)

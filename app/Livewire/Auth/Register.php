@@ -32,8 +32,6 @@ class Register extends Component
 
     public string $password_confirmation = '';
 
-    public bool $terms = false;
-
     protected function rules(): array
     {
         return [
@@ -41,7 +39,6 @@ class Register extends Component
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^08[1-9][0-9]{7,10}$/D'],
             'password' => ['required', 'string', 'confirmed', 'max:128', Password::defaults()],
-            'terms' => ['accepted'],
         ];
     }
 
@@ -49,7 +46,6 @@ class Register extends Component
     {
         return [
             'phone.regex' => 'Gunakan nomor HP Indonesia yang valid (10–13 digit).',
-            'terms.accepted' => 'Anda wajib menyetujui syarat & ketentuan SEMAPON.',
         ];
     }
 

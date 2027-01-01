@@ -72,8 +72,8 @@
             @endif
         </dl>
 
-        @if($customer->formatted_phone)
-            <div class="mt-4 pt-4 border-t border-slate-100 flex sm:justify-end">
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:justify-end gap-2.5">
+            @if($customer->formatted_phone)
                 <x-button
                     href="https://wa.me/{{ $customer->formatted_phone }}"
                     target="_blank"
@@ -85,8 +85,17 @@
                 >
                     WhatsApp
                 </x-button>
-            </div>
-        @endif
+            @endif
+            <x-button
+                type="button"
+                wire:click="openEditModal"
+                variant="outline"
+                icon="pencil"
+                class="w-full sm:w-auto"
+            >
+                Edit Pelanggan
+            </x-button>
+        </div>
     </x-card>
 
     <!-- Quick Stats -->
@@ -281,4 +290,94 @@
             @endif
         </div>
     @endif
+
+    <!-- Edit Customer Modal -->
+    <x-modal
+        wire:key="edit-customer-detail-modal"
+        show="$wire.showEditModal"
+        close="$wire.showEditModal = false"
+        title="Edit Data Pelanggan"
+        subtitle="Perbarui informasi profil pelanggan."
+        submit="updateCustomer"
+    >
+        <div class="space-y-4">
+            <div>
+                <label for="detail_edit_name" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Nama Lengkap <span class="text-rose-500">*</span>
+                </label>
+                <input
+                    wire:model="name"
+                    id="detail_edit_name"
+                    type="text"
+                    required
+                    class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                >
+                @error('name') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="detail_edit_phone" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                        No. WhatsApp / HP <span class="text-rose-500">*</span>
+                    </label>
+                    <input
+                        wire:model="phone"
+                        id="detail_edit_phone"
+                        type="text"
+                        required
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                    >
+                    @error('phone') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="detail_edit_email" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                        Email
+                    </label>
+                    <input
+                        wire:model="email"
+                        id="detail_edit_email"
+                        type="email"
+                        class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                    >
+                    @error('email') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div>
+                <label for="detail_edit_address" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Alamat
+                </label>
+                <textarea
+                    wire:model="address"
+                    id="detail_edit_address"
+                    rows="2"
+                    class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                ></textarea>
+                @error('address') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label for="detail_edit_notes" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Catatan Tambahan
+                </label>
+                <textarea
+                    wire:model="notes"
+                    id="detail_edit_notes"
+                    rows="2"
+                    class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
+                ></textarea>
+                @error('notes') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+            </div>
+        </div>
+
+        <x-slot:footer>
+            <x-button type="button" variant="secondary" @click="$wire.showEditModal = false" class="w-full sm:w-auto">
+                Batal
+            </x-button>
+            <x-button type="submit" variant="primary" loading="updateCustomer" class="w-full sm:w-auto">
+                Simpan Perubahan
+            </x-button>
+        </x-slot:footer>
+    </x-modal>
 </div>

@@ -73,7 +73,6 @@ test('new users can register', function () {
         ->set('phone', '081234567890')
         ->set('password', 'password123')
         ->set('password_confirmation', 'password123')
-        ->set('terms', true)
         ->call('register')
         ->assertRedirect(route('login', absolute: false));
 
@@ -103,9 +102,8 @@ test('users cannot register with invalid data', function () {
         ->set('phone', '')
         ->set('password', 'short')
         ->set('password_confirmation', 'different')
-        ->set('terms', false)
         ->call('register')
-        ->assertHasErrors(['name', 'email', 'phone', 'password', 'terms']);
+        ->assertHasErrors(['name', 'email', 'phone', 'password']);
 
     $this->assertGuest();
 });

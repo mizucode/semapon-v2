@@ -5,8 +5,8 @@
 
     @if ($isInvalid)
         <section class="relative mx-auto my-auto w-full max-w-xl py-6 text-center">
-            <div class="rounded-3xl border border-blue-100 bg-white px-5 py-9 shadow-xl shadow-blue-900/10 sm:p-12">
-                <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-primary-50 text-primary-600">
+            <div class="rounded-lg border border-blue-100 bg-white px-5 py-9 shadow-xl shadow-blue-900/10 sm:p-12">
+                <span class="mx-auto grid size-16 place-items-center rounded-lg bg-primary-50 text-primary-600">
                     <i data-lucide="search-x" class="size-8" aria-hidden="true"></i>
                 </span>
                 <h1 class="mt-6 text-3xl font-bold tracking-tight text-balance text-[#0c2047] sm:text-4xl">Tautan Pelacakan Tidak Valid</h1>
@@ -18,17 +18,17 @@
         </section>
     @elseif (! $isVerified)
         <section class="relative mx-auto my-auto w-full max-w-xl text-center">
-            <div class="mb-5 flex items-center justify-center gap-2 text-sm font-semibold text-primary-600">
+            <div class="mb-4 flex items-center justify-center gap-3 text-lg font-bold text-[#0c2047] sm:text-xl">
                 @if ($store?->logo_path)
-                    <img src="{{ asset('storage/'.$store->logo_path) }}" alt="" class="size-8 shrink-0 rounded-lg object-contain">
+                    <img src="{{ asset('storage/'.$store->logo_path) }}" alt="" class="size-10 shrink-0 object-contain">
                 @else
-                    <i data-lucide="store" class="size-5 shrink-0" aria-hidden="true"></i>
+                    <i data-lucide="store" class="size-6 shrink-0 text-primary-600" aria-hidden="true"></i>
                 @endif
                 <span class="break-words">{{ $store?->name }}</span>
             </div>
             <h1 class="text-3xl leading-tight font-bold tracking-tight text-balance text-[#0c2047] sm:text-5xl">Verifikasi Akses Pelacakan</h1>
             <p class="mt-4 text-slate-600">Nomor order <strong class="break-all text-primary-600">{{ $order->order_number }}</strong></p>
-            <form wire:submit="verifyPhone" class="mt-8 space-y-5 rounded-2xl border border-blue-100 bg-white p-5 text-left shadow-xl shadow-blue-900/10 sm:rounded-3xl sm:p-8">
+            <form wire:submit="verifyPhone" class="mt-8 space-y-5 rounded-lg border border-blue-100 bg-white p-5 text-left shadow-xl shadow-blue-900/10 sm:p-8">
                 <div class="flex items-start gap-3 rounded-xl bg-primary-50 p-4 text-sm leading-relaxed text-slate-700">
                     <i data-lucide="lock" class="mt-0.5 size-5 shrink-0 text-primary-600" aria-hidden="true"></i>
                     <p id="phone-hint">Untuk melihat detail servis, masukkan <strong>4 digit terakhir</strong> atau nomor HP lengkap yang Anda berikan kepada toko.</p>
@@ -103,26 +103,21 @@
         @endphp
 
         <div class="relative mx-auto mb-6 w-full max-w-6xl">
-            <div class="mb-5 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold text-primary-600">
-                <div class="flex min-w-0 items-center gap-2">
-                    @if ($store?->logo_path)
-                        <img src="{{ asset('storage/'.$store->logo_path) }}" alt="" class="size-8 shrink-0 rounded-lg object-contain">
-                    @else
-                        <i data-lucide="store" class="size-5 shrink-0" aria-hidden="true"></i>
-                    @endif
-                    <span class="break-words">{{ $store?->name }}</span>
-                </div>
-                <a href="{{ route('tracking.lookup') }}" class="inline-flex items-center gap-2 hover:underline">
-                    <i data-lucide="scan-search" class="size-4" aria-hidden="true"></i> Lacak order lain
-                </a>
+            <div class="mb-3 flex items-center gap-3 text-lg font-bold text-[#0c2047] sm:text-xl">
+                @if ($store?->logo_path)
+                    <img src="{{ asset('storage/'.$store->logo_path) }}" alt="" class="size-10 shrink-0 object-contain">
+                @else
+                    <i data-lucide="store" class="size-6 shrink-0 text-primary-600" aria-hidden="true"></i>
+                @endif
+                <span class="break-words">{{ $store?->name }}</span>
             </div>
-            <h1 class="text-3xl font-bold tracking-tight text-[#0c2047] sm:text-5xl">Status <span class="text-primary-600">servis Anda</span></h1>
+            <h1 class="text-2xl font-bold tracking-tight text-[#0c2047] sm:text-3xl">Status <span class="text-primary-600">servis Anda</span></h1>
         </div>
 
-        <section class="relative mx-auto mb-6 w-full max-w-6xl space-y-5 rounded-2xl border border-blue-100 bg-white p-5 shadow-lg shadow-blue-900/5 sm:rounded-3xl sm:p-7">
+        <section class="relative mx-auto mb-6 w-full max-w-6xl space-y-5 rounded-lg border border-blue-100 bg-white p-5 shadow-lg shadow-blue-900/5 sm:p-7">
             <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                 <div class="flex min-w-0 items-center gap-4">
-                    <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-50 text-primary-600 sm:size-14">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-primary-50 text-primary-600 sm:size-14">
                         <i data-lucide="activity" class="size-6" aria-hidden="true"></i>
                     </span>
                     <div class="min-w-0">
@@ -143,7 +138,7 @@
                     </div>
                 </div>
                 @if ($store?->phone)
-                    <x-button href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
+                    <x-button variant="success" href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
                         target="_blank" rel="noopener noreferrer" icon="whatsapp" class="h-12! w-full sm:w-auto">
                         Hubungi Admin
                     </x-button>
@@ -233,7 +228,7 @@
 
         <div class="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 [overflow-wrap:anywhere] lg:grid-cols-3">
             <div class="flex min-w-0 flex-col gap-6 lg:col-span-1 lg:col-start-1 lg:row-start-1">
-                <div class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-4">
+                <div class="bg-white p-5 rounded-lg border border-blue-100 shadow-sm shadow-blue-900/5 space-y-4">
                     <div class="pb-3 border-b border-slate-100">
                         <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Data Pelanggan</h3>
                     </div>
@@ -270,7 +265,7 @@
                 </div>
 
                 <!-- Customer Complaint Card -->
-                <div x-data="{ open: true }" class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5">
+                <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-blue-100 shadow-sm shadow-blue-900/5">
                     <button
                         type="button"
                         @click="open = !open"
@@ -298,7 +293,7 @@
                 </div>
 
                 <!-- Device Details Card (Tanpa PIN/Passcode) -->
-                <div x-data="{ open: true }" class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5">
+                <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-blue-100 shadow-sm shadow-blue-900/5">
                     <button
                         type="button"
                         @click="open = !open"
@@ -390,7 +385,7 @@
                     $isAssoc = is_array($physicalCond) && array_keys($physicalCond) !== range(0, count($physicalCond) - 1);
                 @endphp
                 @if (is_array($physicalCond) && count($physicalCond) > 0)
-                    <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5">
+                    <div x-data="{ open: false }" class="bg-white p-5 rounded-lg border border-blue-100 shadow-sm shadow-blue-900/5">
                         <button
                             type="button"
                             @click="open = !open"
@@ -447,7 +442,7 @@
                     <div
                         x-data="{ activePhotoUrl: null }"
                         @keydown.escape.window="activePhotoUrl = null"
-                        class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-3"
+                        class="bg-white p-5 rounded-lg border border-blue-100 shadow-sm shadow-blue-900/5 space-y-3"
                     >
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Foto Kondisi Fisik Unit</h3>
@@ -533,7 +528,7 @@
 
                 <!-- Technician Card (Read-Only) -->
                 @if ($order->technician)
-                    <div class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-3">
+                    <div class="bg-white p-5 rounded-lg border border-blue-100 shadow-sm shadow-blue-900/5 space-y-3">
                         <div class="pb-3 border-b border-slate-100">
                             <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Teknisi Bertugas</h3>
                         </div>
@@ -553,9 +548,9 @@
 
             <!-- Right 2 Cols: Billing & Timeline -->
             <div class="row-start-1 flex min-w-0 flex-col gap-6 lg:col-span-2 lg:col-start-2">
-                <x-order.history-timeline :histories="$order->histories" :show-actor="false" title="Riwayat Servis" class="rounded-2xl! border-blue-100! shadow-sm! shadow-blue-900/5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-[#10234a]" />
+                <x-order.history-timeline :histories="$order->histories" :show-actor="false" title="Riwayat Servis" class="rounded-lg! border-blue-100! shadow-sm! shadow-blue-900/5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-[#10234a]" />
                 <!-- Billing & Items Card (Read-Only, matching Order Detail) -->
-                <div class="bg-white p-4 sm:p-6 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-4 sm:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-lg border border-blue-100 shadow-sm shadow-blue-900/5 space-y-4 sm:space-y-6">
                     @php
                         $serviceItems = $order->items->whereNull('service_order_part_id');
                         $sparepartItems = $order->items->whereNotNull('service_order_part_id');

@@ -622,7 +622,7 @@
             </div>
 
             <!-- Section: Template WA -->
-            <div x-show="section === 'whatsapp'" x-cloak>
+            <div x-show="section === 'whatsapp'" x-cloak class="space-y-6">
                 <x-card rounded="rounded-lg" title="Template Chat WhatsApp">
                     <div
                         class="space-y-4"
@@ -737,6 +737,135 @@
                                 </div>
 
                                 <!-- WA Chat Canvas -->
+                                <div class="bg-[#efeae2] p-4 sm:p-5">
+                                    <div class="max-w-md ml-auto bg-[#d9fdd3] text-[#111b21] rounded-lg rounded-tr-none px-3.5 py-2.5 shadow-xs border border-black/5">
+                                        <div class="text-xs leading-relaxed break-words [&_b]:font-semibold [&_b]:text-slate-900 [&_u]:text-[#027eb5] [&_u]:break-all" x-html="previewHtml"></div>
+                                        <div class="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500 tabular-nums">
+                                            <span>{{ now()->format('H:i') }}</span>
+                                            <svg class="w-3.5 h-3.5 text-[#53bdeb]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </x-card>
+
+                <x-card rounded="rounded-lg" title="Template Pesan Tagihan (Invoice) WhatsApp">
+                    <div
+                        class="space-y-4"
+                        x-data="{
+                            tpl: $wire.entangle('whatsapp_invoice_template'),
+                            insertVar(token) {
+                                const el = $refs.waInvoiceTextarea;
+                                if (!el) {
+                                    this.tpl = (this.tpl || '') + token;
+                                    return;
+                                }
+                                const start = el.selectionStart ?? (this.tpl || '').length;
+                                const end = el.selectionEnd ?? start;
+                                const text = this.tpl || '';
+                                this.tpl = text.slice(0, start) + token + text.slice(end);
+                                $nextTick(() => {
+                                    el.focus();
+                                    el.setSelectionRange(start + token.length, start + token.length);
+                                });
+                            },
+                            get previewHtml() {
+                                const raw = (this.tpl || '')
+                                    .replaceAll('{nama_pelanggan}', 'Budi Santoso')
+                                    .replaceAll('{perangkat}', 'iPhone 13 (128 GB)')
+                                    .replaceAll('{no_order}', 'ORD-261227-8K4M2P9X')
+                                    .replaceAll('{rincian_biaya}', '- Ganti Baterai Original: Rp 350.000')
+                                    .replaceAll('{total_biaya}', 'Rp 350.000')
+                                    .replaceAll('{sudah_dibayar}', 'Rp 100.000')
+                                    .replaceAll('{sisa_tagihan}', 'Rp 250.000')
+                                    .replaceAll('{status_tagihan}', 'Sisa Tagihan: Rp 250.000')
+                                    .replaceAll('{link_tracking}', '{{ url('/track/ORD-261227-8K4M2P9X') }}')
+                                    .replaceAll('{nama_toko}', @js($name ?: 'Toko Servis Anda'));
+
+                                const escaped = raw
+                                    .replaceAll('&', '&amp;')
+                                    .replaceAll('<', '&lt;')
+                                    .replaceAll('>', '&gt;');
+
+                                return escaped
+                                    .replace(/\*([^\*\n]+)\*/g, '<b>$1</b>')
+                                    .replace(/_([^_\n]+)_/g, '<i>$1</i>')
+                                    .replace(/~([^~\n]+)~/g, '<del>$1</del>')
+                                    .replace(/(https?:\/\/[^\s<]+)/g, '<u>$1</u>')
+                                    .replace(/\n/g, '<br>');
+                            }
+                        }"
+                    >
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                            <!-- Kiri: Isi Template Tagihan & Variabel -->
+                            <x-plan-setting feature="whatsapp_template" :allowed="$features['whatsapp_template']">
+                                <div class="mb-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                        <label for="whatsapp_invoice_template" class="block text-xs font-semibold text-slate-700">Isi Template Tagihan</label>
+                                        <button
+                                            type="button"
+                                            wire:click="loadDefaultWhatsappInvoiceTemplate"
+                                            class="text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                            <span>Gunakan Template Standar</span>
+                                        </button>
+                                    </div>
+                                    <textarea
+                                        x-ref="waInvoiceTextarea"
+                                        x-model="tpl"
+                                        id="whatsapp_invoice_template"
+                                        rows="11"
+                                        placeholder="Tuliskan template pesan tagihan WhatsApp toko Anda..."
+                                        class="block w-full min-h-56 rounded-lg border border-slate-200 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
+                                    ></textarea>
+                                    @error('whatsapp_invoice_template')
+                                        <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div class="space-y-2">
+                                    <span class="block text-2xs font-medium text-slate-500">Klik untuk menyisipkan variabel otomatis:</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        @foreach ([
+                                            '{nama_pelanggan}' => 'Nama Pelanggan',
+                                            '{perangkat}' => 'Perangkat',
+                                            '{no_order}' => 'No. Order',
+                                            '{rincian_biaya}' => 'Daftar Rincian Biaya',
+                                            '{total_biaya}' => 'Total Biaya',
+                                            '{sudah_dibayar}' => 'Sudah Dibayar',
+                                            '{sisa_tagihan}' => 'Sisa Tagihan',
+                                            '{status_tagihan}' => 'Status / Sisa Tagihan',
+                                            '{link_tracking}' => 'Link Tracking',
+                                            '{nama_toko}' => 'Nama Toko',
+                                        ] as $token => $label)
+                                            <button
+                                                type="button"
+                                                @click="insertVar('{{ $token }}')"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-primary-50 hover:border-primary-300 hover:text-primary-700 text-2xs font-medium text-slate-700 transition cursor-pointer"
+                                                title="Sisipkan {{ $token }} ({{ $label }})"
+                                            >
+                                                <span class="font-mono text-primary-600">{{ $token }}</span>
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </x-plan-setting>
+
+                            <!-- Kanan: Pratinjau Chat Tagihan WhatsApp -->
+                            <div class="rounded-lg overflow-hidden border border-slate-200 shadow-2xs">
+                                <div class="bg-[#075e54] px-4 py-2.5 flex items-center gap-2.5 text-white">
+                                    <div class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                                        <x-whatsapp-icon class="w-4 h-4 text-white" />
+                                    </div>
+                                    <div class="min-w-0 leading-tight">
+                                        <p class="text-xs font-semibold truncate">Budi Santoso</p>
+                                        <p class="text-[10px] text-emerald-100/90">Pratinjau Pesan Tagihan</p>
+                                    </div>
+                                </div>
+
                                 <div class="bg-[#efeae2] p-4 sm:p-5">
                                     <div class="max-w-md ml-auto bg-[#d9fdd3] text-[#111b21] rounded-lg rounded-tr-none px-3.5 py-2.5 shadow-xs border border-black/5">
                                         <div class="text-xs leading-relaxed break-words [&_b]:font-semibold [&_b]:text-slate-900 [&_u]:text-[#027eb5] [&_u]:break-all" x-html="previewHtml"></div>
