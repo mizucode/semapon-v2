@@ -6,8 +6,11 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductType;
 use App\Services\InventoryService;
+use App\Services\PlanAccess;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -15,6 +18,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class ProductIndex extends Component
 {
+    use ChecksPlanAccess;
     use WithPagination;
 
     public string $search = '';
@@ -113,9 +117,17 @@ class ProductIndex extends Component
         $this->resetPage();
     }
 
-    public function openCreateModal(): void
+    public function openCreateModal(TenantContext $tenantContext): void
     {
-        abort_if(app(TenantContext::class)->isTechnician(), 403);
+        abort_if($tenantContext->isTechnician(), 403);
+
+        $store = $tenantContext->getStore();
+        $limit = PlanAccess::reachedCatalogLimit($store, 'products');
+        if ($limit !== null) {
+            $this->notifyPlanLimit('products', $limit);
+
+            return;
+        }
 
         $this->reset([
             'name', 'category_id', 'sku', 'barcode', 'type',
@@ -160,66 +172,70 @@ class ProductIndex extends Component
 
         $this->validate();
 
-        $store = $tenantContext->getStore();
-
         $buyPrice = (float) ($this->buy_price ?: 0);
         $sellPrice = (float) ($this->sell_price ?: 0);
         $productType = trim($this->type);
 
-        if ($this->isEditing && $this->editingProductId) {
-            $product = Product::findOrFail($this->editingProductId);
-            $product->update([
-                'name' => $this->name,
-                'category_id' => $this->category_id ?: null,
-                'sku' => $this->sku ?: null,
-                'barcode' => $this->barcode ?: null,
-                'type' => $productType,
-                'buy_price' => $buyPrice,
-                'sell_price' => $sellPrice,
-                'min_stock' => $this->min_stock,
-                'unit' => $this->unit,
-                'is_active' => $this->is_active,
-            ]);
+        DB::transaction(function () use ($buyPrice, $sellPrice, $productType, $inventoryService): void {
+            $store = $this->lockStore();
+            $product = $this->isEditing && $this->editingProductId ? Product::findOrFail($this->editingProductId) : null;
+            if ($this->is_active && ! $product?->is_active) {
+                $this->checkQuota($store, 'products', PlanAccess::activeCatalogCount($store, 'products') + 1);
+            }
+            if ($product) {
+                $product->update([
+                    'name' => $this->name,
+                    'category_id' => $this->category_id ?: null,
+                    'sku' => $this->sku ?: null,
+                    'barcode' => $this->barcode ?: null,
+                    'type' => $productType,
+                    'buy_price' => $buyPrice,
+                    'sell_price' => $sellPrice,
+                    'min_stock' => $this->min_stock,
+                    'unit' => $this->unit,
+                    'is_active' => $this->is_active,
+                ]);
 
-            $this->dispatch('toast', [
-                'type' => 'success',
-                'title' => 'Produk Diperbarui',
-                'message' => "Data barang '{$this->name}' berhasil disimpan.",
-            ]);
-        } else {
-            $product = Product::create([
-                'store_id' => $store->id,
-                'name' => $this->name,
-                'category_id' => $this->category_id ?: null,
-                'sku' => $this->sku ?: null,
-                'barcode' => $this->barcode ?: null,
-                'type' => $productType,
-                'buy_price' => $buyPrice,
-                'sell_price' => $sellPrice,
-                'stock' => 0,
-                'min_stock' => $this->min_stock,
-                'unit' => $this->unit,
-                'is_active' => $this->is_active,
-            ]);
+                $this->dispatch('toast', [
+                    'type' => 'success',
+                    'title' => 'Produk Diperbarui',
+                    'message' => "Data barang '{$this->name}' berhasil disimpan.",
+                ]);
+            } else {
+                $product = Product::create([
+                    'store_id' => $store->id,
+                    'name' => $this->name,
+                    'category_id' => $this->category_id ?: null,
+                    'sku' => $this->sku ?: null,
+                    'barcode' => $this->barcode ?: null,
+                    'type' => $productType,
+                    'buy_price' => $buyPrice,
+                    'sell_price' => $sellPrice,
+                    'stock' => 0,
+                    'min_stock' => $this->min_stock,
+                    'unit' => $this->unit,
+                    'is_active' => $this->is_active,
+                ]);
 
-            // If initial stock was provided, record initial stock-in movement
-            if ($this->stock > 0) {
-                $inventoryService->recordStockIn(
-                    $product,
-                    $this->stock,
-                    $buyPrice,
-                    Auth::id(),
-                    'Stok awal saat pendaftaran produk'
-                );
+                // If initial stock was provided, record initial stock-in movement
+                if ($this->stock > 0) {
+                    $inventoryService->recordStockIn(
+                        $product,
+                        $this->stock,
+                        $buyPrice,
+                        Auth::id(),
+                        'Stok awal saat pendaftaran produk'
+                    );
+                }
+
+                $this->dispatch('toast', [
+                    'type' => 'success',
+                    'title' => 'Barang Ditambahkan',
+                    'message' => "Barang '{$this->name}' berhasil ditambahkan ke inventaris.",
+                ]);
             }
 
-            $this->dispatch('toast', [
-                'type' => 'success',
-                'title' => 'Barang Ditambahkan',
-                'message' => "Barang '{$this->name}' berhasil ditambahkan ke inventaris.",
-            ]);
-        }
-
+        });
         $this->showProductModal = false;
     }
 
@@ -341,8 +357,15 @@ class ProductIndex extends Component
             'accessories_count' => Product::where('type', 'accessory')->count(),
         ];
 
+        $reachedLimit = $isTechnician ? null : PlanAccess::reachedCatalogLimit($store, 'products');
+        $activationBlocked = $reachedLimit !== null && $this->showProductModal && $this->isEditing && $this->editingProductId
+            && Product::whereKey($this->editingProductId)->where('is_active', false)->exists();
+
         return view('livewire.inventory.product-index', [
             'isTechnician' => $isTechnician,
+            'canAdd' => ! $isTechnician && $reachedLimit === null,
+            'reachedLimit' => $reachedLimit,
+            'activationLimit' => $activationBlocked ? $reachedLimit : null,
             'products' => $products,
             'categories' => $categories,
             'availableTypes' => $availableTypes,

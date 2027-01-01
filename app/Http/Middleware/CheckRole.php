@@ -19,8 +19,14 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if ($request->user() && in_array('super_admin', $roles, true) && $request->user()->isSuperAdmin()) {
-            return $next($request);
+        if (in_array('super_admin', $roles, true)) {
+            if ($request->user() && $request->user()->isSuperAdmin()) {
+                return $next($request);
+            }
+
+            if ($roles === ['super_admin']) {
+                abort(403, 'Anda tidak memiliki hak akses untuk membuka halaman ini.');
+            }
         }
 
         $currentRole = $this->tenantContext->getRole();

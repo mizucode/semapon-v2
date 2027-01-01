@@ -48,7 +48,7 @@
                 <x-button
                     type="button"
                     variant="primary"
-                    icon="plus"
+                    :icon="$canAdd ? 'plus' : 'lock'"
                     wire:click="openCreateModal"
                 >
                     Tambah Produk
@@ -63,10 +63,10 @@
             type="button"
             wire:click="openCreateModal"
             class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-600/30 active:scale-95 transition-all cursor-pointer"
-            aria-label="Tambah Produk"
+            aria-label="Tambah Produk{{ $canAdd ? '' : ' — batas paket tercapai' }}"
             title="Tambah Produk"
         >
-            <i data-lucide="plus" class="w-6 h-6"></i>
+            <i data-lucide="{{ $canAdd ? 'plus' : 'lock' }}" class="w-6 h-6"></i>
         </button>
     @endif
 
@@ -140,6 +140,7 @@
                 ? 'Tidak ada barang yang cocok dengan filter pencarian Anda.'
                 : ($isTechnician ? 'Belum ada data stok sparepart atau aksesoris yang tersedia.' : 'Tambahkan data sparepart atau aksesoris untuk mulai memantau stok inventaris toko.')"
             :actionLabel="!$isTechnician && !$search && !$typeFilter && !$categoryFilter && !$onlyLowStock ? 'Tambah Produk Pertama' : null"
+            :actionIcon="$canAdd ? 'plus' : 'lock'"
             :actionClick="!$isTechnician && !$search && !$typeFilter && !$categoryFilter && !$onlyLowStock ? '$wire.openCreateModal()' : null"
         />
     @else
@@ -475,23 +476,31 @@
                         </div>
 
                         <div>
-                            <label class="inline-flex items-center gap-2.5 text-sm cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    wire:model="is_active"
-                                    class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                                >
-                                <span class="text-slate-700 font-medium">Barang Aktif (Dapat digunakan dalam order & POS)</span>
-                            </label>
+                            @if ($activationLimit !== null)
+                                <x-plan-lock feature="products" :limit="$activationLimit" class="text-sm">Aktifkan barang</x-plan-lock>
+                            @else
+                                <label class="inline-flex items-center gap-2.5 text-sm cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        wire:model="is_active"
+                                        class="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                    >
+                                    <span class="text-slate-700 font-medium">Barang Aktif (Dapat digunakan dalam order & POS)</span>
+                                </label>
+                            @endif
                         </div>
 
             <x-slot:footer>
                 <x-button type="button" variant="secondary" wire:click="$set('showProductModal', false)" class="w-full sm:w-auto">
                     Batal
                 </x-button>
-                <x-button type="submit" variant="primary" loading="saveProduct" class="w-full sm:w-auto">
-                    Simpan Produk
-                </x-button>
+                @if (! $canAdd && $showProductModal && ! $isEditing && $is_active)
+                    <x-plan-lock class="text-sm" feature="products" :limit="$reachedLimit">Simpan Produk</x-plan-lock>
+                @else
+                    <x-button type="submit" variant="primary" loading="saveProduct" class="w-full sm:w-auto">
+                        Simpan Produk
+                    </x-button>
+                @endif
             </x-slot:footer>
         </x-modal>
     @endif

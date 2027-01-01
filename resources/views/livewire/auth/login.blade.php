@@ -1,96 +1,40 @@
 <div>
-    <h3 class="text-lg font-bold text-slate-900 mb-1">Masuk Akun</h3>
-    <p class="text-xs text-slate-500 mb-6">Masukkan email dan password Anda untuk melanjutkan.</p>
-
-    <form wire:submit="login" class="space-y-4">
-        <div>
-            <label for="email" class="block text-sm font-semibold text-slate-800 mb-2">Alamat Email</label>
-            <div class="relative">
-                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <i data-lucide="mail" class="w-4 h-4"></i>
-                </div>
-                <input
-                    wire:model="email"
-                    type="email"
-                    id="email"
-                    autocomplete="email"
-                    required
-                    placeholder="nama@email.com"
-                    class="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('email') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
-                >
-            </div>
-            @error('email')
-                <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
-            @enderror
-        </div>
-
-        <div>
-            <div class="flex items-center justify-between mb-2">
-                <label for="password" class="block text-sm font-semibold text-slate-800">Kata Sandi</label>
-                <a href="{{ route('password.request') }}" class="text-xs font-semibold text-primary-600 hover:text-primary-700">
-                    Lupa sandi?
-                </a>
-            </div>
-            <div class="relative" x-data="{ show: false }">
-                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <i data-lucide="lock" class="w-4 h-4"></i>
-                </div>
-                <input
-                    wire:model="password"
-                    :type="show ? 'text' : 'password'"
-                    id="password"
-                    autocomplete="current-password"
-                    required
-                    placeholder="••••••••"
-                    class="block w-full rounded-xl border border-slate-200 pl-10 pr-11 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
-                >
-                <button
-                    type="button"
-                    @click="show = !show"
-                    class="absolute inset-y-0 right-0 w-10 flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                    :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                    tabindex="-1"
-                >
-                    <span x-show="!show" class="inline-flex"><i data-lucide="eye" class="w-4 h-4"></i></span>
-                    <span x-show="show" x-cloak class="inline-flex"><i data-lucide="eye-off" class="w-4 h-4"></i></span>
-                </button>
-            </div>
-            @error('password')
-                <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
-            @enderror
-        </div>
-
-        <div class="flex items-center justify-between pt-1">
-            <label class="flex items-center space-x-2 cursor-pointer">
-                <input
-                    wire:model="remember"
-                    type="checkbox"
-                    class="w-4 h-4 rounded text-primary-600 border-slate-300 focus:ring-primary-500/20"
-                >
-                <span class="text-xs text-slate-600">Ingat saya di perangkat ini</span>
-            </label>
-        </div>
-
-        <div class="pt-2">
-            <x-button
-                type="submit"
-                variant="primary"
-                size="md"
-                class="w-full"
-                loading="login"
-            >
-                Masuk ke Aplikasi
-            </x-button>
-        </div>
-    </form>
-
-    <div class="mt-6 pt-6 border-t border-slate-100 text-center">
-        <p class="text-xs text-slate-500">
-            Belum memiliki akun toko?
-            <a href="{{ route('register') }}" class="font-semibold text-primary-600 hover:text-primary-700 ml-1">
-                Daftar sekarang
-            </a>
-        </p>
+    <h1 class="mb-6 text-3xl font-bold tracking-tight sm:text-4xl" x-text="en ? 'Sign in' : 'Masuk Akun'">Masuk Akun</h1>
+    @if (session('status'))
+        <p role="status" class="mb-5 rounded-xl border border-[var(--line)] bg-[var(--field)] p-4 text-sm">{{ session('status') }}</p>
+    @endif
+    <div class="mb-6 flex gap-3 rounded-xl border border-blue-400/35 bg-[var(--tint)] p-4 text-sm leading-relaxed">
+        <i data-lucide="info" class="mt-0.5 size-5 shrink-0 text-[var(--accent)]"></i>
+        <span x-text="en ? 'Use the email and password registered with your shop.' : 'Gunakan email dan kata sandi yang terdaftar di toko Anda.'">Gunakan email dan kata sandi yang terdaftar di toko Anda.</span>
     </div>
+    <form wire:submit="login" class="space-y-5">
+        <div>
+            <label for="email" class="auth-label">Email</label>
+            <input wire:model="email" type="email" id="email" autocomplete="email" required placeholder="nama@email.com"
+                class="auth-field" aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}">
+            @error('email')
+                <p role="alert" class="auth-error">{{ $message }}</p>
+            @enderror
+        </div>
+        <x-auth-password autocomplete="current-password" />
+        <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <label class="flex cursor-pointer items-center gap-2 text-[var(--muted)]">
+                <input wire:model="remember" type="checkbox" class="size-4 accent-primary-600">
+                <span x-text="en ? 'Remember me' : 'Ingat saya'">Ingat saya</span>
+            </label>
+            <a href="{{ route('password.request') }}" class="font-medium text-[var(--accent)] hover:underline" x-text="en ? 'Forgot password?' : 'Lupa sandi?'">Lupa sandi?</a>
+        </div>
+        <x-button type="submit" class="auth-action" loading="login">
+            <span x-text="en ? 'Sign in' : 'Masuk'">Masuk</span>
+        </x-button>
+    </form>
+    <div class="my-5 flex items-center gap-4 text-sm text-[var(--muted)]">
+        <span class="h-px flex-1 bg-[var(--line)]"></span>
+        <span x-text="en ? 'New to Semapon?' : 'Belum punya akun?'">Belum punya akun?</span>
+        <span class="h-px flex-1 bg-[var(--line)]"></span>
+    </div>
+    <x-button :href="route('register')" variant="outline" class="auth-action auth-alt">
+        <span x-text="en ? 'Create an account' : 'Buat akun baru'">Buat akun baru</span>
+    </x-button>
 </div>
 

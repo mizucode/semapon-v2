@@ -6,16 +6,29 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ $title ?? config('app.name', 'SEMAPON') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/logo/semapon-favicon.svg') }}">
 
     <!-- PWA / Mobile Theme Meta -->
     <meta name="theme-color" content="#2563eb">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-    <!-- Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    @if (request()->routeIs('home', 'tracking.lookup', 'tracking.show', 'login', 'register', 'password.request', 'password.reset', 'stores.create', 'terms', 'privacy'))
+        <link rel="preload" href="{{ asset('assets/fonts/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <style>
+            @font-face {
+                font-family: 'Inter';
+                font-style: normal;
+                font-weight: 100 900;
+                font-display: swap;
+                src: url("{{ asset('assets/fonts/inter-latin.woff2') }}") format('woff2');
+            }
+        </style>
+    @else
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    @endif
 
     @stack('meta')
     @vite(['resources/css/app.css', 'resources/js/app.js'])

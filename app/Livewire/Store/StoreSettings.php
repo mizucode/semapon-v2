@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Store;
 
+use App\Services\PlanAccess;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +17,7 @@ use Livewire\WithFileUploads;
 #[Layout('components.layouts.app', ['title' => 'Pengaturan Toko', 'breadcrumbs' => [['label' => 'Pengaturan Toko']]])]
 class StoreSettings extends Component
 {
+    use ChecksPlanAccess;
     use WithFileUploads;
 
     public const DEFAULT_WHATSAPP_TEMPLATE = "Halo *{nama_pelanggan}*, berikut update perbaikan perangkat Anda *{perangkat}* dengan nomor order *{no_order}*.\nStatus saat ini: *{status}*.\n\nPantau progres perbaikan secara live di:\n{link_tracking}\n\nTerima kasih telah mempercayakan servis kepada *{nama_toko}*.";
@@ -87,6 +90,12 @@ class StoreSettings extends Component
             $this->thermal_paper_width = (int) $store->getSetting('thermal_paper_width', 58);
             $this->receipt_theme_color = (string) $store->getSetting('receipt_theme_color', '#0f172a');
             $this->whatsapp_template = (string) $store->getSetting('whatsapp_template', self::DEFAULT_WHATSAPP_TEMPLATE);
+            $features = PlanAccess::forStore($store);
+            foreach (['receipt_header' => $store->name, 'receipt_footer' => 'Terima kasih atas kepercayaan Anda.', 'receipt_theme_color' => '#0f172a', 'whatsapp_template' => self::DEFAULT_WHATSAPP_TEMPLATE] as $key => $default) {
+                if (! $features[$key]) {
+                    $this->{$key} = $default;
+                }
+            }
         }
     }
 
@@ -200,14 +209,21 @@ class StoreSettings extends Component
     {
         $store = $tenantContext->getStore();
 
+        $features = PlanAccess::forStore($store);
+        if ($this->activeSection === 'whatsapp' && ! $features['whatsapp_template']) {
+            $this->notifyPlanLimit('whatsapp_template');
+
+            return;
+        }
+
         try {
             $validated = $this->validate([
                 'name' => ['required', 'string', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:20'],
                 'email' => ['nullable', 'email', 'max:255'],
                 'address' => ['nullable', 'string', 'max:500'],
-                'receipt_header' => ['nullable', 'string', 'max:255'],
-                'receipt_footer' => ['nullable', 'string', 'max:500'],
+                'receipt_header' => $features['receipt_header'] ? ['nullable', 'string', 'max:255'] : ['exclude'],
+                'receipt_footer' => $features['receipt_footer'] ? ['nullable', 'string', 'max:500'] : ['exclude'],
                 'default_warranty_days' => ['required', 'integer', 'min:0', 'max:365'],
                 'warranty_terms' => ['nullable', 'string', 'max:2000'],
                 'intake_terms' => ['nullable', 'string', 'max:2000'],
@@ -216,8 +232,8 @@ class StoreSettings extends Component
                 'print_show_physical_condition' => ['boolean'],
                 'print_show_intake_terms' => ['boolean'],
                 'thermal_paper_width' => ['required', 'in:58,80'],
-                'receipt_theme_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-                'whatsapp_template' => ['nullable', 'string', 'max:2000'],
+                'receipt_theme_color' => $features['receipt_theme_color'] ? ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'] : ['exclude'],
+                'whatsapp_template' => $features['whatsapp_template'] ? ['nullable', 'string', 'max:2000'] : ['exclude'],
                 'logo' => ['nullable', 'image', 'max:2048'], // 2MB Max
             ]);
         } catch (ValidationException $e) {
@@ -248,9 +264,9 @@ class StoreSettings extends Component
         $store->email = $validated['email'];
         $store->address = $validated['address'];
 
-        $store->settings = array_merge($store->settings ?? [], [
-            'receipt_header' => $validated['receipt_header'],
-            'receipt_footer' => $validated['receipt_footer'],
+        $settings = [
+            'receipt_header' => $validated['receipt_header'] ?? null,
+            'receipt_footer' => $validated['receipt_footer'] ?? null,
             'default_warranty_days' => (int) $validated['default_warranty_days'],
             'warranty_terms' => $validated['warranty_terms'] ?? '',
             'intake_terms' => $validated['intake_terms'] ?? '',
@@ -259,9 +275,15 @@ class StoreSettings extends Component
             'print_show_physical_condition' => (bool) ($validated['print_show_physical_condition'] ?? true),
             'print_show_intake_terms' => (bool) ($validated['print_show_intake_terms'] ?? true),
             'thermal_paper_width' => (int) $validated['thermal_paper_width'],
-            'receipt_theme_color' => $validated['receipt_theme_color'] ?: '#0f172a',
+            'receipt_theme_color' => ($validated['receipt_theme_color'] ?? null) ?: '#0f172a',
             'whatsapp_template' => trim((string) ($validated['whatsapp_template'] ?? '')) ?: self::DEFAULT_WHATSAPP_TEMPLATE,
-        ]);
+        ];
+        foreach (['whatsapp_template', 'receipt_header', 'receipt_footer', 'receipt_theme_color'] as $key) {
+            if (! $features[$key]) {
+                unset($settings[$key]);
+            }
+        }
+        $store->settings = array_merge($store->settings ?? [], $settings);
 
         $store->save();
 
@@ -291,6 +313,7 @@ class StoreSettings extends Component
     {
         return view('livewire.store.store-settings', [
             'store' => $tenantContext->getStore(),
+            'features' => PlanAccess::forStore($tenantContext->getStore()),
         ]);
     }
 }

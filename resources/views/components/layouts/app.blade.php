@@ -7,7 +7,11 @@
 
 @php
     $tenantContext = app(\App\Services\TenantContext::class);
-    $currentRole = $role ?? ($activeRole ?? $tenantContext->getRole() ?? 'owner');
+    $authUser = auth()->user();
+    $currentRole = $role
+        ?? $activeRole
+        ?? $tenantContext->getRole()
+        ?? ($authUser && $authUser->isSuperAdmin() ? 'super_admin' : 'owner');
     $currentStore = $activeStore ?? $tenantContext->getStore();
 @endphp
 
@@ -20,6 +24,8 @@
         }"
         class="min-h-full lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-slate-50"
     >
+        <x-plan-limit-modal :is-owner="$currentRole === 'owner'" />
+
         <!-- Mobile Drawer Backdrop -->
         <div
             x-show="mobileMenuOpen"
@@ -48,12 +54,9 @@
         >
             <!-- Drawer Header -->
             <div class="h-16 flex items-center justify-between px-4 border-b border-slate-100">
-                <div class="flex items-center space-x-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
-                        <i data-lucide="smartphone" class="w-4 h-4"></i>
-                    </div>
-                    <span class="font-bold text-base text-slate-900 tracking-tight">SEMAPON</span>
-                </div>
+                <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center">
+                    <img src="{{ asset('assets/logo/semapon-logo-primary.svg') }}" alt="SEMAPON" class="h-7 w-auto">
+                </a>
                 <button
                     type="button"
                     @click="mobileMenuOpen = false"
@@ -103,11 +106,10 @@
         @persist('desktop-sidebar')
             <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200/80 lg:h-screen lg:sticky lg:top-0">
                 <!-- Sidebar Header / Brand -->
-                <div class="h-16 shrink-0 flex items-center px-5 border-b border-slate-100 space-x-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white shadow-xs">
-                        <i data-lucide="smartphone" class="w-4 h-4"></i>
-                    </div>
-                    <span class="font-bold text-base text-slate-900 tracking-tight">SEMAPON</span>
+                <div class="h-16 shrink-0 flex items-center px-5 border-b border-slate-100">
+                    <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center">
+                        <img src="{{ asset('assets/logo/semapon-logo-primary.svg') }}" alt="SEMAPON" class="h-7 w-auto">
+                    </a>
                 </div>
 
                 <!-- Sidebar Navigation Links -->
@@ -117,7 +119,17 @@
 
                 <!-- Sidebar Footer / Store Switcher & Account -->
                 <div class="p-3 shrink-0 border-t border-slate-100">
-                    @if($currentRole === 'owner' && Route::has('subscriptions.index'))
+                    @if($currentRole === 'super_admin')
+                        <div class="bg-slate-50 rounded-lg p-3 border border-slate-200/70 flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs shrink-0">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-semibold text-slate-800 truncate">SEMAPON Platform</p>
+                                <p class="text-2xs text-rose-600 font-medium">Super Admin</p>
+                            </div>
+                        </div>
+                    @elseif($currentRole === 'owner' && Route::has('subscriptions.index'))
                         <a
                             href="{{ route('subscriptions.index') }}"
                             wire:navigate
@@ -129,7 +141,7 @@
                             </div>
                             <div class="flex-1 min-w-0">
                                 <p class="text-xs font-semibold text-slate-800 truncate">{{ $currentStore->name ?? 'Toko Anda' }}</p>
-                                <p class="text-2xs text-emerald-600 font-medium">Paket {{ ucfirst($currentStore->plan ?? 'Starter') }}</p>
+                                <p class="text-2xs text-emerald-600 font-medium">Paket {{ $currentStore?->getPlanModel()?->name ?? 'Free' }}</p>
                             </div>
                             <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                         </a>
@@ -143,7 +155,7 @@
                                 @if($currentRole === 'technician')
                                     <p class="text-2xs text-slate-500 font-medium">Akun Teknisi</p>
                                 @else
-                                    <p class="text-2xs text-emerald-600 font-medium">Paket {{ ucfirst($currentStore->plan ?? 'Starter') }}</p>
+                                    <p class="text-2xs text-emerald-600 font-medium">Paket {{ $currentStore?->getPlanModel()?->name ?? 'Free' }}</p>
                                 @endif
                             </div>
                         </div>
@@ -154,6 +166,26 @@
 
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto no-scrollbar pb-20 lg:pb-0">
+            @if($currentRole === 'super_admin')
+                <!-- Mobile Top Bar (Super Admin) -->
+                <header class="lg:hidden flex h-14 shrink-0 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 items-center justify-between sticky top-0 z-30">
+                    <div class="flex items-center space-x-2.5 min-w-0">
+                        <button
+                            type="button"
+                            @click="mobileMenuOpen = true"
+                            class="p-2 -ml-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                            aria-label="Buka Menu"
+                        >
+                            <i data-lucide="menu" class="w-5 h-5"></i>
+                        </button>
+                        <span class="px-2 py-0.5 rounded-full text-2xs font-extrabold uppercase tracking-wider bg-rose-600 text-white">Super Admin</span>
+                    </div>
+                    <a href="{{ route('superadmin.profile') }}" wire:navigate class="text-xs font-medium text-slate-600 hover:text-slate-900 truncate max-w-[140px]">
+                        {{ $authUser?->name ?? 'Profil' }}
+                    </a>
+                </header>
+            @endif
+
             <!-- Top Header (Desktop only; hidden in mobile / Android mode) -->
             <header class="hidden lg:flex h-16 shrink-0 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-6 items-center justify-between sticky top-0 z-30">
                 <div class="flex items-center space-x-3 min-w-0">
@@ -171,7 +203,7 @@
                     <nav class="flex items-center text-xs font-medium text-slate-500 truncate" aria-label="Breadcrumb">
                         <ol class="inline-flex items-center space-x-1.5 truncate">
                             <li class="inline-flex items-center">
-                                <a href="{{ Route::has('dashboard') ? route('dashboard') : url('/') }}" wire:navigate class="hover:text-slate-800 flex items-center">
+                                <a href="{{ $currentRole === 'super_admin' ? route('superadmin.dashboard') : (Route::has('dashboard') ? route('dashboard') : url('/')) }}" wire:navigate class="hover:text-slate-800 flex items-center">
                                     <i data-lucide="home" class="w-3.5 h-3.5 mr-1"></i>
                                     <span>Beranda</span>
                                 </a>
@@ -192,7 +224,7 @@
 
                 <!-- Right Header Actions -->
                 <div class="flex items-center space-x-2 sm:space-x-3">
-                    @if($currentRole !== 'technician')
+                    @if(! in_array($currentRole, ['technician', 'super_admin'], true))
                         @php
                             $bellStoreId = app(\App\Services\TenantContext::class)->getStoreId();
                             $bellUnreadCount = $bellStoreId
@@ -311,7 +343,7 @@
                                 <p class="text-xs font-semibold text-slate-800 truncate">{{ auth()->user()->name ?? 'User' }}</p>
                                 <p class="text-2xs text-slate-400 truncate">{{ auth()->user()->email ?? 'user@semapon.com' }}</p>
                             </div>
-                            <a href="{{ route('profile') }}" class="flex items-center px-4 py-2 text-xs text-slate-600 hover:bg-slate-50 transition-colors">
+                            <a href="{{ $currentRole === 'super_admin' ? route('superadmin.profile') : route('profile') }}" class="flex items-center px-4 py-2 text-xs text-slate-600 hover:bg-slate-50 transition-colors">
                                 <i data-lucide="user" class="w-4 h-4 mr-2 text-slate-400"></i>
                                 Profil & Keamanan
                             </a>
@@ -355,6 +387,65 @@
                 x-on:popstate.window="path = window.location.pathname"
                 class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-xs border-t border-slate-200/80 z-30 px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-4px_rgba(15,23,42,0.06)]"
             >
+                @if($currentRole === 'super_admin')
+                    <div class="grid grid-cols-5 items-center text-center">
+                        <a
+                            href="{{ route('superadmin.dashboard') }}"
+                            wire:navigate
+                            class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                            :class="path === '/superadmin/dashboard' ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                        >
+                            <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path === '/superadmin/dashboard' ? 'bg-primary-50' : ''">
+                                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                            </span>
+                            <span class="text-[11px] leading-tight">Dashboard</span>
+                        </a>
+                        <a
+                            href="{{ route('superadmin.stores') }}"
+                            wire:navigate
+                            class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                            :class="path.startsWith('/superadmin/stores') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                        >
+                            <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/superadmin/stores') ? 'bg-primary-50' : ''">
+                                <i data-lucide="building-2" class="w-5 h-5"></i>
+                            </span>
+                            <span class="text-[11px] leading-tight">Toko</span>
+                        </a>
+                        <a
+                            href="{{ route('superadmin.users') }}"
+                            wire:navigate
+                            class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                            :class="path.startsWith('/superadmin/users') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                        >
+                            <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/superadmin/users') ? 'bg-primary-50' : ''">
+                                <i data-lucide="users" class="w-5 h-5"></i>
+                            </span>
+                            <span class="text-[11px] leading-tight">Pengguna</span>
+                        </a>
+                        <a
+                            href="{{ route('superadmin.devices') }}"
+                            wire:navigate
+                            class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                            :class="path.startsWith('/superadmin/devices') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                        >
+                            <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/superadmin/devices') ? 'bg-primary-50' : ''">
+                                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                            </span>
+                            <span class="text-[11px] leading-tight">Katalog</span>
+                        </a>
+                        <a
+                            href="{{ route('superadmin.activity-logs') }}"
+                            wire:navigate
+                            class="flex flex-col items-center justify-center gap-0.5 py-0.5 min-h-[48px] transition-colors"
+                            :class="path.startsWith('/superadmin/activity-logs') ? 'text-primary-600 font-semibold' : 'text-slate-400 hover:text-slate-600'"
+                        >
+                            <span class="flex items-center justify-center w-11 h-7 rounded-full transition-colors" :class="path.startsWith('/superadmin/activity-logs') ? 'bg-primary-50' : ''">
+                                <i data-lucide="history" class="w-5 h-5"></i>
+                            </span>
+                            <span class="text-[11px] leading-tight">Log</span>
+                        </a>
+                    </div>
+                @else
                 <div class="grid {{ $currentRole === 'technician' ? 'grid-cols-3' : 'grid-cols-5' }} items-center text-center">
                     <!-- 1. Beranda -->
                     <a
@@ -440,6 +531,7 @@
                         <span class="text-[11px] leading-tight">Lainnya</span>
                     </a>
                 </div>
+                @endif
             </nav>
         @endpersist
     </div>

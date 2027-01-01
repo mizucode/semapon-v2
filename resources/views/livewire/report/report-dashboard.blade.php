@@ -1,4 +1,11 @@
 <div class="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
+    @php
+        $shop = app(\App\Services\TenantContext::class)->getStore();
+        $limits = \App\Services\PlanAccess::forStore($shop);
+        $exportsUsed = \App\Services\PlanAccess::exportsUsed($shop);
+        $canExportExcel = \App\Services\PlanAccess::canExportExcel($limits, $exportsUsed, false);
+    @endphp
+    <x-report-plan-usage :limits="$limits" :exports-used="$exportsUsed" />
     <!-- Header -->
     <div class="flex items-center gap-2.5">
         <a
@@ -19,7 +26,7 @@
                 <x-button
                     type="button"
                     variant="success"
-                    icon="download"
+                    :icon="$canExportExcel ? 'download' : 'lock'"
                     wire:click="exportExcel"
                     loading="exportExcel"
                     class="w-full sm:w-auto"
@@ -29,7 +36,7 @@
                 <x-button
                     type="button"
                     variant="primary"
-                    icon="file-spreadsheet"
+                    :icon="$limits['csv'] ? 'file-spreadsheet' : 'lock'"
                     wire:click="exportOrders"
                     loading="exportOrders"
                     class="w-full sm:w-auto"

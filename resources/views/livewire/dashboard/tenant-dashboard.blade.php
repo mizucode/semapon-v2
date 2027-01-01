@@ -9,6 +9,7 @@
 @endphp
 
 <div class="space-y-4 sm:space-y-6">
+    <x-plan-usage />
     <!-- Welcome Header & Quick Actions -->
     <x-card rounded="rounded-lg">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-4">
@@ -27,6 +28,10 @@
                         Lihat Tugas Servis
                     </x-button>
                 </div>
+            @else
+                <x-button wire:click="startOrder" loading="startOrder" :icon="$canAdd ? 'plus' : 'lock'" class="w-full sm:w-auto">
+                    Tambah Servis
+                </x-button>
             @endif
         </div>
     </x-card>

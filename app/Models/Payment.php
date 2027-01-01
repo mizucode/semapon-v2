@@ -24,6 +24,7 @@ class Payment extends Model
         'payment_method',
         'reference_number',
         'proof_path',
+        'additional_proofs',
         'status',
         'notes',
     ];
@@ -32,6 +33,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'additional_proofs' => 'array',
         ];
     }
 
@@ -42,6 +44,12 @@ class Payment extends Model
                 $payment->payment_number = app(DocumentSequence::class)->next('PAY-'.now()->format('Ym').'-', $payment->store_id);
             }
         });
+    }
+
+    /** @return list<string> */
+    public function proofPaths(): array
+    {
+        return array_values(array_filter([$this->proof_path, ...($this->additional_proofs ?? [])]));
     }
 
     public function store(): BelongsTo

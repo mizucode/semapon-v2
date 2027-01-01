@@ -8,12 +8,16 @@
         ? route('tracking.show', $order->order_number)
         : url('/track/' . $order->order_number);
     $storeDefaultWarranty = (int) ($order->store?->getSetting('default_warranty_days', 30) ?? 30);
+    $features = \App\Services\PlanAccess::forStore($store);
     $receiptThemeColor = (string) ($order->store?->getSetting('receipt_theme_color', '#0f172a') ?: '#0f172a');
-    if (! preg_match('/^#[0-9A-Fa-f]{6}$/', $receiptThemeColor)) {
+    if (! $features['receipt_theme_color'] || ! preg_match('/^#[0-9A-Fa-f]{6}$/', $receiptThemeColor)) {
         $receiptThemeColor = '#0f172a';
     }
-    $storeHeaderTitle = trim((string) ($store?->getSetting('receipt_header') ?: ($store?->name ?? 'SEMAPON SERVICE')));
-    $storeFooterNote = trim((string) ($store?->getSetting('receipt_footer') ?: 'Terima kasih atas kepercayaan Anda.'));
+    $storeHeaderTitle = trim((string) (($features['receipt_header'] ? $store->getSetting('receipt_header') : null) ?: ($store?->name ?? 'SEMAPON SERVICE')));
+    $storeFooterNote = trim((string) (($features['receipt_footer'] ? $store->getSetting('receipt_footer') : null) ?: 'Terima kasih atas kepercayaan Anda.'));
+    if (! $features['remove_branding']) {
+        $storeFooterNote .= ' · Dibuat dengan Semapon';
+    }
     $warrantyDays = ($order->status === 'picked_up' && $order->warranty_ends_at)
         ? (int) max(1, round($order->warranty_ends_at->diffInDays($order->picked_up_at ?? now())))
         : $storeDefaultWarranty;
@@ -348,7 +352,7 @@
         <div class="w-full {{ $thermalWidthClass }} mx-auto bg-white p-4 text-black text-[11px] leading-snug border border-slate-300 shadow-md tabular-nums print:shadow-none print:border-none print:p-2">
             <!-- Header Toko -->
             <div class="text-center pb-2.5 border-b border-dashed border-black">
-                @if ($store?->logo_path)
+                @if ($features['receipt_logo'] && $store?->logo_path)
                     <img
                         src="{{ asset('storage/' . $store->logo_path) }}"
                         alt="{{ $store->name ?? 'Logo Toko' }}"
@@ -613,7 +617,7 @@
             <div class="{{ $format === 'a5' ? 'pb-3 gap-3' : 'pb-4 gap-6' }} sec-py border-b border-slate-200 flex flex-row items-center justify-between">
                 <!-- Kiri: Logo + Nama Toko, Judul Dokumen & Info Kontak -->
                 <div class="flex items-center {{ $format === 'a5' ? 'gap-3' : 'gap-4' }} min-w-0 flex-1">
-                    @if ($store?->logo_path)
+                    @if ($features['receipt_logo'] && $store?->logo_path)
                         <img
                             src="{{ asset('storage/' . $store->logo_path) }}"
                             alt="{{ $store->name }}"

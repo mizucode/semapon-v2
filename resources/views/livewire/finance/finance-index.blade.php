@@ -1,4 +1,11 @@
 <div class="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
+    @php
+        $shop = app(\App\Services\TenantContext::class)->getStore();
+        $limits = \App\Services\PlanAccess::forStore($shop);
+        $exportsUsed = \App\Services\PlanAccess::exportsUsed($shop);
+        $canExportExcel = \App\Services\PlanAccess::canExportExcel($limits, $exportsUsed, true);
+    @endphp
+    <x-report-plan-usage :limits="$limits" :exports-used="$exportsUsed" />
     <!-- Header -->
     <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -81,6 +88,9 @@
         </div>
     @endif
 
+    @if ($mode === 'summary')
+        <x-button type="button" size="sm" variant="outline" wire:click="exportExcel" loading="exportExcel" :icon="$canExportExcel ? 'download' : 'lock'">Excel gabungan {{ $limits['full_excel'] ? '' : '· Lihat paket' }}</x-button>
+    @endif
     <!-- Filter & Date Range Bar -->
     <div class="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs">
         <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">

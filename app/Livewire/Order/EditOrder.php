@@ -8,10 +8,12 @@ use App\Models\DeviceCatalog;
 use App\Models\ServiceOrder;
 use App\Services\ImageOptimizer;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -19,6 +21,7 @@ use Livewire\WithFileUploads;
 #[Layout('components.layouts.app')]
 class EditOrder extends Component
 {
+    use ChecksPlanAccess;
     use WithFileUploads;
 
     public ServiceOrder $order;
@@ -30,6 +33,7 @@ class EditOrder extends Component
 
     public array $device_photos = [];
 
+    #[Locked]
     public array $existing_photos = [];
 
     // Customer Selection / Creation
@@ -266,8 +270,10 @@ class EditOrder extends Component
         ]);
 
         if ($this->camera_photo) {
-            $this->device_photos[] = $this->camera_photo;
+            $upload = $this->camera_photo;
             $this->camera_photo = null;
+            $this->checkQuota(app(TenantContext::class)->getStore(), 'photos', count($this->existing_photos) + count($this->device_photos) + 1);
+            $this->device_photos[] = $upload;
         }
     }
 
@@ -277,10 +283,12 @@ class EditOrder extends Component
             'gallery_photos.*' => 'image|max:10240',
         ]);
 
-        foreach ($this->gallery_photos as $photo) {
+        $uploads = $this->gallery_photos;
+        $this->gallery_photos = [];
+        $this->checkQuota(app(TenantContext::class)->getStore(), 'photos', count($this->existing_photos) + count($this->device_photos) + count($uploads));
+        foreach ($uploads as $photo) {
             $this->device_photos[] = $photo;
         }
-        $this->gallery_photos = [];
     }
 
     public function removeDevicePhoto(int $index): void
@@ -355,6 +363,11 @@ class EditOrder extends Component
         }
 
         DB::transaction(function () use ($store) {
+            if ($this->device_photos) {
+                $this->validate(['device_photos.*' => 'image|max:10240']);
+                $this->checkQuota($store, 'photos', count($this->existing_photos) + count($this->device_photos));
+            }
+
             // 1. Resolve or Update Customer
             if ($this->is_new_customer || ! $this->customer_id) {
                 $customer = Customer::create([

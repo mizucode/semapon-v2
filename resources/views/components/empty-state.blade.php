@@ -3,6 +3,7 @@
     'title' => 'Belum ada data',
     'description' => 'Data yang Anda cari atau butuhkan belum tersedia saat ini.',
     'actionLabel' => null,
+    'actionIcon' => 'plus',
     'actionUrl' => null,
     'actionClick' => null,
     'rounded' => 'rounded-2xl',
@@ -19,12 +20,12 @@
         <div class="mt-5">
             @if($actionUrl)
                 <a href="{{ $actionUrl }}" class="inline-flex shrink-0 items-center justify-center h-9 px-4 py-2 gap-1.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-xs transition-all active:translate-y-px cursor-pointer">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <i data-lucide="{{ $actionIcon }}" class="w-4 h-4"></i>
                     <span>{{ $actionLabel }}</span>
                 </a>
             @elseif($actionClick)
                 <button type="button" @click="{{ $actionClick }}" class="inline-flex shrink-0 items-center justify-center h-9 px-4 py-2 gap-1.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-xs transition-all active:translate-y-px cursor-pointer">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <i data-lucide="{{ $actionIcon }}" class="w-4 h-4"></i>
                     <span>{{ $actionLabel }}</span>
                 </button>
             @endif

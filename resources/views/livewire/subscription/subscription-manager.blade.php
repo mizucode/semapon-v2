@@ -1,4 +1,8 @@
 <div class="space-y-4 sm:space-y-6">
+    @php
+        $midtransAvailable = app(\App\Services\MidtransService::class)->isConfigured();
+    @endphp
+    <x-plan-usage />
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div class="flex items-start sm:items-center gap-2.5 min-w-0">
@@ -17,49 +21,50 @@
         </div>
 
         <!-- Billing Cycle Switcher -->
-        <div class="grid grid-cols-2 sm:inline-flex items-center p-1 bg-slate-200/70 rounded-xl sm:rounded-2xl border border-slate-200 w-full sm:w-auto shrink-0">
+        <div class="grid grid-cols-2 sm:inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200 w-full sm:w-auto shrink-0">
             <button
                 type="button"
                 wire:click="$set('billingCycle', 'monthly')"
-                class="px-3 py-2 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-semibold transition-colors cursor-pointer {{ $billingCycle === 'monthly' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
+                class="px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer {{ $billingCycle === 'monthly' ? 'bg-primary-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
             >
                 Bulanan
             </button>
             <button
                 type="button"
                 wire:click="$set('billingCycle', 'yearly')"
-                class="px-3 py-2 sm:py-1.5 rounded-lg sm:rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer {{ $billingCycle === 'yearly' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
+                class="px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer {{ $billingCycle === 'yearly' ? 'bg-primary-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}"
             >
                 <span>Tahunan</span>
-                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full whitespace-nowrap">-17%</span>
             </button>
         </div>
     </div>
 
     <!-- Active Plan Status Banner -->
-    <div class="bg-gradient-to-r from-primary-900 to-indigo-900 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-sm relative overflow-hidden">
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
+    <x-card rounded="rounded-lg">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/20 text-white backdrop-blur-xs">
-                        Paket Aktif: {{ ucfirst($store->plan) }}
-                    </span>
-                    @if ($currentSubscription && $currentSubscription->isTrial())
-                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
+                    <x-badge variant="primary" size="sm">
+                        Paket Aktif: {{ $freePlan ? 'Gratis' : ($store->getPlanModel()?->name ?? ucfirst($store->plan)) }}
+                    </x-badge>
+                    @if (! $freePlan && $store->getSubscriptionState() === 'trial')
+                        <x-badge variant="warning" size="sm">
                             Masa Uji Coba Gratis
-                        </span>
+                        </x-badge>
                     @endif
                 </div>
 
-                <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                     {{ $store->name }}
                 </h2>
 
-                <p class="text-xs text-slate-300 max-w-xl leading-relaxed">
-                    @if ($currentSubscription && $currentSubscription->isTrial())
-                        Masa uji coba gratis Anda berlaku hingga <strong>{{ $currentSubscription->trial_ends_at?->isoFormat('D MMMM Y') }}</strong> (Tersisa {{ $currentSubscription->days_left }} hari lagi). Upgrade sekarang untuk memastikan operasional tidak terputus.
+                <p class="text-xs sm:text-sm text-slate-600 max-w-xl leading-relaxed">
+                    @if ($freePlan)
+                        Menu operasional tetap tersedia sesuai peran Anda. Kuota order baru adalah {{ $store->getMonthlyOrderLimit() ?? 'tanpa batas' }} per bulan.
+                    @elseif ($store->getSubscriptionState() === 'trial')
+                        Masa uji coba gratis Anda berlaku hingga <strong class="text-slate-900">{{ $store->trial_ends_at?->isoFormat('D MMMM Y') }}</strong>.
                     @elseif ($currentSubscription && $currentSubscription->ends_at)
-                        Masa aktif langganan toko Anda berlaku sampai dengan <strong>{{ $currentSubscription->ends_at->isoFormat('D MMMM Y') }}</strong>.
+                        Masa aktif langganan toko Anda berlaku sampai dengan <strong class="text-slate-900">{{ $currentSubscription->ends_at->isoFormat('D MMMM Y') }}</strong>.
                     @else
                         Akun aktif dan siap digunakan untuk mengelola perbaikan smartphone.
                     @endif
@@ -67,150 +72,136 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <div class="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white/10 backdrop-blur-xs border border-white/10 text-center w-full md:w-auto md:min-w-32">
-                    <span class="text-[11px] uppercase tracking-wider text-slate-300 block">Kapasitas Teknisi</span>
-                    <span class="text-2xl font-bold text-white mt-0.5 block">
-                        {{ $store->plan === 'pro' ? '10' : ($store->plan === 'business' ? '3' : '1') }}
+                <div class="px-4 py-3 rounded-lg bg-slate-50 border border-slate-200 text-center w-full md:w-auto md:min-w-36">
+                    <span class="text-[11px] font-medium uppercase tracking-wider text-slate-500 block">Kapasitas Teknisi</span>
+                    <span class="text-2xl font-bold text-slate-900 mt-0.5 block tabular-nums">
+                        {{ $store->getTechnicianLimit() }}
                     </span>
-                    <span class="text-[11px] text-slate-300">Akun Teknisi Aktif</span>
+                    <span class="text-[11px] text-slate-500">Akun Teknisi Aktif</span>
                 </div>
             </div>
         </div>
-    </div>
+    </x-card>
 
     <!-- Pricing Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         @foreach ($plans as $plan)
             @php
-                $isCurrent = $store->plan === $plan->slug;
+                $isCurrent = ($freePlan ? 'free' : $store->plan) === $plan->slug;
                 $price = $billingCycle === 'yearly' ? $plan->price_yearly : $plan->price_monthly;
             @endphp
 
-            <div class="bg-white rounded-3xl p-6 border {{ $isCurrent ? 'border-primary-500 ring-2 ring-primary-500/20 shadow-md' : 'border-slate-200/80 shadow-2xs' }} flex flex-col justify-between space-y-6">
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-lg font-bold text-slate-900">{{ $plan->name }}</h3>
-                        @if ($isCurrent)
-                            <span class="px-2.5 py-0.5 rounded-full text-2xs font-bold bg-primary-50 text-primary-700 border border-primary-200">
-                                Paket Aktif
+            <x-card
+                rounded="rounded-lg"
+                class="{{ $isCurrent ? 'border-primary-600! ring-1 ring-primary-600' : '' }}"
+            >
+                <div class="flex flex-col justify-between h-full space-y-6">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900">{{ $plan->name }}</h3>
+                            @if ($isCurrent)
+                                <x-badge variant="primary" size="sm">Paket Aktif</x-badge>
+                            @endif
+                        </div>
+
+                        <div class="flex items-baseline gap-1 tabular-nums">
+                            <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                                Rp{{ number_format($price, 0, ',', '.') }}
                             </span>
-                        @endif
+                            <span class="text-xs text-slate-500">/ {{ $billingCycle === 'yearly' ? 'tahun' : 'bulan' }}</span>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-600">
+                            <x-plan-features :plan="$plan" />
+                        </div>
                     </div>
 
-                    <div class="flex items-baseline gap-1">
-                        <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                            Rp{{ number_format($price, 0, ',', '.') }}
-                        </span>
-                        <span class="text-xs text-slate-500">/ {{ $billingCycle === 'yearly' ? 'tahun' : 'bulan' }}</span>
-                    </div>
-
-                    <div class="pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-600">
-                        <div class="flex items-center space-x-2 font-medium text-slate-800">
-                            <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                            <span>Maksimal <strong>{{ $plan->max_technicians }} Akun Teknisi</strong></span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                            <span>Unlimited Order Servis HP</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                            <span>Live Tracking Link Pelanggan</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                            <span>Cetak Nota Thermal 58mm/80mm</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                            <span>Manajemen Inventaris Sparepart</span>
-                        </div>
-
-                        @if ($plan->slug === 'business' || $plan->slug === 'pro')
-                            <div class="flex items-center space-x-2 font-medium text-slate-800">
-                                <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                                <span>Buku Kas & Manajemen Keuangan</span>
-                            </div>
-                            <div class="flex items-center space-x-2 font-medium text-slate-800">
-                                <i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                                <span>Laporan Bisnis & Analisis Omset</span>
-                            </div>
-                        @endif
-
-                        @if ($plan->slug === 'pro')
-                            <div class="flex items-center space-x-2 font-bold text-primary-700">
-                                <i data-lucide="zap" class="w-4 h-4 text-amber-500 shrink-0"></i>
-                                <span>Dukungan Prioritas WhatsApp 24/7</span>
-                            </div>
+                    <div>
+                        @if ($isCurrent && $freePlan)
+                            <x-button
+                                type="button"
+                                variant="secondary"
+                                disabled
+                                class="w-full"
+                            >
+                                Paket Sedang Digunakan
+                            </x-button>
+                        @elseif ($plan->slug === 'free')
+                            <p class="text-center text-xs text-slate-500">Berlaku otomatis setelah masa aktif dan tenggang berakhir.</p>
+                        @else
+                            <x-button
+                                type="button"
+                                variant="primary"
+                                wire:click="selectPlan('{{ $plan->id }}')"
+                                loading="selectPlan('{{ $plan->id }}')"
+                                class="w-full"
+                            >
+                                {{ $isCurrent && $store->getSubscriptionState() === 'active' ? 'Perpanjang' : 'Pilih Paket' }} {{ $plan->name }}
+                            </x-button>
                         @endif
                     </div>
                 </div>
-
-                <div>
-                    @if ($isCurrent)
-                        <x-button
-                            type="button"
-                            variant="secondary"
-                            disabled
-                            class="w-full"
-                        >
-                            Paket Sedang Digunakan
-                        </x-button>
-                    @else
-                        <x-button
-                            type="button"
-                            variant="primary"
-                            wire:click="selectPlan('{{ $plan->id }}')"
-                            loading="selectPlan('{{ $plan->id }}')"
-                            class="w-full"
-                        >
-                            Pilih Paket {{ $plan->name }}
-                        </x-button>
-                    @endif
-                </div>
-            </div>
+            </x-card>
         @endforeach
     </div>
 
     <!-- Invoice Billing History -->
-    <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
-        <h2 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
-            Riwayat Tagihan & Pembayaran Langganan
-        </h2>
-
+    <x-card title="Riwayat Tagihan & Pembayaran Langganan" rounded="rounded-lg">
         <!-- Desktop Table -->
         <div class="hidden sm:block overflow-x-auto">
             <table class="w-full text-left text-xs tabular-nums">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-2xs tracking-wider border-b border-slate-100">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-2xs tracking-wider border-b border-slate-200">
                     <tr>
                         <th class="py-3 px-4">No. Invoice</th>
                         <th class="py-3 px-4">Paket Langganan</th>
                         <th class="py-3 px-4">Siklus</th>
                         <th class="py-3 px-4 text-right">Nominal</th>
                         <th class="py-3 px-4 text-center">Status</th>
-                        <th class="py-3 px-4 text-right">Tanggal Bayar</th>
+                        <th class="py-3 px-4 text-right">Pembayaran</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($invoices as $inv)
+                        @php
+                            $statusVariant = match ($inv->status) {
+                                'paid' => 'success',
+                                'pending' => 'warning',
+                                'cancelled', 'rejected', 'failed' => 'danger',
+                                default => 'slate',
+                            };
+                            $statusLabel = $inv->payment_review ? 'Ditinjau admin' : match ($inv->status) {
+                                'paid' => 'Lunas',
+                                'pending' => 'Menunggu Bayar',
+                                'cancelled' => 'Dibatalkan',
+                                'expired' => 'Kedaluwarsa',
+                                'rejected' => 'Ditolak',
+                                'refunded' => (float) $inv->refunded_amount < (float) $inv->amount ? 'Refund sebagian' : 'Dikembalikan',
+                                default => strtoupper($inv->status),
+                            };
+                        @endphp
                         <tr class="hover:bg-slate-50/60">
                             <td class="py-3 px-4 font-bold text-slate-900">#{{ $inv->invoice_number }}</td>
-                            <td class="py-3 px-4 font-medium">{{ $inv->plan?->name }}</td>
-                            <td class="py-3 px-4 capitalize">{{ $inv->billing_cycle }}</td>
-                            <td class="py-3 px-4 text-right font-bold">Rp{{ number_format($inv->amount, 0, ',', '.') }}</td>
+                            <td class="py-3 px-4 font-medium text-slate-700">{{ $inv->plan?->name ?? $inv->plan_name_snapshot }}</td>
+                            <td class="py-3 px-4 capitalize text-slate-600">{{ $inv->billing_cycle }}</td>
+                            <td class="py-3 px-4 text-right font-bold text-slate-900">Rp{{ number_format($inv->amount, 0, ',', '.') }}</td>
                             <td class="py-3 px-4 text-center">
-                                @if ($inv->status === 'paid')
-                                    <span class="inline-block px-2 py-0.5 rounded text-2xs font-bold bg-emerald-100 text-emerald-800">
-                                        LUNAS
-                                    </span>
-                                @else
-                                    <span class="inline-block px-2 py-0.5 rounded text-2xs font-bold bg-amber-100 text-amber-800">
-                                        MENUNGGU BAYAR
-                                    </span>
-                                @endif
+                                <x-badge :variant="$statusVariant" size="sm">{{ $statusLabel }}</x-badge>
                             </td>
                             <td class="py-3 px-4 text-right text-slate-500">
-                                {{ $inv->paid_at ? $inv->paid_at->format('d/m/Y H:i') : '-' }}
+                            @if ($inv->status === 'pending' && ! $inv->payment_review && $midtransAvailable)
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    @if ($inv->snap_token)
+                                        <x-button size="sm" variant="secondary" wire:click="syncMidtransStatus('{{ $inv->id }}')" loading="syncMidtransStatus('{{ $inv->id }}')">
+                                            Cek Status
+                                        </x-button>
+                                    @endif
+                                    <x-button size="sm" wire:click="payWithMidtrans('{{ $inv->id }}')" loading="payWithMidtrans('{{ $inv->id }}')">
+                                        Pilih Metode Pembayaran
+                                    </x-button>
+                                </div>
+                            @else
+                                {{ $inv->paid_at?->format('d/m/Y H:i') ?? '-' }}
+                            @endif
                             </td>
                         </tr>
                     @empty
@@ -227,26 +218,52 @@
         <!-- Mobile Invoice Cards -->
         <div class="sm:hidden divide-y divide-slate-100 tabular-nums">
             @forelse ($invoices as $inv)
+                @php
+                    $statusVariant = match ($inv->status) {
+                        'paid' => 'success',
+                        'pending' => 'warning',
+                        'cancelled', 'rejected', 'failed' => 'danger',
+                        default => 'slate',
+                    };
+                    $statusLabel = $inv->payment_review ? 'Ditinjau admin' : match ($inv->status) {
+                        'paid' => 'Lunas',
+                        'pending' => 'Menunggu',
+                        'cancelled' => 'Dibatalkan',
+                        'expired' => 'Kedaluwarsa',
+                        'rejected' => 'Ditolak',
+                        'refunded' => (float) $inv->refunded_amount < (float) $inv->amount ? 'Refund sebagian' : 'Dikembalikan',
+                        default => strtoupper($inv->status),
+                    };
+                @endphp
                 <div class="py-3 first:pt-0 last:pb-0 space-y-1.5 text-xs">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-slate-900 truncate">#{{ $inv->invoice_number }}</span>
-                        @if ($inv->status === 'paid')
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 shrink-0">LUNAS</span>
-                        @else
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0">MENUNGGU</span>
-                        @endif
+                        <x-badge :variant="$statusVariant" size="sm" class="shrink-0">{{ $statusLabel }}</x-badge>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-slate-600">{{ $inv->plan?->name }} · <span class="capitalize">{{ $inv->billing_cycle }}</span></span>
+                        <span class="text-slate-600">{{ $inv->plan?->name ?? $inv->plan_name_snapshot }} · <span class="capitalize">{{ $inv->billing_cycle }}</span></span>
                         <span class="font-bold text-slate-900">Rp{{ number_format($inv->amount, 0, ',', '.') }}</span>
                     </div>
-                    <p class="text-[11px] text-slate-400">{{ $inv->paid_at ? 'Dibayar ' . $inv->paid_at->format('d/m/Y H:i') : 'Belum dibayar' }}</p>
+                    @if ($inv->status === 'pending' && ! $inv->payment_review && $midtransAvailable)
+                        <div class="flex items-center gap-2 pt-1">
+                            @if ($inv->snap_token)
+                                <x-button size="sm" variant="secondary" wire:click="syncMidtransStatus('{{ $inv->id }}')" loading="syncMidtransStatus('{{ $inv->id }}')">
+                                    Cek Status
+                                </x-button>
+                            @endif
+                            <x-button size="sm" wire:click="payWithMidtrans('{{ $inv->id }}')" loading="payWithMidtrans('{{ $inv->id }}')">
+                                Pilih Metode Pembayaran
+                            </x-button>
+                        </div>
+                    @else
+                        <p class="text-[11px] text-slate-400">{{ $inv->paid_at ? 'Dibayar ' . $inv->paid_at->format('d/m/Y H:i') : '-' }}</p>
+                    @endif
                 </div>
             @empty
                 <p class="py-4 text-center text-xs text-slate-400 italic">Belum ada riwayat tagihan berbayar.</p>
             @endforelse
         </div>
-    </div>
+    </x-card>
 
     <!-- Modal: Checkout / Payment Details -->
     @if ($showCheckoutModal && $selectedPlanForCheckout)
@@ -258,7 +275,14 @@
             maxWidth="xl"
         >
             @if (!$activeInvoice)
-                <!-- Step 1: Review & Generate Invoice -->
+                <p class="mb-3 text-xs text-slate-600">
+                    @if ($store->plan === $selectedPlanForCheckout->slug && $store->subscription_ends_at?->isFuture())
+                        Masa aktif diperpanjang dari akhir periode berjalan.
+                    @else
+                        Paket baru berlaku saat pembayaran terkonfirmasi. Sisa masa aktif paket berbeda tidak dialihkan.
+                    @endif
+                    Invoice baru membatalkan tagihan sebelumnya. Jika sudah membayar, cek status terlebih dahulu.
+                </p>
                 <div class="space-y-4 text-xs">
                     <div class="p-4 rounded-lg bg-slate-50 border border-slate-100 space-y-2 tabular-nums">
                         <div class="flex justify-between">
@@ -277,26 +301,36 @@
                         </div>
                     </div>
 
-                    <p class="text-xs text-slate-500 leading-relaxed">
-                        Dengan mengklik tombol di bawah, invoice resmi akan diterbitkan dengan nomor rekening tujuan transfer.
-                    </p>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Kode Promo / Voucher (Opsional)</label>
+                        <input
+                            type="text"
+                            wire:model="promoCode"
+                            placeholder="Masukkan kode promo jika ada..."
+                            class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono uppercase focus:border-primary-500 focus:outline-hidden"
+                        />
+                    </div>
+
+                    @if ($midtransAvailable)
+                        <p class="text-xs text-slate-500">Setelah invoice terbit, pilih metode pembayaran di Midtrans.</p>
+                    @else
+                        <p role="alert" class="text-xs text-amber-700">Pembayaran Midtrans belum tersedia. Hubungi admin.</p>
+                    @endif
                 </div>
             @else
                 <!-- Step 2: Payment Instructions -->
                 <div class="space-y-4 text-xs">
                     <div class="p-4 rounded-lg bg-primary-50 border border-primary-100 space-y-2 text-center tabular-nums">
-                        <span class="text-xs uppercase tracking-wider text-primary-800 font-semibold block">Total yang Harus Ditransfer</span>
+                        <span class="text-xs uppercase tracking-wider text-primary-800 font-semibold block">Total Pembayaran</span>
                         <span class="text-2xl font-bold text-primary-950 block">
                             Rp{{ number_format($activeInvoice->amount, 0, ',', '.') }}
                         </span>
                         <span class="text-xs text-primary-700 block">No. Invoice: #{{ $activeInvoice->invoice_number }}</span>
                     </div>
 
-                    <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-100 space-y-1.5">
-                        <span class="font-bold text-slate-800 block text-xs uppercase">Rekening Tujuan Transfer:</span>
-                        <p class="text-slate-700">Bank Central Asia (BCA): <strong>8801-9922-3344</strong></p>
-                        <p class="text-slate-700">Atas Nama: <strong>PT SEMAPON TEKNOLOGI NUSANTARA</strong></p>
-                    </div>
+                    <p class="text-center text-slate-600 leading-relaxed">
+                        Paket aktif otomatis setelah pembayaran dikonfirmasi.
+                    </p>
                 </div>
             @endif
 
@@ -307,9 +341,9 @@
                     wire:click="$set('showCheckoutModal', false)"
                     class="w-full sm:w-auto"
                 >
-                    Batal
+                    Tutup
                 </x-button>
-                @if (!$activeInvoice)
+                @if ($midtransAvailable && !$activeInvoice)
                     <x-button
                         type="button"
                         variant="primary"
@@ -319,20 +353,43 @@
                     >
                         Terbitkan Invoice Pembayaran
                     </x-button>
-                @else
+                @elseif ($midtransAvailable)
                     <x-button
                         type="button"
-                        variant="success"
-                        icon="check-circle"
-                        wire:click="simulatePay"
-                        loading="simulatePay"
+                        variant="primary"
+                        icon="credit-card"
+                        wire:click="payWithMidtrans"
+                        loading="payWithMidtrans"
                         class="w-full sm:w-auto"
                     >
-                        Saya Sudah Transfer (Konfirmasi)
+                        Pilih Metode Pembayaran
                     </x-button>
                 @endif
             </x-slot:footer>
         </x-modal>
     @endif
-</div>
 
+    @if ($midtransAvailable)
+        @push('scripts')
+            <script
+                src="{{ app(\App\Services\MidtransService::class)->getSnapScriptUrl() }}"
+                data-client-key="{{ config('services.midtrans.client_key') }}"
+            ></script>
+        @endpush
+        <div
+            x-data
+            x-on:open-midtrans-snap.window="
+                if (window.snap && $event.detail?.token) {
+                    const invoiceId = $event.detail?.invoiceId ?? null;
+                    window.snap.pay($event.detail.token, {
+                        onSuccess: function () { $wire.syncMidtransStatus(invoiceId); },
+                        onPending: function () { $wire.syncMidtransStatus(invoiceId); },
+                        onError: function () { alert('Pembayaran Midtrans gagal diproses.'); }
+                    });
+                } else {
+                    alert('Midtrans belum dimuat. Muat ulang halaman dan coba lagi.');
+                }
+            "
+        ></div>
+    @endif
+</div>

@@ -212,10 +212,17 @@
 
             <!-- Section: Cetak Nota -->
             <div x-show="section === 'receipt'" x-cloak class="space-y-6">
-                <!-- Card 1: Pengaturan Global Nota & Struk -->
                 <x-card title="Kustomisasi Cetak Nota & Struk" subtitle="Pengaturan umum untuk Nota Servis dan Tanda Terima (Thermal, A5, & A4)">
                     <div class="space-y-4">
-                        <div>
+                        @php
+                            $lockedReceiptFeature = collect(['receipt_header', 'receipt_footer', 'receipt_theme_color', 'receipt_logo', 'remove_branding'])
+                                ->first(fn ($key) => ! $features[$key]);
+                        @endphp
+                        @if ($lockedReceiptFeature)
+                            <p class="text-xs text-slate-600">Coba tampilan nota Pro di bawah. Perubahan bertanda Pratinjau Pro hanya tampil di sini dan tidak disimpan.</p>
+                        @endif
+
+                        <x-plan-setting feature="receipt_header" :allowed="$features['receipt_header']">
                             <label for="receipt_header" class="block text-xs font-semibold text-slate-700 mb-1.5">Judul / Header Nota</label>
                             <input
                                 wire:model.live.debounce.300ms="receipt_header"
@@ -224,9 +231,9 @@
                                 placeholder="Contoh: Maju Cell - Servis Bergaransi"
                                 class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
                             >
-                        </div>
+                        </x-plan-setting>
 
-                        <div>
+                        <x-plan-setting feature="receipt_footer" :allowed="$features['receipt_footer']">
                             <label for="receipt_footer" class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Kaki / Footer Nota</label>
                             <textarea
                                 wire:model.live.debounce.300ms="receipt_footer"
@@ -235,7 +242,7 @@
                                 placeholder="Barang yang diservis wajib diambil maksimal 30 hari..."
                                 class="block w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
                             ></textarea>
-                        </div>
+                        </x-plan-setting>
 
                         <div>
                             <label for="thermal_paper_width" class="block text-xs font-semibold text-slate-700 mb-1.5">Ukuran Kertas Thermal Struk</label>
@@ -249,7 +256,7 @@
                             </select>
                         </div>
 
-                        <div>
+                        <x-plan-setting feature="receipt_theme_color" :allowed="$features['receipt_theme_color']">
                             <label class="block text-xs font-semibold text-slate-700 mb-2">Warna Tema Invoice / Nota</label>
                             @php
                                 $themePresets = [
@@ -294,7 +301,7 @@
                                 </p>
                                 <p class="text-2xs text-slate-500 mt-0.5">Pratinjau warna teks header pada nota Thermal, A5, & A4</p>
                             </div>
-                        </div>
+                        </x-plan-setting>
 
                         <div class="pt-2 border-t border-slate-100 space-y-2">
                             <div>
@@ -365,7 +372,13 @@
 
                 <!-- Card 3: Live Preview Cetak Nota / Tanda Terima (A4) -->
                 <x-card title="Pratinjau Dokumen Cetak" subtitle="Tampilan langsung menyesuaikan pengaturan di atas (contoh format A4)">
-                    <div x-data="{ previewType: 'receipt' }" class="space-y-4">
+                    <div x-data="{ previewType: 'receipt', previewPro: false }" class="space-y-4">
+                        @if (! $features['remove_branding'] || (! $features['receipt_logo'] && $current_logo_path))
+                            <label class="flex items-center gap-2 text-xs font-medium text-slate-700">
+                                <input type="checkbox" x-model="previewPro" class="rounded border-slate-300 text-primary-600">
+                                Pratinjau Pro{{ ! $features['receipt_logo'] && $current_logo_path ? ' dengan logo toko' : '' }}{{ ! $features['remove_branding'] ? ' tanpa merek Semapon' : '' }}
+                            </label>
+                        @endif
                         <div class="inline-flex items-center rounded-lg bg-slate-100 p-1 border border-slate-200">
                             <button
                                 type="button"
@@ -400,6 +413,7 @@
                                         @if ($current_logo_path)
                                             <img
                                                 src="{{ asset('storage/' . $current_logo_path) }}"
+                                                @unless ($features['receipt_logo']) x-show="previewPro" @endunless
                                                 alt="{{ $name }}"
                                                 class="w-14 h-14 object-contain shrink-0"
                                             >
@@ -597,7 +611,7 @@
                                         </div>
                                     </div>
                                     @if ($receipt_footer)
-                                        <p class="mt-3 pt-2 border-t border-dashed border-slate-200 text-center text-[10px] text-slate-500">{{ $receipt_footer }}</p>
+                                        <p class="mt-3 pt-2 border-t border-dashed border-slate-200 text-center text-[10px] text-slate-500">{{ $receipt_footer }}@unless ($features['remove_branding'])<span x-show="!previewPro"> · Dibuat dengan Semapon</span>@endunless</p>
                                     @endif
                                 </div>
                             </div>
@@ -655,8 +669,8 @@
                     >
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                             <!-- Kiri: Isi Template Pesan & Variabel Otomatis -->
-                            <div class="space-y-4">
-                                <div>
+                            <x-plan-setting feature="whatsapp_template" :allowed="$features['whatsapp_template']">
+                                <div class="mb-4">
                                     <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                                         <label for="whatsapp_template" class="block text-xs font-semibold text-slate-700">Isi Template Pesan</label>
                                         <button
@@ -667,6 +681,7 @@
                                             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                             <span>Gunakan Template Standar</span>
                                         </button>
+
                                     </div>
                                     <textarea
                                         x-ref="waTextarea"
@@ -705,7 +720,7 @@
                                         @endforeach
                                     </div>
                                 </div>
-                            </div>
+                            </x-plan-setting>
 
                             <!-- Kanan: Pratinjau Chat WhatsApp -->
                             <div class="rounded-lg overflow-hidden border border-slate-200 shadow-2xs">
@@ -746,7 +761,7 @@
                         </div>
                         <div class="flex items-center justify-between gap-3 py-2.5">
                             <span class="text-slate-500 shrink-0">Paket Langganan</span>
-                            <x-badge variant="info">{{ ucfirst($store->plan ?? 'Starter') }}</x-badge>
+                            <x-badge variant="info">{{ $store?->getPlanModel()?->name ?? 'Free' }}</x-badge>
                         </div>
                         <div class="flex items-center justify-between gap-3 py-2.5">
                             <span class="text-slate-500 shrink-0">Status Toko</span>
@@ -761,7 +776,20 @@
             </div>
 
             <!-- Save Button (only for editable sections) -->
-            <div x-show="section !== 'tenant'" class="flex flex-col sm:flex-row sm:justify-end">
+            @unless ($features['whatsapp_template'])
+                <div x-show="section === 'whatsapp'" x-cloak class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+                    <p class="text-xs text-slate-600">Coba template dan variabel pesan. Untuk menyimpan, gunakan paket Pro.</p>
+                    <x-button icon="lock" x-on:click="$dispatch('plan-limit', { feature: 'whatsapp_template' })">Simpan Template WA</x-button>
+                </div>
+            @endunless
+            <div x-show="section !== 'tenant' && (section !== 'whatsapp' || @js($features['whatsapp_template']))" x-cloak class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                @if ($lockedReceiptFeature)
+                    <div x-show="section === 'receipt'">
+                        <x-button variant="outline" icon="lock" class="w-full sm:w-auto" x-on:click="$dispatch('plan-limit', { feature: '{{ $lockedReceiptFeature }}' })">
+                            Simpan Kustomisasi Pro
+                        </x-button>
+                    </div>
+                @endif
                 <x-button
                     type="submit"
                     variant="primary"
@@ -770,7 +798,11 @@
                     icon="save"
                     class="w-full sm:w-auto"
                 >
-                    Simpan Pengaturan
+                    @if ($lockedReceiptFeature)
+                        <span x-text="section === 'receipt' ? 'Simpan Pengaturan Dasar' : 'Simpan Pengaturan'">Simpan Pengaturan</span>
+                    @else
+                        Simpan Pengaturan
+                    @endif
                 </x-button>
             </div>
         </form>

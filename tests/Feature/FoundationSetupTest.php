@@ -28,8 +28,8 @@ test('application foundation home page renders successfully', function () {
 
     $response->assertStatus(200);
     $response->assertSee('SEMAPON');
-    $response->assertSee('Sistem Manajemen Servis Smartphone');
-    $response->assertSee('Order Servis Terkini');
+    $response->assertSee('Aplikasi Manajemen Servis HP');
+    $response->assertSee('Antrean & Riwayat Order Servis');
 });
 
 test('semapon configuration file is loaded properly', function () {

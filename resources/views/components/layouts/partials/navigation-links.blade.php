@@ -24,26 +24,84 @@ $sectionLabelClass = 'pt-4 pb-1 px-3 text-[11px] font-semibold uppercase trackin
 >
 @if($role === 'super_admin')
     <div class="space-y-1">
-        <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Super Admin</div>
-        <a href="{{ Route::has('superadmin.dashboard') ? route('superadmin.dashboard') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/dashboard']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+        <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Utama</div>
+        <a href="{{ route('superadmin.dashboard') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/dashboard']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
             <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/dashboard']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i></span>
-            <span class="truncate">Overview Platform</span>
+            <span class="truncate">Dashboard</span>
         </a>
-        <a href="{{ Route::has('superadmin.devices') ? route('superadmin.devices') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/devices*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+        <a href="{{ route('superadmin.analytics') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/analytics*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/analytics*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="line-chart" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Analisis Platform</span>
+        </a>
+
+        <div class="{{ $sectionLabelClass }}">Manajemen Pelanggan</div>
+        <a href="{{ route('superadmin.stores') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/stores*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/stores*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="building-2" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Kelola Toko</span>
+        </a>
+        <a href="{{ route('superadmin.users') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/users*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/users*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="users" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Kelola Pengguna</span>
+        </a>
+        <a href="{{ route('superadmin.subscriptions') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/subscriptions*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/subscriptions*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="calendar-check" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Langganan</span>
+        </a>
+
+        <div class="{{ $sectionLabelClass }}">Billing & Pembayaran</div>
+        <a href="{{ route('superadmin.plans') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/plans*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/plans*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Paket & Harga</span>
+        </a>
+        <a href="{{ route('superadmin.plan-limit-settings') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/plan-limit-settings']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/plan-limit-settings']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="message-square-text" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Redaksi Batas Paket</span>
+        </a>
+        <a href="{{ route('superadmin.invoices') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/invoices*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/invoices*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="file-text" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Invoice</span>
+        </a>
+        <a href="{{ route('superadmin.payments') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/payments*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/payments*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="banknote" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Pembayaran</span>
+        </a>
+        <a href="{{ route('superadmin.promos') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/promos*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/promos*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="ticket-percent" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Promo & Voucher</span>
+        </a>
+
+        <div class="{{ $sectionLabelClass }}">Master Data</div>
+        <a href="{{ route('superadmin.devices') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/devices*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
             <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/devices*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="smartphone" class="w-[18px] h-[18px]"></i></span>
             <span class="truncate">Katalog Perangkat</span>
         </a>
-        <a href="#" class="{{ $navItemClass }} {{ $inactiveClass }}">
-            <span class="mr-2.5 shrink-0 text-slate-400 group-hover:text-slate-600 transition-colors"><i data-lucide="building-2" class="w-[18px] h-[18px]"></i></span>
-            <span class="truncate">Kelola Tenant</span>
+
+        <div class="{{ $sectionLabelClass }}">Komunikasi</div>
+        <a href="{{ route('superadmin.announcements') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/announcements*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/announcements*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="megaphone" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Pengumuman</span>
         </a>
-        <a href="#" class="{{ $navItemClass }} {{ $inactiveClass }}">
-            <span class="mr-2.5 shrink-0 text-slate-400 group-hover:text-slate-600 transition-colors"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i></span>
-            <span class="truncate">Paket & Langganan</span>
+        <a href="{{ route('superadmin.tickets') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/tickets*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/tickets*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="life-buoy" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Tiket Bantuan</span>
         </a>
-        <a href="#" class="{{ $navItemClass }} {{ $inactiveClass }}">
-            <span class="mr-2.5 shrink-0 text-slate-400 group-hover:text-slate-600 transition-colors"><i data-lucide="line-chart" class="w-[18px] h-[18px]"></i></span>
-            <span class="truncate">Analisis Platform</span>
+
+        <div class="{{ $sectionLabelClass }}">Sistem</div>
+        <a href="{{ route('superadmin.activity-logs') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/activity-logs*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/activity-logs*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="history" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Log Aktivitas</span>
+        </a>
+        <a href="{{ route('superadmin.monitoring') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/monitoring*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/monitoring*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="activity" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Monitoring Sistem</span>
+        </a>
+        <a href="{{ route('superadmin.settings') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/settings*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/settings*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Pengaturan Platform</span>
+        </a>
+        <a href="{{ route('superadmin.profile') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/superadmin/profile*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/superadmin/profile*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="user-cog" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Profil Saya</span>
         </a>
     </div>
 @elseif($role === 'technician')

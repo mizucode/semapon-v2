@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'phone', 'avatar_path', 'status', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'avatar_path', 'status', 'last_login_at', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,6 +30,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -65,6 +66,7 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->memberships()
+            ->whereHas('user', fn ($query) => $query->where('status', 'active'))
             ->where('role', 'super_admin')
             ->where('status', 'active')
             ->exists();

@@ -41,7 +41,7 @@ class CreateStore extends Component
         $this->dispatch('toast', [
             'type' => 'success',
             'title' => 'Toko Berhasil Dibuat!',
-            'message' => "Selamat datang di toko {$store->name}. Periode trial 14 hari Anda aktif.",
+            'message' => "Selamat datang di toko {$store->name}. Anda sudah bisa menerima order servis.",
         ]);
 
         $this->redirect(route('dashboard', absolute: false), navigate: true);

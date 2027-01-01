@@ -24,7 +24,13 @@
         </div>
     </div>
 
-    <form wire:submit="storeOrder" class="space-y-6">
+    <form class="space-y-6"
+        @if ($orderLimitReached !== null)
+            x-on:submit.prevent="$dispatch('plan-limit', { feature: 'orders', limit: {{ $orderLimitReached }} })" novalidate
+        @else
+            wire:submit="storeOrder"
+        @endif
+    >
         <!-- Data Pelanggan -->
         <x-card title="Data Pelanggan" rounded="rounded-lg" x-data="{ mode: $wire.entangle('customer_mode') }">
             <x-slot:action>
@@ -702,14 +708,23 @@
                     @endforeach
 
                     <!-- 2. Tombol Tambah Foto (Berada di Sebelah Kanan Foto) -->
+                    @php
+                        $photoLimit = \App\Services\PlanAccess::forStore(app(\App\Services\TenantContext::class)->getStore())['photos'];
+                        $photoCount = count($device_photos) + count($existing_photos ?? []);
+                        $photosFull = $photoLimit !== null && $photoCount >= $photoLimit;
+                    @endphp
                     <!-- Tombol Kamera -->
                     <button
                         type="button"
-                        @click="$refs.cameraInput.click()"
+                        @if ($photosFull)
+                            @click="$dispatch('plan-limit', { feature: 'photos', limit: {{ $photoLimit }} })"
+                        @else
+                            @click="$refs.cameraInput.click()"
+                        @endif
                         class="flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-slate-200 hover:border-primary-500 hover:bg-primary-50/40 transition-all cursor-pointer group bg-slate-50/50 min-h-[110px]"
                     >
                         <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
-                            <i data-lucide="camera" class="w-5 h-5 text-slate-500 group-hover:text-primary-600 transition-colors"></i>
+                            <i data-lucide="{{ $photosFull ? 'lock' : 'camera' }}" class="w-5 h-5 text-slate-500 group-hover:text-primary-600 transition-colors"></i>
                         </div>
                         <span class="mt-2 text-xs font-medium text-slate-700 group-hover:text-primary-700">Foto</span>
                     </button>
@@ -717,11 +732,15 @@
                     <!-- Tombol Galeri -->
                     <button
                         type="button"
-                        @click="$refs.galleryInput.click()"
+                        @if ($photosFull)
+                            @click="$dispatch('plan-limit', { feature: 'photos', limit: {{ $photoLimit }} })"
+                        @else
+                            @click="$refs.galleryInput.click()"
+                        @endif
                         class="flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-slate-200 hover:border-primary-500 hover:bg-primary-50/40 transition-all cursor-pointer group bg-slate-50/50 min-h-[110px]"
                     >
                         <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
-                            <i data-lucide="upload" class="w-5 h-5 text-slate-500 group-hover:text-primary-600 transition-colors"></i>
+                            <i data-lucide="{{ $photosFull ? 'lock' : 'upload' }}" class="w-5 h-5 text-slate-500 group-hover:text-primary-600 transition-colors"></i>
                         </div>
                         <span class="mt-2 text-xs font-medium text-slate-700 group-hover:text-primary-700">Galeri</span>
                     </button>
@@ -742,6 +761,7 @@
                     <span>Mengunggah foto perangkat...</span>
                 </div>
 
+                <p class="mt-2 text-xs text-slate-500">Foto order {{ $photoCount }} / {{ $photoLimit ?? '∞' }}</p>
                 @error('camera_photo') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                 @error('gallery_photos.*') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
 
@@ -861,7 +881,7 @@
         </x-card>
 
         <div class="flex items-center sm:justify-end">
-            <x-button type="submit" variant="primary" size="lg" loading="storeOrder" class="w-full sm:w-auto">
+            <x-button type="submit" variant="primary" size="lg" :icon="$orderLimitReached !== null ? 'lock' : null" loading="storeOrder" class="w-full sm:w-auto">
                 Buat Order
             </x-button>
         </div>

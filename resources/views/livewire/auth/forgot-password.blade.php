@@ -1,53 +1,27 @@
 <div>
-    <h3 class="text-lg font-bold text-slate-900 mb-1">Lupa Kata Sandi</h3>
-    <p class="text-xs text-slate-500 mb-6">Masukkan alamat email akun Anda. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi Anda.</p>
-
+    <h1 class="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">Lupa Kata Sandi</h1>
     @if ($status)
-        <div class="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
-            {{ $status }}
+        <p role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{{ $status }}</p>
+    @else
+        <div class="mb-6 flex gap-3 rounded-xl border border-blue-400/35 bg-[var(--tint)] p-4 text-sm leading-relaxed">
+            <i data-lucide="mail" class="mt-0.5 size-5 shrink-0 text-[var(--accent)]" aria-hidden="true"></i>
+            <p>Masukkan email yang terdaftar di Semapon. Kami akan mengirimkan tautan untuk membuat kata sandi baru.</p>
         </div>
     @endif
-
-    <form wire:submit="sendResetLink" class="space-y-4">
+    <form wire:submit="sendResetLink" class="space-y-5">
         <div>
-            <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Email Terdaftar</label>
-            <div class="relative">
-                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                    <i data-lucide="mail" class="w-4 h-4"></i>
-                </div>
-                <input
-                    wire:model="email"
-                    type="email"
-                    id="email"
-                    required
-                    autofocus
-                    placeholder="nama@email.com"
-                    class="block w-full rounded-xl border border-slate-200 pl-10 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('email') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
-                >
-            </div>
+            <label for="email" class="auth-label">Email</label>
+            <input wire:model="email" type="email" id="email" autocomplete="email" required autofocus placeholder="nama@email.com"
+                class="auth-field" aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}">
             @error('email')
-                <p class="mt-1 text-2xs text-rose-600 font-medium">{{ $message }}</p>
+                <p role="alert" class="auth-error">{{ $message }}</p>
             @enderror
         </div>
-
-        <div class="pt-2">
-            <x-button
-                type="submit"
-                variant="primary"
-                size="md"
-                class="w-full"
-                loading="sendResetLink"
-            >
-                Kirim Tautan Pemulihan
-            </x-button>
-        </div>
+        <x-button type="submit" class="auth-action" loading="sendResetLink">
+            Kirim Tautan Pemulihan
+        </x-button>
     </form>
-
-    <div class="mt-6 pt-6 border-t border-slate-100 text-center">
-        <a href="{{ route('login') }}" class="inline-flex items-center text-xs font-semibold text-slate-600 hover:text-slate-900">
-            <i data-lucide="arrow-left" class="w-4 h-4 mr-1.5"></i>
-            Kembali ke Halaman Masuk
-        </a>
-    </div>
+    <x-button :href="route('login')" variant="outline" class="auth-action auth-alt mt-4">
+        Kembali ke Halaman Masuk
+    </x-button>
 </div>
-

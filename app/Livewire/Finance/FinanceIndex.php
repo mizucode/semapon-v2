@@ -5,8 +5,10 @@ namespace App\Livewire\Finance;
 use App\Models\CashTransaction;
 use App\Models\ExpenseCategory;
 use App\Services\FinanceService;
+use App\Services\PlanAccess;
 use App\Services\ReportService;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 #[Layout('components.layouts.app')]
 class FinanceIndex extends Component
 {
+    use ChecksPlanAccess;
     use WithPagination;
 
     public string $mode = 'summary'; // 'summary', 'income', 'expenses'
@@ -149,10 +152,23 @@ class FinanceIndex extends Component
         ]);
     }
 
-    public function exportExcel(TenantContext $tenantContext, ReportService $reportService): StreamedResponse
+    public function exportExcel(TenantContext $tenantContext, ReportService $reportService): ?StreamedResponse
     {
         $store = $tenantContext->getStore();
-        $xlsxContent = $reportService->exportFullReportXlsx($store, $this->startDate ?: null, $this->endDate ?: null);
+        if (! $this->applyReportRange($store)) {
+            return null;
+        }
+        $xlsxContent = PlanAccess::excel($store, true, fn (): string => $reportService->exportFullReportXlsx($store, $this->startDate ?: null, $this->endDate ?: null));
+        if ($xlsxContent === null) {
+            $features = PlanAccess::forStore($store);
+            if ($features['full_excel']) {
+                $this->notifyPlanLimit('excel', $features['excel']);
+            } else {
+                $this->notifyPlanLimit('full_excel');
+            }
+
+            return null;
+        }
         $fileName = 'laporan_keuangan_'.date('Ymd_His').'.xlsx';
 
         return response()->streamDownload(function () use ($xlsxContent) {
@@ -165,6 +181,7 @@ class FinanceIndex extends Component
     public function render(TenantContext $tenantContext, FinanceService $financeService)
     {
         $store = $tenantContext->getStore();
+        $this->applyReportRange($store);
         $summary = $this->mode === 'summary'
             ? $financeService->getFinancialSummary(
                 $store,

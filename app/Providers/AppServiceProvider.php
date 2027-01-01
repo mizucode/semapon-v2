@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\CheckRole;
+use App\Http\Middleware\ResolveTenant;
 use App\Models\User;
 use App\Services\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(TenantContext::class);
+        $this->app->scoped(TenantContext::class);
     }
 
     /**
@@ -24,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! app()->isProduction());
+
+        Livewire::addPersistentMiddleware([ResolveTenant::class, CheckRole::class]);
 
         Gate::before(function (User $user, string $ability) {
             if ($user->isSuperAdmin() && str_starts_with($ability, 'platform.')) {

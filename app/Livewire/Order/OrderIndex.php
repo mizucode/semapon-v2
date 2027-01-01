@@ -7,6 +7,7 @@ use App\Models\CustomerDevice;
 use App\Models\ServiceOrder;
 use App\Models\TechnicianProfile;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\StartsServiceOrders;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -16,6 +17,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app', ['title' => 'Daftar Order Servis', 'breadcrumbs' => [['label' => 'Order Servis']]])]
 class OrderIndex extends Component
 {
+    use StartsServiceOrders;
     use WithPagination;
 
     public string $search = '';
@@ -69,11 +71,12 @@ class OrderIndex extends Component
             ->when($this->statusFilter, fn (Builder $query) => $query->where('status', $this->statusFilter))
             ->when(! $isTechnician && $this->technicianFilter, fn (Builder $query) => $query->where('technician_id', $this->technicianFilter))
             ->latest()->orderByDesc('id')
-            ->paginate(12);
+            ->paginate(20);
 
         $stats = ServiceOrder::cachedStatistics($storeId, $technicianId);
 
         return view('livewire.order.order-index', [
+            'canAdd' => ! $isTechnician && $tenantContext->getStore()?->canCreateOrder(),
             'orders' => $orders,
             'technicians' => $technicians,
             'stats' => $stats,

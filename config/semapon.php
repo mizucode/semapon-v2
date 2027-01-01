@@ -3,7 +3,9 @@
 return [
     'currency' => env('SEMAPON_CURRENCY', 'IDR'),
     'currency_symbol' => env('SEMAPON_CURRENCY_SYMBOL', 'Rp'),
+    'free_monthly_order_limit' => (int) env('SEMAPON_FREE_MONTHLY_ORDER_LIMIT', 50),
     'trial_days' => (int) env('SEMAPON_TRIAL_DAYS', 14),
+    'grace_period_days' => (int) env('SEMAPON_GRACE_PERIOD_DAYS', 3),
     'default_warranty_days' => (int) env('SEMAPON_DEFAULT_WARRANTY_DAYS', 30),
 
     'plans' => [

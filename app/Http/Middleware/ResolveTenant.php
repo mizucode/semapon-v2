@@ -74,6 +74,11 @@ class ResolveTenant
 
         $this->tenantContext->setStore($store, $membership);
 
+        $subscriptionState = $store->getSubscriptionState();
+        View::share('subscriptionState', $subscriptionState);
+
+        abort_unless($store->isOperationalAccessAllowed(), 403);
+
         if ($membership->isTechnician()) {
             $techProfile = TechnicianProfile::withoutGlobalScopes()
                 ->where('store_id', $store->id)

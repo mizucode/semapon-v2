@@ -72,7 +72,7 @@ test('unauthenticated guest is redirected to login', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('super admin can suspend and reactivate tenant stores', function () {
+test('dashboard opens the reason form before changing tenant status', function () {
     $this->actingAs($this->superAdmin);
 
     // Initially active
@@ -80,26 +80,19 @@ test('super admin can suspend and reactivate tenant stores', function () {
 
     // Suspend
     Livewire::test(SuperAdminDashboard::class)
-        ->call('toggleSuspend', $this->normalStore->id)
-        ->assertHasNoErrors();
-
-    expect($this->normalStore->fresh()->status)->toBe('suspended');
-
-    // Reactivate
-    Livewire::test(SuperAdminDashboard::class)
-        ->call('toggleSuspend', $this->normalStore->id)
-        ->assertHasNoErrors();
-
+        ->call('reviewStatusChange', $this->normalStore->id)
+        ->assertRedirect(route('superadmin.stores', ['statusStore' => $this->normalStore->id]));
     expect($this->normalStore->fresh()->status)->toBe('active');
+    $this->get(route('superadmin.stores', ['statusStore' => $this->normalStore->id]))->assertOk()->assertSee('Alasan (Wajib)');
 });
 
 test('super admin service accurately aggregates platform metrics', function () {
     $adminService = app(SuperAdminService::class);
     $overview = $adminService->getPlatformOverview();
 
-    // 2 stores created in beforeEach (Platform HQ + Toko HP Normal)
-    expect($overview['total_tenants'])->toBe(2);
-    expect($overview['active_tenants'])->toBe(2);
+    // Only commercial store (Toko HP Normal) is counted; Platform HQ is excluded
+    expect($overview['total_tenants'])->toBe(1);
+    expect($overview['active_tenants'])->toBe(1);
     expect($overview['suspended_tenants'])->toBe(0);
     expect($overview['total_users'])->toBe(2);
 });

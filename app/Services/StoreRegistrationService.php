@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Plan;
+use App\Models\PlatformSetting;
 use App\Models\Store;
 use App\Models\StoreMembership;
 use App\Models\User;
@@ -20,7 +22,8 @@ class StoreRegistrationService
     public function registerStore(User $owner, array $data): Store
     {
         return DB::transaction(function () use ($owner, $data) {
-            $trialDays = (int) config('semapon.trial_days', 14);
+            $trialPlan = Plan::active()->where('slug', 'pro')->first();
+            $trialDays = $trialPlan ? (int) PlatformSetting::getValue('default_trial_days', $trialPlan->trial_days) : 0;
 
             $slug = ! empty($data['slug']) ? Str::slug($data['slug']) : Str::slug($data['name']);
             $originalSlug = $slug;
@@ -39,8 +42,8 @@ class StoreRegistrationService
                 'email' => $data['email'] ?? $owner->email,
                 'address' => $data['address'] ?? null,
                 'status' => 'active',
-                'plan' => 'starter',
-                'trial_ends_at' => now()->addDays($trialDays),
+                'plan' => $trialDays > 0 ? $trialPlan->slug : 'free',
+                'trial_ends_at' => $trialDays > 0 ? now()->addDays($trialDays) : null,
                 'settings' => [
                     'receipt_header' => $data['name'],
                     'receipt_footer' => 'Terima kasih atas kepercayaan Anda mempercayakan servis HP di konter kami.',

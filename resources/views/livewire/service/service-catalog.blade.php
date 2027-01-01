@@ -28,7 +28,7 @@
                 <x-button
                     type="button"
                     variant="primary"
-                    icon="plus"
+                    :icon="$canAdd ? 'plus' : 'lock'"
                     wire:click="openCreateServiceModal"
                 >
                     Tambah Layanan
@@ -43,10 +43,10 @@
             type="button"
             wire:click="openCreateServiceModal"
             class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-600/30 active:scale-95 transition-all cursor-pointer"
-            aria-label="Tambah Layanan"
+            aria-label="Tambah Layanan{{ $canAdd ? '' : ' — batas paket tercapai' }}"
             title="Tambah Layanan"
         >
-            <i data-lucide="plus" class="w-6 h-6"></i>
+            <i data-lucide="{{ $canAdd ? 'plus' : 'lock' }}" class="w-6 h-6"></i>
         </button>
     @endif
 
@@ -169,6 +169,7 @@
             title="Belum ada layanan servis"
             :description="$isTechnician ? 'Belum ada daftar tarif layanan servis yang tersedia saat ini.' : 'Tambahkan jenis-jenis layanan jasa servis HP yang Anda sediakan di konter Anda.'"
             :actionLabel="$isTechnician ? null : 'Tambah Layanan Pertama'"
+            :actionIcon="$canAdd ? 'plus' : 'lock'"
             :actionClick="$isTechnician ? null : '$wire.openCreateServiceModal()'"
         />
     @else
@@ -394,7 +395,11 @@
                                         {{ $is_active ? 'Aktif — tampil di pilihan layanan order servis' : 'Nonaktif — disembunyikan sementara dari pilihan order' }}
                                     </span>
                                 </div>
-                                <x-toggle x-model="active" id="s_is_active" />
+                                @if ($activationLimit !== null)
+                                    <x-plan-lock feature="services" :limit="$activationLimit" class="text-sm">Aktifkan</x-plan-lock>
+                                @else
+                                    <x-toggle x-model="active" id="s_is_active" />
+                                @endif
                             </div>
                         @endif
 
@@ -402,9 +407,13 @@
                 <x-button type="button" variant="secondary" @click="$wire.showServiceModal = false" class="w-full sm:w-auto">
                     Batal
                 </x-button>
-                <x-button type="submit" variant="primary" loading="saveService" class="w-full sm:w-auto">
-                    Simpan Layanan
-                </x-button>
+                @if (! $canAdd && $showServiceModal && ! $editingServiceId)
+                    <x-plan-lock class="text-sm" feature="services" :limit="$reachedLimit">Simpan Layanan</x-plan-lock>
+                @else
+                    <x-button type="submit" variant="primary" loading="saveService" class="w-full sm:w-auto">
+                        Simpan Layanan
+                    </x-button>
+                @endif
             </x-slot:footer>
         </x-modal>
 

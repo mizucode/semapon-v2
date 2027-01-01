@@ -10,8 +10,8 @@ use App\Services\FinanceService;
 use App\Services\ImageOptimizer;
 use App\Services\InventoryService;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Exception;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -23,6 +23,7 @@ use Livewire\WithFileUploads;
 #[Layout('components.layouts.app')]
 class OrderDetail extends Component
 {
+    use ChecksPlanAccess;
     use WithFileUploads;
 
     public ServiceOrder $order;
@@ -206,6 +207,8 @@ class OrderDetail extends Component
     public string $payment_method = ''; // cash, transfer, qris, etc.
 
     public string $payment_notes = '';
+
+    public array $extraProofs = [];
 
     public mixed $payment_proof = null;
 
@@ -522,6 +525,7 @@ class OrderDetail extends Component
         $this->payment_amount = 0;
         $this->payment_method = '';
         $this->payment_notes = '';
+        $this->extraProofs = [];
         $this->payment_proof = null;
         $this->existing_payment_proof_path = null;
         $this->remove_existing_payment_proof = false;
@@ -544,6 +548,7 @@ class OrderDetail extends Component
             ? $payment->payment_method
             : 'other';
         $this->payment_notes = (string) ($payment->notes ?? '');
+        $this->extraProofs = [];
         $this->payment_proof = null;
         $this->existing_payment_proof_path = $payment->proof_path;
         $this->remove_existing_payment_proof = false;
@@ -553,6 +558,7 @@ class OrderDetail extends Component
 
     public function removePaymentProof(): void
     {
+        $this->extraProofs = [];
         $this->payment_proof = null;
         if ($this->editing_payment_id) {
             $this->existing_payment_proof_path = null;
@@ -570,25 +576,33 @@ class OrderDetail extends Component
             'payment_method' => ['required', 'string', Rule::in(array_keys(self::PAYMENT_METHODS))],
             'payment_notes' => ['nullable', 'string', 'max:500'],
             'payment_proof' => ['nullable', 'image', 'max:5120'],
+            'extraProofs.*' => ['image', 'max:5120'],
         ]);
-
-        $proofPath = null;
-        if ($this->payment_proof instanceof UploadedFile) {
-            $proofPath = ImageOptimizer::optimizeAndStore(
-                $this->payment_proof,
-                'payments/'.$this->order->store_id,
-                'public'
-            );
-        }
 
         $methodLabel = self::PAYMENT_METHODS[$this->payment_method]['label'] ?? $this->payment_method;
         $noteText = $this->payment_notes ? " - Catatan: {$this->payment_notes}" : '';
 
         try {
-            [$toastTitle, $toastMessage] = DB::transaction(function () use ($financeService, $proofPath, $methodLabel, $noteText): array {
+            [$toastTitle, $toastMessage] = DB::transaction(function () use ($financeService, $methodLabel, $noteText): array {
                 $this->order = $this->order->lockedForUpdate();
-                if ($this->editing_payment_id) {
-                    $payment = $this->order->payments()->lockForUpdate()->findOrFail($this->editing_payment_id);
+                $payment = $this->editing_payment_id
+                    ? $this->order->payments()->lockForUpdate()->findOrFail($this->editing_payment_id)
+                    : null;
+                $proofs = $this->remove_existing_payment_proof ? [] : ($payment?->proofPaths() ?? []);
+                $uploads = array_values(array_filter([$this->payment_proof, ...$this->extraProofs]));
+                if ($uploads) {
+                    $count = count($proofs) + count($uploads);
+                    $this->checkQuota($this->order->store, 'payment_proofs', $count);
+                    $others = $this->order->payments()->where('status', 'success')
+                        ->when($payment, fn ($query) => $query->whereKeyNot($payment->id))
+                        ->get()->sum(fn ($other): int => count($other->proofPaths()));
+                    $this->checkQuota($this->order->store, 'order_proofs', $count + $others);
+                    foreach ($uploads as $upload) {
+                        $proofs[] = ImageOptimizer::optimizeAndStore($upload, 'payments/'.$this->order->store_id, 'public');
+                    }
+                }
+                $proofPath = array_shift($proofs);
+                if ($payment) {
                     $financeService->updateOrderPayment(
                         payment: $payment,
                         amount: (float) $this->payment_amount,
@@ -609,7 +623,7 @@ class OrderDetail extends Component
                     $toastTitle = 'Pembayaran Diperbarui';
                     $toastMessage = 'Perubahan data pembayaran berhasil disimpan.';
                 } else {
-                    $financeService->recordOrderPayment(
+                    $payment = $financeService->recordOrderPayment(
                         order: $this->order,
                         amount: (float) $this->payment_amount,
                         method: $this->payment_method,
@@ -630,6 +644,10 @@ class OrderDetail extends Component
                     $toastMessage = 'Penerimaan pembayaran kasir berhasil dibukukan.';
                 }
 
+                if ($uploads || $this->remove_existing_payment_proof) {
+                    $payment->update(['additional_proofs' => $proofs]);
+                }
+
                 return [$toastTitle, $toastMessage];
             }, 3);
         } catch (\DomainException $error) {
@@ -643,6 +661,7 @@ class OrderDetail extends Component
         $this->existing_payment_proof_path = null;
         $this->remove_existing_payment_proof = false;
         $this->payment_notes = '';
+        $this->extraProofs = [];
         $this->payment_proof = null;
         $this->order->refresh();
         $this->order->load(['payments.user', 'histories.user']);

@@ -6,6 +6,7 @@ use App\Models\StoreMembership;
 use App\Models\TechnicianProfile;
 use App\Models\User;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app', ['title' => 'Manajemen Teknisi', 'breadcrumbs' => [['label' => 'Teknisi']]])]
 class TechnicianIndex extends Component
 {
+    use ChecksPlanAccess;
+
     public bool $showCreateModal = false;
 
     public bool $showEditModal = false;
@@ -119,11 +122,7 @@ class TechnicianIndex extends Component
         $store = $tenantContext->getStore();
 
         if (! $store->canAddTechnician()) {
-            $this->dispatch('toast', [
-                'type' => 'warning',
-                'title' => 'Batas Teknisi Tercapai',
-                'message' => "Paket {$store->plan} Anda hanya mengizinkan maksimal {$store->getTechnicianLimit()} teknisi aktif. Silakan upgrade paket langganan Anda.",
-            ]);
+            $this->notifyPlanLimit('technicians', $store->getTechnicianLimit());
 
             return;
         }
@@ -141,16 +140,14 @@ class TechnicianIndex extends Component
     {
         $store = $tenantContext->getStore();
 
-        if (! $store->canAddTechnician()) {
-            $this->addError('general', 'Batas teknisi aktif untuk paket toko Anda telah tercapai.');
-
-            return;
-        }
+        $this->requirePlanAccess($store->canAddTechnician(), 'technicians', $store->getTechnicianLimit(), 'general');
 
         $this->normalizeCompensationScheme();
         $validated = $this->validate();
 
-        DB::transaction(function () use ($store, $validated) {
+        DB::transaction(function () use ($validated): void {
+            $store = $this->lockStore();
+            $this->requirePlanAccess($store->canAddTechnician(), 'technicians', $store->getTechnicianLimit(), 'general');
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -241,24 +238,33 @@ class TechnicianIndex extends Component
             'membership_status' => ['required', 'in:active,inactive'],
         ]);
 
-        $tech->user->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
-        ]);
+        DB::transaction(function () use ($tech, $validated, $isSalary): void {
+            $store = $this->lockStore();
+            $tech->refresh();
+            $wasInactive = $tech->membership?->status !== 'active';
+            if ($wasInactive && $validated['membership_status'] === 'active') {
+                $this->requirePlanAccess($store->canAddTechnician(), 'technicians', $store->getTechnicianLimit(), 'membership_status');
+            }
 
-        $tech->membership?->update([
-            'status' => $validated['membership_status'],
-        ]);
+            $tech->user->update([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+            ]);
 
-        $tech->update([
-            'specialization' => $validated['specialization'],
-            'commission_type' => $validated['commission_type'],
-            'commission_rate' => $isSalary ? 0 : (float) $validated['commission_rate'],
-            'notes' => $validated['notes'] ?: null,
-            'menu_permissions' => array_values(array_unique($validated['menu_permissions'] ?? [])),
-        ]);
+            $tech->membership?->update([
+                'status' => $validated['membership_status'],
+            ]);
 
+            $tech->update([
+                'specialization' => $validated['specialization'],
+                'commission_type' => $validated['commission_type'],
+                'commission_rate' => $isSalary ? 0 : (float) $validated['commission_rate'],
+                'notes' => $validated['notes'] ?: null,
+                'menu_permissions' => array_values(array_unique($validated['menu_permissions'] ?? [])),
+            ]);
+
+        });
         $this->showEditModal = false;
 
         $this->dispatch('toast', [
@@ -270,16 +276,25 @@ class TechnicianIndex extends Component
 
     public function toggleStatus(string $id): void
     {
-        $tech = TechnicianProfile::with('membership')->findOrFail($id);
-        $newStatus = $tech->membership->status === 'active' ? 'inactive' : 'active';
+        DB::transaction(function () use ($id): void {
+            $store = $this->lockStore();
+            $tech = TechnicianProfile::with('membership')->findOrFail($id);
+            $newStatus = $tech->membership->status === 'active' ? 'inactive' : 'active';
 
-        $tech->membership->update(['status' => $newStatus]);
+            if ($newStatus === 'active' && ! $store->canAddTechnician()) {
+                $this->notifyPlanLimit('technicians', $store->getTechnicianLimit());
 
-        $this->dispatch('toast', [
-            'type' => 'info',
-            'title' => 'Status Teknisi Berubah',
-            'message' => 'Status keanggotaan teknisi kini '.($newStatus === 'active' ? 'Aktif' : 'Nonaktif').'.',
-        ]);
+                return;
+            }
+
+            $tech->membership->update(['status' => $newStatus]);
+
+            $this->dispatch('toast', [
+                'type' => 'info',
+                'title' => 'Status Teknisi Berubah',
+                'message' => 'Status keanggotaan teknisi kini '.($newStatus === 'active' ? 'Aktif' : 'Nonaktif').'.',
+            ]);
+        });
     }
 
     public function openResetPasswordModal(string $id): void
@@ -297,6 +312,7 @@ class TechnicianIndex extends Component
         ]);
 
         $tech = TechnicianProfile::with('user')->findOrFail($this->editingTechnicianId);
+
         $tech->user->update([
             'password' => Hash::make($this->new_password),
         ]);
@@ -336,7 +352,8 @@ class TechnicianIndex extends Component
             'totalCommissionEarned' => $allTechnicians->sum('total_commission_earned'),
             'activeCount' => $activeCount,
             'limit' => $limit,
-            'canAdd' => $store ? $store->canAddTechnician() : false,
+            'activationLimit' => $activeCount >= $limit && $this->showEditModal && $allTechnicians->find($this->editingTechnicianId)?->isActive() === false ? $limit : null,
+            'canAdd' => $store && $activeCount < $limit,
         ]);
     }
 }

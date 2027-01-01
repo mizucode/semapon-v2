@@ -21,10 +21,12 @@ use Illuminate\Support\Str;
     'address',
     'logo_path',
     'status',
+    'is_internal',
     'plan',
     'trial_ends_at',
     'subscription_ends_at',
     'settings',
+    'internal_notes',
 ])]
 class Store extends Model
 {
@@ -34,6 +36,7 @@ class Store extends Model
     protected function casts(): array
     {
         return [
+            'is_internal' => 'boolean',
             'trial_ends_at' => 'datetime',
             'subscription_ends_at' => 'datetime',
             'settings' => 'array',
@@ -145,8 +148,18 @@ class Store extends Model
             ->count();
     }
 
+    public function getPlanModel(): ?Plan
+    {
+        return Plan::where('slug', $this->usesFreePlan() ? 'free' : $this->plan)->first();
+    }
+
     public function getTechnicianLimit(): int
     {
+        $planModel = $this->getPlanModel();
+        if ($planModel) {
+            return (int) $planModel->max_technicians;
+        }
+
         $plan = config("semapon.plans.{$this->plan}");
 
         return (int) ($plan['technicians_limit'] ?? 1);
@@ -155,6 +168,86 @@ class Store extends Model
     public function canAddTechnician(): bool
     {
         return $this->activeTechniciansCount() < $this->getTechnicianLimit();
+    }
+
+    public function usesFreePlan(): bool
+    {
+        return $this->plan === 'free' || (! $this->is_internal && $this->slug !== 'platform-hq' && $this->getSubscriptionState() === 'expired');
+    }
+
+    public function getMonthlyOrderLimit(): ?int
+    {
+        $planModel = $this->getPlanModel();
+        if ($planModel) {
+            return $planModel->max_orders_monthly;
+        }
+        if ($this->usesFreePlan()) {
+            return (int) config('semapon.free_monthly_order_limit');
+        }
+
+        $limit = config("semapon.plans.{$this->plan}.features.order_limit");
+
+        return $limit !== null ? (int) $limit : null;
+    }
+
+    public function monthlyOrdersCount(): int
+    {
+        return ServiceOrder::withoutGlobalScopes()
+            ->where('store_id', $this->id)
+            ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->count();
+    }
+
+    public function canCreateOrder(): bool
+    {
+        $limit = $this->getMonthlyOrderLimit();
+        if ($limit === null) {
+            return true;
+        }
+
+        return $this->monthlyOrdersCount() < $limit;
+    }
+
+    public function getGracePeriodDays(): int
+    {
+        return (int) PlatformSetting::getValue('grace_period_days', config('semapon.grace_period_days', 3));
+    }
+
+    public function getSubscriptionState(): string
+    {
+        if ($this->status === 'suspended') {
+            return 'suspended';
+        }
+
+        if ($this->subscription_ends_at && $this->subscription_ends_at->isFuture()) {
+            return 'active';
+        }
+
+        if ($this->trial_ends_at && $this->trial_ends_at->isFuture()) {
+            return 'trial';
+        }
+
+        $latestEnd = $this->subscription_ends_at ?? $this->trial_ends_at;
+        if ($latestEnd) {
+            $graceEnds = $latestEnd->copy()->addDays($this->getGracePeriodDays());
+            if ($graceEnds->isFuture()) {
+                return 'grace_period';
+            }
+
+            return 'expired';
+        }
+
+        return 'active';
+    }
+
+    public function isOperationalAccessAllowed(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    public function scopeCommercial($query)
+    {
+        return $query->where('is_internal', false)->where('slug', '!=', 'platform-hq');
     }
 
     public function isActive(): bool

@@ -46,6 +46,7 @@ class DemoDataSeeder extends Seeder
                 'name' => 'SEMAPON Platform HQ',
                 'owner_id' => $superAdmin->id,
                 'status' => 'active',
+                'is_internal' => true,
                 'plan' => 'pro',
             ]
         );

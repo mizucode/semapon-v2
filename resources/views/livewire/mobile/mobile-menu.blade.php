@@ -29,7 +29,7 @@
                             <span class="text-xs font-semibold text-slate-700 truncate">{{ $store->name }}</span>
                         </div>
                         <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
-                            Paket {{ ucfirst($store->plan ?? 'Starter') }}
+                            Paket {{ $store?->getPlanModel()?->name ?? 'Free' }}
                         </span>
                     </a>
                 @else
@@ -40,7 +40,7 @@
                         </div>
                         @if($role !== 'technician')
                             <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 shrink-0">
-                                Paket {{ ucfirst($store->plan ?? 'Starter') }}
+                                Paket {{ $store?->getPlanModel()?->name ?? 'Free' }}
                             </span>
                         @endif
                     </div>

@@ -48,7 +48,16 @@ class Login extends Component
         RateLimiter::clear($this->throttleKey());
         session()->regenerate();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $authenticatedUser = Auth::user();
+        if ($authenticatedUser) {
+            $authenticatedUser->forceFill(['last_login_at' => now()])->save();
+        }
+
+        $defaultRoute = $authenticatedUser && $authenticatedUser->isSuperAdmin()
+            ? route('superadmin.dashboard', absolute: false)
+            : route('dashboard', absolute: false);
+
+        $this->redirectIntended(default: $defaultRoute, navigate: true);
     }
 
     protected function ensureIsNotRateLimited(): void

@@ -78,7 +78,7 @@
             @if ($order->customer && $order->customer->whatsapp_number)
                 @php
                     $trackingUrl = route('tracking.show', $order->order_number);
-                    $waTemplate = (string) ($order->store?->getSetting('whatsapp_template') ?: \App\Livewire\Store\StoreSettings::DEFAULT_WHATSAPP_TEMPLATE);
+                    $waTemplate = (string) ((\App\Services\PlanAccess::forStore($order->store)['whatsapp_template'] ? $order->store->getSetting('whatsapp_template') : null) ?: \App\Livewire\Store\StoreSettings::DEFAULT_WHATSAPP_TEMPLATE);
                     $waDeviceLabel = trim(($order->device?->brand ?? '') . ' ' . ($order->device?->model ?? '') . ($order->device?->variant ? ' (' . $order->device->variant . ')' : '')) ?: '-';
                     $waText = strtr($waTemplate, [
                         '{nama_pelanggan}' => $order->customer->name,
@@ -1179,17 +1179,17 @@
 
                                 @if ($pmt->status === 'success' && ($pmt->proof_path || !$isTechnician))
                                     <div class="pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                        @if ($pmt->proof_path)
+                                        @foreach ($pmt->proofPaths() as $path)
                                             <x-button
                                                 type="button"
                                                 variant="outline"
                                                 icon="image"
-                                                @click="activeProofUrl = '{{ asset('storage/' . $pmt->proof_path) }}'"
+                                                @click="activeProofUrl = '{{ asset('storage/' . $path) }}'"
                                                 class="w-full sm:w-auto"
                                             >
-                                                Lihat Bukti
+                                                Lihat Bukti {{ $loop->count > 1 ? $loop->iteration : '' }}
                                             </x-button>
-                                        @endif
+                                        @endforeach
                                         @if (!$isTechnician)
                                             <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:ml-auto">
                                                 <x-button
@@ -1417,6 +1417,21 @@
                                 Bukti Pembayaran
                             </label>
 
+                            @php
+                                $proofLimits = \App\Services\PlanAccess::forStore($order->store);
+                                $currentPayment = $order->payments->firstWhere('id', $editing_payment_id);
+                                $savedCount = $remove_existing_payment_proof ? 0 : count($currentPayment?->proofPaths() ?? []);
+                                $transactionCount = $savedCount + (int) (bool) $payment_proof + count($extraProofs);
+                                $orderCount = $transactionCount + $order->payments
+                                    ->where('status', 'success')
+                                    ->reject(fn ($payment) => $payment->id === $editing_payment_id)
+                                    ->sum(fn ($payment) => count($payment->proofPaths()));
+                                $blockedProof = match (true) {
+                                    $proofLimits['payment_proofs'] !== null && $transactionCount >= $proofLimits['payment_proofs'] => 'payment_proofs',
+                                    $proofLimits['order_proofs'] !== null && $orderCount >= $proofLimits['order_proofs'] => 'order_proofs',
+                                    default => null,
+                                };
+                            @endphp
                             @if ($payment_proof)
                                 <div
                                     class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
@@ -1461,9 +1476,15 @@
                                     </div>
                                     <button type="button" wire:click="removePaymentProof"
                                         class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer shrink-0">
-                                        Hapus
+                                        Hapus semua bukti
                                     </button>
                                 </div>
+                            @elseif ($blockedProof)
+                                <button type="button" class="w-full rounded-lg border border-dashed border-slate-300 py-4 text-sm font-medium text-primary-600"
+                                    @click="$dispatch('plan-limit', { feature: '{{ $blockedProof }}', limit: {{ $proofLimits[$blockedProof] }} })">
+                                    <i data-lucide="lock" class="mr-1 inline-block h-4 w-4 align-middle"></i>
+                                    Unggah bukti pembayaran
+                                </button>
                             @else
                                 <label
                                     class="flex flex-col items-center justify-center gap-1.5 px-4 py-4 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 hover:bg-slate-50 hover:border-primary-400 transition-all cursor-pointer text-center">
@@ -1483,6 +1504,25 @@
                                 </label>
                             @endif
 
+                            <p class="mt-2 text-xs text-slate-500">Bukti per order {{ $proofLimits['order_proofs'] ?? 'tanpa batas' }} · per transaksi {{ $proofLimits['payment_proofs'] ?? 'tanpa batas' }}</p>
+                            @if ($payment_proof || $existing_payment_proof_path)
+                                @if ($blockedProof)
+                                    <button type="button" class="block mt-2 text-xs font-semibold text-primary-600"
+                                        @click="$dispatch('plan-limit', { feature: '{{ $blockedProof }}', limit: {{ $proofLimits[$blockedProof] }} })">
+                                        <i data-lucide="lock" class="mr-1 inline-block h-4 w-4 align-middle"></i>
+                                        Tambah bukti lain
+                                    </button>
+                                @else
+                                    <label class="block mt-2 text-xs">Tambah bukti lain
+                                        <input type="file" multiple wire:model="extraProofs" accept="image/*" class="block w-full mt-1" />
+                                    </label>
+                                @endif
+                                @if ($extraProofs)
+                                    <button type="button" wire:click="$set('extraProofs', [])" class="text-xs text-rose-600">Batalkan {{ count($extraProofs) }} bukti tambahan</button>
+                                @endif
+                                <span wire:loading wire:target="extraProofs"><x-loading /></span>
+                                @error('extraProofs.*') <p class="text-xs text-rose-600">{{ $message }}</p> @enderror
+                            @endif
                             @error('payment_proof') <span class="text-rose-500 text-xs block mt-1.5">{{ $message }}</span>
                             @enderror
                         </div>
@@ -1492,7 +1532,7 @@
                     Batal
                 </x-button>
                 <x-button type="submit" variant="primary" loading="recordPayment"
-                    wire:loading.attr="disabled" wire:target="recordPayment,payment_proof"
+                    wire:loading.attr="disabled" wire:target="recordPayment,payment_proof,extraProofs"
                     class="w-full sm:w-auto">
                     <span wire:loading.remove wire:target="recordPayment">{{ $editing_payment_id ? 'Simpan Perubahan' : 'Simpan Pembayaran' }}</span>
                     <span wire:loading wire:target="recordPayment">Menyimpan...</span>

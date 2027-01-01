@@ -1,65 +1,56 @@
-<div class="flex flex-col gap-6"
+<div class="relative flex flex-1 flex-col bg-[#f1f6ff] px-4 py-10 sm:py-14 lg:py-16"
     x-data="{ showPaymentHistoryModal: false, activeProofUrl: null }"
     @keydown.escape.window="if (activeProofUrl !== null) { activeProofUrl = null } else { showPaymentHistoryModal = false }">
-    @if ($isInvalid)
-        <!-- Invalid / Expired Token State -->
-        <div class="bg-white rounded-lg p-8 text-center border border-slate-200/80 shadow-2xs space-y-4 max-w-lg mx-auto my-8">
-            <div class="w-16 h-16 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-                <i data-lucide="shield-alert" class="w-8 h-8"></i>
-            </div>
-            <div>
-                <h1 class="text-lg font-bold text-slate-900">Tautan Pelacakan Tidak Valid</h1>
-                <p class="text-sm text-slate-500 mt-2 leading-relaxed">
-                    {{ $errorMessage }}
-                    Pastikan Anda membuka tautan yang dikirimkan oleh pihak toko kami atau hubungi nomor WhatsApp toko untuk konfirmasi status unit Anda.
-                </p>
-            </div>
-        </div>
-    @elseif (! $isVerified)
-        <!-- Phone Verification Gate -->
-        <div class="bg-white rounded-lg p-6 sm:p-8 border border-slate-200/80 shadow-2xs space-y-5 max-w-md w-full mx-auto my-8">
-            <div class="text-center space-y-2">
-                <div class="w-12 h-12 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center mx-auto">
-                    <i data-lucide="lock" class="w-6 h-6"></i>
-                </div>
-                <h1 class="text-lg font-bold text-slate-900">Verifikasi Akses Pelacakan</h1>
-                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                    Untuk menjaga privasi data order <span class="font-semibold text-slate-800">{{ $order->order_number }}</span>, masukkan <strong>4 digit terakhir</strong> atau nomor HP yang terdaftar saat servis.
-                </p>
-            </div>
+    <div aria-hidden="true" class="landing-hero pointer-events-none absolute inset-x-0 top-0 isolate h-full max-h-[48rem] overflow-hidden [mask-image:linear-gradient(black_70%,transparent)]"></div>
 
-            <form wire:submit="verifyPhone" class="space-y-4">
+    @if ($isInvalid)
+        <section class="relative mx-auto my-auto w-full max-w-xl py-6 text-center">
+            <div class="rounded-3xl border border-blue-100 bg-white px-5 py-9 shadow-xl shadow-blue-900/10 sm:p-12">
+                <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-primary-50 text-primary-600">
+                    <i data-lucide="search-x" class="size-8" aria-hidden="true"></i>
+                </span>
+                <h1 class="mt-6 text-3xl font-bold tracking-tight text-balance text-[#0c2047] sm:text-4xl">Tautan Pelacakan Tidak Valid</h1>
+                <p class="mt-4 leading-relaxed text-pretty text-slate-600">{{ $errorMessage }} Periksa nomor order di nota atau minta tautan baru dari toko.</p>
+                <x-button :href="route('tracking.lookup')" icon="scan-search" size="lg" class="mt-7 h-12! w-full sm:w-auto">
+                    Lacak Ulang Servis
+                </x-button>
+            </div>
+        </section>
+    @elseif (! $isVerified)
+        <section class="relative mx-auto my-auto w-full max-w-xl text-center">
+            <div class="mb-5 flex items-center justify-center gap-2 text-sm font-semibold text-primary-600">
+                @if ($store?->logo_path)
+                    <img src="{{ asset('storage/'.$store->logo_path) }}" alt="" class="size-8 shrink-0 rounded-lg object-contain">
+                @else
+                    <i data-lucide="store" class="size-5 shrink-0" aria-hidden="true"></i>
+                @endif
+                <span class="break-words">{{ $store?->name }}</span>
+            </div>
+            <h1 class="text-3xl leading-tight font-bold tracking-tight text-balance text-[#0c2047] sm:text-5xl">Verifikasi Akses Pelacakan</h1>
+            <p class="mt-4 text-slate-600">Nomor order <strong class="break-all text-primary-600">{{ $order->order_number }}</strong></p>
+            <form wire:submit="verifyPhone" class="mt-8 space-y-5 rounded-2xl border border-blue-100 bg-white p-5 text-left shadow-xl shadow-blue-900/10 sm:rounded-3xl sm:p-8">
+                <div class="flex items-start gap-3 rounded-xl bg-primary-50 p-4 text-sm leading-relaxed text-slate-700">
+                    <i data-lucide="lock" class="mt-0.5 size-5 shrink-0 text-primary-600" aria-hidden="true"></i>
+                    <p id="phone-hint">Untuk melihat detail servis, masukkan <strong>4 digit terakhir</strong> atau nomor HP lengkap yang Anda berikan kepada toko.</p>
+                </div>
                 <div>
-                    <label for="phone_verification" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                        4 Digit Terakhir / No. WhatsApp Anda
-                    </label>
-                    <input
-                        wire:model="phoneVerification"
-                        type="tel"
-                        inputmode="numeric"
-                        id="phone_verification"
-                        autocomplete="tel"
-                        autofocus
-                        required
-                        placeholder="Contoh: 3210 atau 0812xxxx3210"
-                        class="block w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden tabular-nums"
-                    >
+                    <label for="phone_verification" class="mb-2 block text-sm font-semibold">Nomor HP atau WhatsApp</label>
+                    <input wire:model="phoneVerification" type="tel" inputmode="numeric" id="phone_verification" autocomplete="tel" required
+                        placeholder="Contoh 3210 atau 081234563210" aria-invalid="{{ $verificationError ? 'true' : 'false' }}"
+                        aria-describedby="phone-hint{{ $verificationError ? ' phone-error' : '' }}"
+                        class="h-12 w-full rounded-lg border border-slate-300 px-3 text-base tabular-nums placeholder:text-sm focus:border-primary-600 focus:ring-3 focus:ring-primary-100 focus:outline-none aria-invalid:border-rose-500 sm:h-14 sm:px-4">
                     @if ($verificationError)
-                        <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $verificationError }}</p>
+                        <p id="phone-error" role="alert" class="mt-2 text-sm text-rose-600">{{ $verificationError }}</p>
                     @endif
                 </div>
-
-                <x-button
-                    type="submit"
-                    variant="primary"
-                    class="w-full"
-                    loading="verifyPhone"
-                    icon="unlock"
-                >
+                <x-button type="submit" size="lg" class="h-12! w-full sm:h-14!" loading="verifyPhone" icon="lock-open">
                     Buka Status Servis
                 </x-button>
             </form>
-        </div>
+            <a href="{{ route('tracking.lookup') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary-600 hover:underline">
+                <i data-lucide="arrow-left" class="size-4" aria-hidden="true"></i> Lacak nomor order lain
+            </a>
+        </section>
     @else
         @php
             $statusLabels = [
@@ -111,73 +102,53 @@
             $currentDotClass = $currentStatusDotColors[$order->status] ?? 'bg-slate-400';
         @endphp
 
-        <!-- Top Bar / Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 sm:p-5 rounded-lg border border-slate-200/80 shadow-2xs">
-            <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div
-                        x-data="{ copied: false }"
-                        @click="navigator.clipboard.writeText('{{ $order->order_number }}'); copied = true; setTimeout(() => copied = false, 2000)"
-                        class="group inline-flex items-center gap-2 cursor-pointer select-all min-w-0"
-                        title="Klik untuk menyalin nomor order"
-                    >
-                        <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-none group-hover:text-primary-600 transition-colors truncate">
-                            Order {{ $order->order_number }}
-                        </h1>
-                        <span class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 group-hover:text-primary-600 group-hover:bg-primary-50 transition-all shrink-0">
-                            <i x-show="!copied" data-lucide="copy" class="w-4 h-4"></i>
-                            <i x-show="copied" x-cloak data-lucide="check" class="w-4 h-4 text-emerald-600"></i>
-                        </span>
-                        <span
-                            x-show="copied"
-                            x-cloak
-                            x-transition
-                            class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0"
-                        >
-                            Tersalin
-                        </span>
-                    </div>
+        <div class="relative mx-auto mb-6 w-full max-w-6xl">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold text-primary-600">
+                <div class="flex min-w-0 items-center gap-2">
+                    @if ($store?->logo_path)
+                        <img src="{{ asset('storage/'.$store->logo_path) }}" alt="" class="size-8 shrink-0 rounded-lg object-contain">
+                    @else
+                        <i data-lucide="store" class="size-5 shrink-0" aria-hidden="true"></i>
+                    @endif
+                    <span class="break-words">{{ $store?->name }}</span>
                 </div>
-
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <span class="hidden sm:inline text-slate-300 font-light select-none leading-none">•</span>
-                    <span class="text-xs sm:text-sm text-slate-500 font-normal leading-none">
-                        {{ $order->created_at->isoFormat('D MMMM Y, HH:mm') }} WIB
-                    </span>
-                </div>
+                <a href="{{ route('tracking.lookup') }}" class="inline-flex items-center gap-2 hover:underline">
+                    <i data-lucide="scan-search" class="size-4" aria-hidden="true"></i> Lacak order lain
+                </a>
             </div>
-
-            @if ($store?->phone)
-                <div class="pt-3.5 border-t border-slate-100 sm:pt-0 sm:border-t-0 w-full sm:w-auto">
-                    <x-button
-                        href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        variant="success"
-                        icon="whatsapp"
-                        class="w-full sm:w-auto"
-                    >
-                        Hubungi Admin
-                    </x-button>
-                </div>
-            @endif
+            <h1 class="text-3xl font-bold tracking-tight text-[#0c2047] sm:text-5xl">Status <span class="text-primary-600">servis Anda</span></h1>
         </div>
 
-        <!-- Status Pengerjaan Saat Ini (Read-Only) -->
-        <div class="bg-white border border-slate-200/80 p-4 sm:p-5 rounded-lg shadow-2xs space-y-4">
-            <div class="flex items-center gap-3.5">
-                <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="activity" class="w-5 h-5"></i>
-                </div>
-                <div class="flex flex-col justify-center gap-1">
-                    <span class="text-xs font-normal text-slate-500 leading-tight">Status Pengerjaan Saat Ini</span>
-                    <div class="inline-flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $currentDotClass }}"></span>
-                        <span class="text-sm sm:text-base font-semibold text-slate-900 leading-tight">{{ $statusLabel }}</span>
+        <section class="relative mx-auto mb-6 w-full max-w-6xl space-y-5 rounded-2xl border border-blue-100 bg-white p-5 shadow-lg shadow-blue-900/5 sm:rounded-3xl sm:p-7">
+            <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                <div class="flex min-w-0 items-center gap-4">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-50 text-primary-600 sm:size-14">
+                        <i data-lucide="activity" class="size-6" aria-hidden="true"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="size-2.5 shrink-0 rounded-full {{ $currentDotClass }}"></span>
+                            <h2 class="text-xl leading-tight font-bold tracking-tight sm:text-2xl">{{ $statusLabel }}</h2>
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                            <button type="button" x-data="{ copied: false }"
+                                @click="navigator.clipboard.writeText(@js($order->order_number)).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                class="inline-flex min-w-0 cursor-pointer items-center gap-2 font-semibold text-primary-600 hover:underline" title="Salin nomor order">
+                                <span class="break-all">{{ $order->order_number }}</span>
+                                <span x-show="!copied"><i data-lucide="copy" class="size-4" aria-hidden="true"></i></span>
+                                <span x-show="copied" x-cloak role="status" class="text-xs text-emerald-700">Tersalin</span>
+                            </button>
+                            <span>{{ $order->created_at->isoFormat('D MMMM Y, HH:mm') }} WIB</span>
+                        </div>
                     </div>
                 </div>
+                @if ($store?->phone)
+                    <x-button href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
+                        target="_blank" rel="noopener noreferrer" icon="whatsapp" class="h-12! w-full sm:w-auto">
+                        Hubungi Admin
+                    </x-button>
+                @endif
             </div>
-
             <!-- Customer Info Notice (Waiting Approval - Read-Only) -->
             @if ($order->status === 'waiting_approval')
                 @php
@@ -258,18 +229,13 @@
                     </p>
                 </div>
             @endif
-        </div>
+        </section>
 
-        <!-- Main Content Grid (Identik dengan Order Detail tanpa aksi CRUD) -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Left 1 Col: Customer & Device Overview -->
-            <div class="flex flex-col gap-6"
-    x-data="{ showPaymentHistoryModal: false, activeProofUrl: null }"
-    @keydown.escape.window="if (activeProofUrl !== null) { activeProofUrl = null } else { showPaymentHistoryModal = false }">
-                <!-- Customer Card (Verified Owner) -->
-                <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-4">
+        <div class="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 [overflow-wrap:anywhere] lg:grid-cols-3">
+            <div class="flex min-w-0 flex-col gap-6 lg:col-span-1 lg:col-start-1 lg:row-start-1">
+                <div class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-4">
                     <div class="pb-3 border-b border-slate-100">
-                        <h3 class="text-base font-semibold text-slate-900">Data Pelanggan</h3>
+                        <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Data Pelanggan</h3>
                     </div>
 
                     @if ($order->customer)
@@ -304,7 +270,7 @@
                 </div>
 
                 <!-- Customer Complaint Card -->
-                <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
+                <div x-data="{ open: true }" class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5">
                     <button
                         type="button"
                         @click="open = !open"
@@ -312,7 +278,7 @@
                         class="w-full flex items-center justify-between gap-3 text-left cursor-pointer group"
                         :class="{ 'pb-3 border-b border-slate-100': open }"
                     >
-                        <h3 class="text-base font-semibold text-slate-900">Keluhan Pelanggan</h3>
+                        <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Keluhan Pelanggan</h3>
                         <span class="w-8 h-8 rounded-lg bg-slate-50 group-hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-500 group-hover:text-slate-700 transition-colors shrink-0">
                             <svg class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': open }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                         </span>
@@ -332,7 +298,7 @@
                 </div>
 
                 <!-- Device Details Card (Tanpa PIN/Passcode) -->
-                <div x-data="{ open: true }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
+                <div x-data="{ open: true }" class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5">
                     <button
                         type="button"
                         @click="open = !open"
@@ -340,7 +306,7 @@
                         class="w-full flex items-center justify-between gap-3 text-left cursor-pointer group"
                         :class="{ 'pb-3 border-b border-slate-100': open }"
                     >
-                        <h3 class="text-base font-semibold text-slate-900">Data Perangkat</h3>
+                        <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Data Perangkat</h3>
                         <span class="w-8 h-8 rounded-lg bg-slate-50 group-hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-500 group-hover:text-slate-700 transition-colors shrink-0">
                             <svg class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': open }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                         </span>
@@ -424,7 +390,7 @@
                     $isAssoc = is_array($physicalCond) && array_keys($physicalCond) !== range(0, count($physicalCond) - 1);
                 @endphp
                 @if (is_array($physicalCond) && count($physicalCond) > 0)
-                    <div x-data="{ open: false }" class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs">
+                    <div x-data="{ open: false }" class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5">
                         <button
                             type="button"
                             @click="open = !open"
@@ -432,7 +398,7 @@
                             class="w-full flex items-center justify-between gap-3 text-left cursor-pointer group"
                             :class="{ 'pb-3 border-b border-slate-100': open }"
                         >
-                            <h3 class="text-base font-semibold text-slate-900">Kondisi Fisik Awal</h3>
+                            <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Kondisi Fisik Awal</h3>
                             <span class="w-8 h-8 rounded-lg bg-slate-50 group-hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-500 group-hover:text-slate-700 transition-colors shrink-0">
                                 <svg class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': open }" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                             </span>
@@ -481,10 +447,10 @@
                     <div
                         x-data="{ activePhotoUrl: null }"
                         @keydown.escape.window="activePhotoUrl = null"
-                        class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-3"
+                        class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-3"
                     >
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <h3 class="text-base font-semibold text-slate-900">Foto Kondisi Fisik Unit</h3>
+                            <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Foto Kondisi Fisik Unit</h3>
                             <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
                                 {{ count($order->photos) }} Foto
                             </span>
@@ -532,7 +498,7 @@
                                     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
                                         <div class="flex items-center gap-2">
                                             <i data-lucide="image" class="w-4 h-4 text-slate-500"></i>
-                                            <h3 class="text-base font-semibold text-slate-900">Foto Kondisi Fisik Unit</h3>
+                                            <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Foto Kondisi Fisik Unit</h3>
                                         </div>
                                         <button
                                             type="button"
@@ -567,9 +533,9 @@
 
                 <!-- Technician Card (Read-Only) -->
                 @if ($order->technician)
-                    <div class="bg-white p-5 rounded-lg border border-slate-200/80 shadow-2xs space-y-3">
+                    <div class="bg-white p-5 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-3">
                         <div class="pb-3 border-b border-slate-100">
-                            <h3 class="text-base font-semibold text-slate-900">Teknisi Bertugas</h3>
+                            <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Teknisi Bertugas</h3>
                         </div>
 
                         <div class="flex items-center gap-3">
@@ -586,9 +552,10 @@
             </div>
 
             <!-- Right 2 Cols: Billing & Timeline -->
-            <div class="lg:col-span-2 flex flex-col gap-6">
+            <div class="row-start-1 flex min-w-0 flex-col gap-6 lg:col-span-2 lg:col-start-2">
+                <x-order.history-timeline :histories="$order->histories" :show-actor="false" title="Riwayat Servis" class="rounded-2xl! border-blue-100! shadow-sm! shadow-blue-900/5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-[#10234a]" />
                 <!-- Billing & Items Card (Read-Only, matching Order Detail) -->
-                <div class="bg-white p-4 sm:p-6 rounded-lg border border-slate-200/80 shadow-2xs space-y-4 sm:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/5 space-y-4 sm:space-y-6">
                     @php
                         $serviceItems = $order->items->whereNull('service_order_part_id');
                         $sparepartItems = $order->items->whereNotNull('service_order_part_id');
@@ -611,7 +578,7 @@
                     @endphp
 
                     <div class="flex items-center gap-2 flex-wrap pb-3.5 sm:pb-4 border-b border-slate-100">
-                        <h2 class="text-sm sm:text-base font-semibold text-slate-900">Rincian Biaya</h2>
+                        <h2 class="text-lg font-bold tracking-tight text-[#10234a]">Rincian Biaya</h2>
                         @if ($hasItems && $order->payment_status)
                             <x-badge :status="$order->payment_status" size="sm" />
                         @endif
@@ -754,8 +721,7 @@
                     @endif
                 </div>
 
-                <!-- History Timeline Log -->
-                <x-order.history-timeline :histories="$order->histories" :show-actor="false" />
+
             </div>
         </div>
 
@@ -860,7 +826,7 @@
                     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
                         <div class="flex items-center gap-2">
                             <i data-lucide="image" class="w-4 h-4 text-slate-500"></i>
-                            <h3 class="text-base font-semibold text-slate-900">Bukti Pembayaran</h3>
+                            <h3 class="text-lg font-bold tracking-tight text-[#10234a]">Bukti Pembayaran</h3>
                         </div>
                         <button
                             type="button"

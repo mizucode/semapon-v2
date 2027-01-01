@@ -6,7 +6,7 @@
         </div>
         @if(!$isTechnician)
             <div class="hidden lg:block">
-                <x-button href="{{ route('orders.create') }}" icon="plus">
+                <x-button wire:click="startOrder" loading="startOrder" :icon="$canAdd ? 'plus' : 'lock'">
                     Tambah Servis
                 </x-button>
             </div>
@@ -15,20 +15,16 @@
 
     <!-- Floating Action Button (Mobile) -->
     @if(!$isTechnician)
-        <a href="{{ route('orders.create') }}"
+        <button type="button" wire:click="startOrder" wire:loading.attr="disabled" wire:target="startOrder"
             class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-600/30 active:scale-95 transition-all"
-            aria-label="Tambah Servis" title="Tambah Servis">
-            <i data-lucide="plus" class="w-6 h-6"></i>
-        </a>
+            aria-label="Tambah Servis{{ $canAdd ? '' : ' — batas paket tercapai' }}" title="Tambah Servis">
+            <i wire:loading.remove wire:target="startOrder" data-lucide="{{ $canAdd ? 'plus' : 'lock' }}" class="w-6 h-6"></i>
+            <span wire:loading wire:target="startOrder"><i data-lucide="loader-circle" class="w-6 h-6 animate-spin"></i></span>
+        </button>
     @endif
 
     <!-- Quick Stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        <x-stat-card label="Antrean & Proses" :value="$stats['total_active']" />
-        <x-stat-card label="Siap Diambil" :value="$stats['waiting_pickup']" />
-        <x-stat-card label="Selesai Hari Ini" :value="$stats['completed_today']" />
-        <x-stat-card label="Servis Bulan Ini" :value="$stats['total_month']" />
-    </div>
+    <x-order.summary :stats="$stats" />
 
     <!-- Filters & Search Bar -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -266,149 +262,13 @@
 
     <!-- Orders Content (Table on Desktop, Cards on Mobile) -->
     @if($orders->isEmpty())
-        <x-empty-state icon="clipboard-list" title="Tidak ada order ditemukan" :description="$isTechnician ? 'Belum ada order servis yang ditugaskan kepada Anda atau sesuai dengan filter pencarian.' : 'Tidak ada order servis HP yang sesuai dengan filter atau kata kunci Anda.'" :actionLabel="$isTechnician ? null : 'Tambah Servis'"
-            :actionUrl="$isTechnician ? null : route('orders.create')" />
+        <x-empty-state icon="clipboard-list" title="Tidak ada order ditemukan" :description="$isTechnician ? 'Belum ada order servis yang ditugaskan kepada Anda atau sesuai dengan filter pencarian.' : 'Tidak ada order servis HP yang sesuai dengan filter atau kata kunci Anda.'">
+            @if (!$isTechnician)
+                <x-button class="mt-5" wire:click="startOrder" loading="startOrder" :icon="$canAdd ? 'plus' : 'lock'">Tambah Servis</x-button>
+            @endif
+        </x-empty-state>
     @else
-        <svg class="absolute w-0 h-0" aria-hidden="true">
-            <defs><x-whatsapp-icon id="orders-whatsapp" class="w-full h-full" /></defs>
-        </svg>
-        <!-- Desktop Table -->
-        <x-tooltip delegated class="hidden sm:block bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-100 text-left text-xs">
-                    <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold text-3xs">
-                        <tr>
-                            <th class="py-3 px-5">Nota & Tanggal</th>
-                            <th class="py-3 px-5">Pelanggan & Unit</th>
-                            <th class="py-3 px-5">Keluhan & Teknisi</th>
-                            <th class="py-3 px-5">Status</th>
-                            <th class="py-3 px-5 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                        @foreach($orders as $order)
-                            <tr wire:key="order-row-{{ $order->id }}" class="hover:bg-slate-50/70 transition-colors">
-                                <td class="py-3 px-5 whitespace-nowrap">
-                                    <a href="{{ route('orders.show', $order->id) }}"
-                                        class="font-bold text-slate-900 hover:text-primary-600 block">
-                                        {{ $order->order_number }}
-                                    </a>
-                                    <span
-                                        class="text-xs text-slate-400 block font-normal mt-0.5">{{ $order->created_at->format('d/m/Y H:i') }}</span>
-                                </td>
-                                <td class="py-3 px-5 max-w-[220px] lg:max-w-[260px] xl:max-w-xs">
-                                    <div class="flex items-center gap-1.5 min-w-0">
-                                        @if (mb_strlen($order->customer->name) > 16)
-                                            <div data-tooltip="{{ $order->customer->name }}" class="min-w-0">
-                                                <span
-                                                    class="font-semibold text-slate-800 truncate block">{{ \Illuminate\Support\Str::limit($order->customer->name, 16) }}</span>
-                                            </div>
-                                        @else
-                                            <span class="font-semibold text-slate-800 truncate">{{ $order->customer->name }}</span>
-                                        @endif
-                                    </div>
-                                    <div class="text-xs text-slate-600 mt-0.5 truncate">
-                                        <span class="font-medium text-slate-700">{{ $order->device?->brand }}
-                                            {{ $order->device?->model }}</span>
-                                    </div>
-                                </td>
-                                <td class="py-3 px-5 max-w-[180px] lg:max-w-[220px] xl:max-w-xs">
-                                    <div @if($order->complaints) data-tooltip="{{ $order->complaints }}" @endif>
-                                        <p class="text-xs text-slate-700 truncate">
-                                            {{ $order->complaints ?: '-' }}
-                                        </p>
-                                    </div>
-                                    <div class="mt-0.5 text-xs text-slate-500">
-                                        @if($order->technician)
-                                            <span class="truncate block">{{ $order->technician->name }}</span>
-                                        @else
-                                            <span class="text-slate-400">Belum ditugaskan</span>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="py-3 px-5 whitespace-nowrap">
-                                    <x-status-dot :status="$order->status" />
-                                </td>
-                                <td class="py-3 px-5 text-right whitespace-nowrap">
-                                    <div class="flex items-center justify-end gap-2">
-                                        @if($order->customer->phone)
-                                            <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank"
-                                                rel="noopener noreferrer"
-                                                class="inline-flex shrink-0 items-center justify-center h-8 px-3 gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all active:translate-y-px cursor-pointer"
-                                                title="Chat WhatsApp {{ $order->customer->name }}"
-                                                aria-label="Chat WhatsApp {{ $order->customer->name }}">
-                                                <svg class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><use href="#orders-whatsapp"/></svg>
-                                                <span>Hubungi</span>
-                                            </a>
-                                        @endif
-                                        <a href="{{ route('orders.show', $order->id) }}"
-                                            class="inline-flex shrink-0 items-center justify-center h-8 px-3 gap-1 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-all active:translate-y-px shadow-xs cursor-pointer"
-                                            title="Buka Lembar Kerja & Update Status">
-                                            <span>Kelola</span>
-                                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </x-tooltip>
-
-        <!-- Mobile Cards List -->
-        <div class="sm:hidden space-y-3">
-            @foreach($orders as $order)
-                <x-card wire:key="order-card-{{ $order->id }}">
-                    <div class="space-y-3.5">
-                        <!-- 1. Header: Order Number + Dot Status -->
-                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                            <span class="text-xs font-bold text-slate-900 truncate">
-                                {{ $order->order_number }}
-                            </span>
-                            <x-status-dot :status="$order->status" />
-                        </div>
-
-                        <!-- 2. Customer (Primary Title) & Device -->
-                        <div class="space-y-1 min-w-0">
-                            <h3 class="text-[15px] font-bold text-slate-900 leading-snug truncate">
-                                {{ $order->customer->name }}
-                            </h3>
-                            <p class="text-xs font-medium text-slate-600 truncate">
-                                {{ trim(($order->device?->brand ?? '') . ' ' . ($order->device?->model ?? '')) ?: '-' }}
-                            </p>
-                        </div>
-
-                        <!-- 3. Complaints -->
-                        <p class="text-xs text-slate-600 line-clamp-2 break-words leading-relaxed">
-                            <span class="font-medium text-slate-700">Keluhan:</span>
-                            <span>{{ $order->complaints ?: '-' }}</span>
-                        </p>
-
-                        <!-- 4. Action Buttons -->
-                        <div
-                            class="pt-3.5 border-t border-slate-100 grid {{ $order->customer->phone ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
-                            @if($order->customer->phone)
-                                <x-button
-                                    href="https://wa.me/{{ $order->customer->formatted_phone }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    variant="success"
-                                    aria-label="Chat WhatsApp {{ $order->customer->name }}"
-                                    class="w-full px-3! whitespace-nowrap"
-                                >
-                                    <svg class="inline w-4 h-4 mr-1" aria-hidden="true"><use href="#orders-whatsapp"/></svg> WhatsApp
-                                </x-button>
-                            @endif
-                            <x-button href="{{ route('orders.show', $order->id) }}" wire:navigate variant="primary"
-                                iconRight="chevron-right" class="w-full px-3! whitespace-nowrap">
-                                Kelola Servis
-                            </x-button>
-                        </div>
-                    </div>
-                </x-card>
-            @endforeach
-        </div>
+        <x-order.queue :orders="$orders" interactive />
 
         <div class="mt-4">
             {{ $orders->links() }}

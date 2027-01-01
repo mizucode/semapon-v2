@@ -55,7 +55,7 @@ test('owner can generate invoice and upgrade plan to Business', function () {
 
     $businessPlan = Plan::where('slug', 'business')->firstOrFail();
 
-    // Generate invoice via Livewire
+    config(['services.midtrans.server_key' => 'test', 'services.midtrans.client_key' => 'test']);
     Livewire::test(SubscriptionManager::class)
         ->call('selectPlan', $businessPlan->id)
         ->set('billingCycle', 'monthly')
@@ -69,7 +69,7 @@ test('owner can generate invoice and upgrade plan to Business', function () {
 
     expect($invoice)->not->toBeNull();
     expect($invoice->invoice_number)->toStartWith('INV-');
-    expect((float) $invoice->amount)->toBe(199000.0);
+    expect((float) $invoice->amount)->toBe(149000.0);
     expect($invoice->status)->toBe('pending');
 
     // Confirm Payment
@@ -92,13 +92,13 @@ test('plan limits correctly enforce technician maximums', function () {
     $this->store->update(['plan' => 'starter']);
     expect($subscriptionService->getMaxTechnicians($this->store))->toBe(1);
 
-    // Business plan: 3 technicians
+    // Business plan: 10 technicians
     $this->store->update(['plan' => 'business']);
-    expect($subscriptionService->getMaxTechnicians($this->store))->toBe(3);
-
-    // Pro plan: 10 technicians
-    $this->store->update(['plan' => 'pro']);
     expect($subscriptionService->getMaxTechnicians($this->store))->toBe(10);
+
+    // Pro plan: 3 technicians
+    $this->store->update(['plan' => 'pro']);
+    expect($subscriptionService->getMaxTechnicians($this->store))->toBe(3);
 });
 
 test('subscriptions and invoices are isolated between tenants', function () {

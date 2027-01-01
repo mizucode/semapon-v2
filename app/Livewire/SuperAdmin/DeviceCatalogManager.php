@@ -7,11 +7,10 @@ use Database\Seeders\DeviceCatalogSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
-use Livewire\Component;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app', ['title' => 'Master Katalog Smartphone'])]
-class DeviceCatalogManager extends Component
+class DeviceCatalogManager extends PlatformComponent
 {
     use WithPagination;
 

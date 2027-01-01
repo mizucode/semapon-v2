@@ -4,7 +4,10 @@ namespace App\Livewire\Service;
 
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Services\PlanAccess;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -12,6 +15,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app', ['title' => 'Katalog Layanan', 'breadcrumbs' => [['label' => 'Katalog Layanan']]])]
 class ServiceCatalog extends Component
 {
+    use ChecksPlanAccess;
     use WithPagination;
 
     public string $search = '';
@@ -62,6 +66,13 @@ class ServiceCatalog extends Component
         abort_if($tenantContext->isTechnician(), 403);
 
         $store = $tenantContext->getStore();
+        $limit = PlanAccess::reachedCatalogLimit($store, 'services');
+        if ($limit !== null) {
+            $this->notifyPlanLimit('services', $limit);
+
+            return;
+        }
+
         $this->reset(['name', 'description', 'price', 'editingServiceId', 'category_id']);
         $this->warranty_days = (int) ($store ? $store->getSetting('default_warranty_days', 30) : 30);
         $this->is_active = true;
@@ -82,15 +93,22 @@ class ServiceCatalog extends Component
             'is_active' => ['boolean'],
         ]);
 
-        if ($this->editingServiceId) {
-            $service = Service::findOrFail($this->editingServiceId);
-            $service->update($validated);
-            $message = 'Layanan servis berhasil diperbarui.';
-        } else {
-            Service::create($validated);
-            $message = 'Layanan servis baru berhasil ditambahkan ke katalog.';
-        }
+        $message = DB::transaction(function () use ($validated): string {
+            $store = $this->lockStore();
+            $service = $this->editingServiceId ? Service::findOrFail($this->editingServiceId) : null;
+            if ($this->is_active && ! $service?->is_active) {
+                $this->checkQuota($store, 'services', PlanAccess::activeCatalogCount($store, 'services') + 1);
+            }
+            if ($service) {
+                $service->update($validated);
+                $message = 'Layanan servis berhasil diperbarui.';
+            } else {
+                Service::create($validated);
+                $message = 'Layanan servis baru berhasil ditambahkan ke katalog.';
+            }
 
+            return $message;
+        });
         $this->showServiceModal = false;
 
         $this->dispatch('toast', [
@@ -121,8 +139,16 @@ class ServiceCatalog extends Component
     {
         abort_if(app(TenantContext::class)->isTechnician(), 403);
 
-        $service = Service::findOrFail($id);
-        $service->update(['is_active' => ! $service->is_active]);
+        $service = DB::transaction(function () use ($id): Service {
+            $store = $this->lockStore();
+            $service = Service::findOrFail($id);
+            if (! $service->is_active) {
+                $this->checkQuota($store, 'services', PlanAccess::activeCatalogCount($store, 'services') + 1);
+            }
+            $service->update(['is_active' => ! $service->is_active]);
+
+            return $service;
+        });
 
         $this->dispatch('toast', [
             'type' => 'info',
@@ -173,8 +199,15 @@ class ServiceCatalog extends Component
             'categories' => $categories->count(),
         ];
 
+        $reachedLimit = $isTechnician ? null : PlanAccess::reachedCatalogLimit($tenantContext->getStore(), 'services', $stats['active']);
+        $activationBlocked = $reachedLimit !== null && $this->showServiceModal && $this->editingServiceId
+            && Service::whereKey($this->editingServiceId)->where('is_active', false)->exists();
+
         return view('livewire.service.service-catalog', [
             'isTechnician' => $isTechnician,
+            'canAdd' => ! $isTechnician && $reachedLimit === null,
+            'reachedLimit' => $reachedLimit,
+            'activationLimit' => $activationBlocked ? $reachedLimit : null,
             'services' => $services,
             'categories' => $categories,
             'stats' => $stats,

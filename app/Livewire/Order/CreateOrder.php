@@ -10,6 +10,7 @@ use App\Models\TechnicianProfile;
 use App\Services\FinanceService;
 use App\Services\ImageOptimizer;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ use Livewire\WithFileUploads;
 #[Layout('components.layouts.app', ['title' => 'Tambah Service', 'breadcrumbs' => [['label' => 'Order', 'url' => '/orders'], ['label' => 'Tambah Service']]])]
 class CreateOrder extends Component
 {
+    use ChecksPlanAccess;
     use WithFileUploads;
 
     // Photos
@@ -282,8 +284,10 @@ class CreateOrder extends Component
         ]);
 
         if ($this->camera_photo) {
-            $this->device_photos[] = $this->camera_photo;
+            $upload = $this->camera_photo;
             $this->camera_photo = null;
+            $this->checkQuota(app(TenantContext::class)->getStore(), 'photos', count($this->device_photos) + 1);
+            $this->device_photos[] = $upload;
         }
     }
 
@@ -293,10 +297,12 @@ class CreateOrder extends Component
             'gallery_photos.*' => 'image|max:10240',
         ]);
 
-        foreach ($this->gallery_photos as $photo) {
+        $uploads = $this->gallery_photos;
+        $this->gallery_photos = [];
+        $this->checkQuota(app(TenantContext::class)->getStore(), 'photos', count($this->device_photos) + count($uploads));
+        foreach ($uploads as $photo) {
             $this->device_photos[] = $photo;
         }
-        $this->gallery_photos = [];
     }
 
     public function removeDevicePhoto(int $index): void
@@ -378,7 +384,20 @@ class CreateOrder extends Component
             return;
         }
 
-        $order = DB::transaction(function () use ($store) {
+        $order = DB::transaction(function () use ($store): ?ServiceOrder {
+            $store = $store->newQuery()->lockForUpdate()->findOrFail($store->id);
+            abort_unless($store->isOperationalAccessAllowed(), 403);
+            if (! $store->canCreateOrder()) {
+                $this->notifyPlanLimit('orders', $store->getMonthlyOrderLimit());
+
+                return null;
+            }
+
+            if ($this->device_photos) {
+                $this->validate(['device_photos.*' => 'image|max:10240']);
+                $this->checkQuota($store, 'photos', count($this->device_photos));
+            }
+
             // 1. Resolve or Create Customer
             if ($this->is_new_customer || ! $this->customer_id) {
                 $customer = Customer::create([
@@ -475,6 +494,10 @@ class CreateOrder extends Component
             return $order;
         });
 
+        if (! $order) {
+            return;
+        }
+
         $this->dispatch('toast', [
             'type' => 'success',
             'title' => 'Nota Servis Diterbitkan!',
@@ -513,7 +536,10 @@ class CreateOrder extends Component
         $recentCustomers = $existingCustomers->take(5);
         $technicians = TechnicianProfile::with('user')->whereHas('membership', fn ($q) => $q->where('status', 'active'))->get();
 
+        $store = $tenantContext->getStore();
+
         return view('livewire.order.create-order', [
+            'orderLimitReached' => $store->canCreateOrder() ? null : $store->getMonthlyOrderLimit(),
             'existingCustomers' => $existingCustomers,
             'recentCustomers' => $recentCustomers,
             'matchingCustomers' => $matchingCustomers,

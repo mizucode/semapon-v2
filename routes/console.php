@@ -16,3 +16,5 @@ Artisan::command('semapon:scan-reminders', function (ReminderService $reminderSe
 })->purpose('Scan operational data across all active stores and generate reminders');
 
 Schedule::command('semapon:scan-reminders')->hourly();
+Schedule::command('semapon:send-subscription-reminders')->daily()->withoutOverlapping();
+Schedule::command('semapon:reconcile-midtrans')->everyFiveMinutes()->withoutOverlapping(60);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Store\CreateStore;
 use App\Livewire\Store\StoreSettings;
 use App\Models\Store;
 use App\Models\StoreMembership;
@@ -48,7 +49,7 @@ test('owner can register a new store and receive 14 days trial', function () {
     expect($store->name)->toBe('Kurnia Servis HP');
     expect($store->slug)->toBe('kurnia-servis-hp');
     expect($store->status)->toBe('active');
-    expect($store->plan)->toBe('starter');
+    expect($store->plan)->toBe('pro');
     expect($store->trial_ends_at)->not->toBeNull();
     expect($store->trial_ends_at->isFuture())->toBeTrue();
 
@@ -81,6 +82,38 @@ test('user without a store is redirected to store creation', function () {
     $response = $this->actingAs($user)->get('/dashboard');
 
     $response->assertRedirect(route('stores.create'));
+});
+
+test('store creation uses the shared panel and lets owners review their contact details', function () {
+    $owner = User::factory()->create(['phone' => '081234567890']);
+
+    $this->actingAs($owner)->get(route('stores.create'))
+        ->assertOk()
+        ->assertSee('auth-shell')
+        ->assertSee('Buat Toko Servis')
+        ->assertSee('Simpan & Masuk ke Dashboard')
+        ->assertSee(route('privacy'))
+        ->assertDontSee('Lacak status servis');
+
+    Livewire::actingAs($owner)->test(CreateStore::class)
+        ->assertSet('phone', $owner->phone)
+        ->assertSet('email', $owner->email)
+        ->call('createStore')
+        ->assertHasErrors(['name' => 'required'])
+        ->set('name', 'Maju Jaya Cell')
+        ->set('email', 'toko@example.com')
+        ->set('address', 'Jl. Merdeka No. 1')
+        ->call('createStore')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertDatabaseHas('stores', [
+        'owner_id' => $owner->id,
+        'name' => 'Maju Jaya Cell',
+        'phone' => $owner->phone,
+        'email' => 'toko@example.com',
+        'address' => 'Jl. Merdeka No. 1',
+    ]);
 });
 
 test('resolve tenant middleware sets tenant context and permits dashboard access', function () {

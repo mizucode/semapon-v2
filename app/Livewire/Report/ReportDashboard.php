@@ -3,8 +3,10 @@
 namespace App\Livewire\Report;
 
 use App\Services\FinanceService;
+use App\Services\PlanAccess;
 use App\Services\ReportService;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -12,6 +14,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 #[Layout('components.layouts.app')]
 class ReportDashboard extends Component
 {
+    use ChecksPlanAccess;
+
     public string $activeTab = 'overview'; // 'overview', 'technicians', 'inventory', 'financial'
 
     public string $startDate = '';
@@ -48,17 +52,25 @@ class ReportDashboard extends Component
         };
     }
 
-    public function exportExcel(TenantContext $tenantContext, ReportService $reportService): StreamedResponse
+    public function exportExcel(TenantContext $tenantContext, ReportService $reportService): ?StreamedResponse
     {
         $store = $tenantContext->getStore();
-        $xlsxContent = $reportService->exportTabXlsx(
+        if (! $this->applyReportRange($store)) {
+            return null;
+        }
+        $xlsxContent = PlanAccess::excel($store, false, fn (): string => $reportService->exportTabXlsx(
             $store,
             $this->activeTab,
             $this->startDate ?: null,
             $this->endDate ?: null,
             $this->orderStatus ?: null,
             $this->technicianStatus
-        );
+        ));
+        if ($xlsxContent === null) {
+            $this->notifyPlanLimit('excel', PlanAccess::forStore($store)['excel']);
+
+            return null;
+        }
         $fileName = $this->exportFilePrefix().'_'.date('Ymd_His').'.xlsx';
 
         return response()->streamDownload(function () use ($xlsxContent) {
@@ -68,9 +80,13 @@ class ReportDashboard extends Component
         ]);
     }
 
-    public function exportOrders(TenantContext $tenantContext, ReportService $reportService): StreamedResponse
+    public function exportOrders(TenantContext $tenantContext, ReportService $reportService): ?StreamedResponse
     {
         $store = $tenantContext->getStore();
+        if (! $this->applyReportRange($store)) {
+            return null;
+        }
+        $this->requirePlanAccess(PlanAccess::forStore($store)['csv'], 'csv');
         $fileName = $this->exportFilePrefix().'_'.date('Ymd_His').'.csv';
 
         return response()->streamDownload(function () use ($store, $reportService): void {
@@ -91,6 +107,7 @@ class ReportDashboard extends Component
     public function render(TenantContext $tenantContext, ReportService $reportService, FinanceService $financeService)
     {
         $store = $tenantContext->getStore();
+        $this->applyReportRange($store);
         $start = $this->startDate ?: null;
         $end = $this->endDate ?: null;
 

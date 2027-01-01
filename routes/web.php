@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\PrivateStoreFileController;
+use App\Http\Controllers\Webhook\MidtransWebhookController;
 use App\Http\Middleware\ResolveTenant;
 use App\Livewire\ActivityLog\ActivityLogIndex;
 use App\Livewire\Auth\ForgotPassword;
@@ -27,8 +29,23 @@ use App\Livewire\Service\ServiceCategoryIndex;
 use App\Livewire\Store\CreateStore;
 use App\Livewire\Store\StoreSettings;
 use App\Livewire\Subscription\SubscriptionManager;
+use App\Livewire\SuperAdmin\AnnouncementManager;
 use App\Livewire\SuperAdmin\DeviceCatalogManager;
+use App\Livewire\SuperAdmin\InvoiceManager;
+use App\Livewire\SuperAdmin\PaymentManager;
+use App\Livewire\SuperAdmin\PlanLimitSettings;
+use App\Livewire\SuperAdmin\PlanManager;
+use App\Livewire\SuperAdmin\PlatformAnalytics;
+use App\Livewire\SuperAdmin\PlatformSettingsManager;
+use App\Livewire\SuperAdmin\PromoManager;
+use App\Livewire\SuperAdmin\StoreManager;
+use App\Livewire\SuperAdmin\SubscriptionConsole;
+use App\Livewire\SuperAdmin\SuperAdminActivityLogIndex;
 use App\Livewire\SuperAdmin\SuperAdminDashboard;
+use App\Livewire\SuperAdmin\SystemMonitor;
+use App\Livewire\SuperAdmin\TicketManager;
+use App\Livewire\SuperAdmin\UserManager;
+use App\Livewire\Support\StoreTicketIndex;
 use App\Livewire\Technician\TechnicianIndex;
 use App\Livewire\Tracking\PublicTracking;
 use Illuminate\Http\Request;
@@ -37,13 +54,25 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (Auth::check()) {
+        if (Auth::user()->isSuperAdmin()) {
+            return redirect()->route('superadmin.dashboard');
+        }
+
         return redirect()->route('dashboard');
     }
 
     return view('welcome');
 })->name('home');
 
+Route::view('/ketentuan-layanan', 'terms')->name('terms');
+Route::view('/kebijakan-privasi', 'privacy')->name('privacy');
+
+// Public Payment Gateway Webhooks (Signature-verified, idempotent)
+Route::post('/webhooks/midtrans', MidtransWebhookController::class)
+    ->name('webhooks.midtrans');
+
 // Public Service Tracking (No authentication required, rate-limited)
+Route::view('/lacak', 'tracking-lookup')->name('tracking.lookup');
 Route::get('/track/{token}', PublicTracking::class)
     ->middleware('throttle:60,1')
     ->name('tracking.show');
@@ -58,6 +87,9 @@ Route::middleware('guest')->group(function () {
 
 // Authenticated Routes
 Route::middleware('auth')->group(function () {
+    Route::get('/documents/tickets/{message}', [PrivateStoreFileController::class, 'attachment'])->name('documents.ticket');
+    Route::get('/documents/invoices/{invoice}', [PrivateStoreFileController::class, 'proof'])->name('documents.proof');
+
     // Store onboarding (accessible before tenant is resolved)
     Route::get('/stores/create', CreateStore::class)->name('stores.create');
 
@@ -73,7 +105,22 @@ Route::middleware('auth')->group(function () {
     // Super Admin Platform Routes (No tenant scope required)
     Route::middleware('role:super_admin')->prefix('superadmin')->name('superadmin.')->group(function () {
         Route::get('/dashboard', SuperAdminDashboard::class)->name('dashboard');
+        Route::get('/analytics', PlatformAnalytics::class)->name('analytics');
+        Route::get('/stores', StoreManager::class)->name('stores');
+        Route::get('/users', UserManager::class)->name('users');
+        Route::get('/subscriptions', SubscriptionConsole::class)->name('subscriptions');
+        Route::get('/plans', PlanManager::class)->name('plans');
+        Route::get('/plan-limit-settings', PlanLimitSettings::class)->name('plan-limit-settings');
+        Route::get('/invoices', InvoiceManager::class)->name('invoices');
+        Route::get('/payments', PaymentManager::class)->name('payments');
+        Route::get('/promos', PromoManager::class)->name('promos');
         Route::get('/devices', DeviceCatalogManager::class)->name('devices');
+        Route::get('/announcements', AnnouncementManager::class)->name('announcements');
+        Route::get('/tickets', TicketManager::class)->name('tickets');
+        Route::get('/activity-logs', SuperAdminActivityLogIndex::class)->name('activity-logs');
+        Route::get('/monitoring', SystemMonitor::class)->name('monitoring');
+        Route::get('/settings', PlatformSettingsManager::class)->name('settings');
+        Route::get('/profile', UserProfile::class)->name('profile');
     });
 
     // Tenant Scoped Routes
@@ -120,6 +167,9 @@ Route::middleware('auth')->group(function () {
 
         // Subscriptions & Plans (Owner only)
         Route::get('/subscriptions', SubscriptionManager::class)->middleware('role:owner')->name('subscriptions.index');
+
+        // Support Tickets (Owner & Admin)
+        Route::get('/support/tickets', StoreTicketIndex::class)->middleware('role:owner,admin')->name('support.tickets');
 
         // Technician Management (Owner only)
         Route::get('/technicians', TechnicianIndex::class)->middleware('role:owner')->name('technicians.index');

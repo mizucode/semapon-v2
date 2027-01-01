@@ -16,7 +16,7 @@
             <x-button
                 type="button"
                 variant="primary"
-                icon="plus"
+                :icon="$canAdd ? 'plus' : 'lock'"
                 wire:click="openCreateModal"
             >
                 Tambah Teknisi
@@ -29,10 +29,10 @@
         type="button"
         wire:click="openCreateModal"
         class="lg:hidden fixed bottom-20 right-4 z-40 inline-flex items-center justify-center w-12 h-12 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg shadow-primary-600/30 active:scale-95 transition-all cursor-pointer"
-        aria-label="Tambah Teknisi"
+        aria-label="Tambah Teknisi{{ $canAdd ? '' : ' — batas paket tercapai' }}"
         title="Tambah Teknisi"
     >
-        <i data-lucide="plus" class="w-6 h-6"></i>
+        <i data-lucide="{{ $canAdd ? 'plus' : 'lock' }}" class="w-6 h-6"></i>
     </button>
 
     <!-- Quota & Performance Stats -->
@@ -113,6 +113,7 @@
                 title="Belum ada teknisi terdaftar"
                 description="Tambahkan akun teknisi pertama Anda untuk membagi dan menugaskan pekerjaan servis HP."
                 actionLabel="Tambah Teknisi Sekarang"
+                :actionIcon="$canAdd ? 'plus' : 'lock'"
                 actionClick="$wire.openCreateModal()"
             />
         @endif
@@ -202,9 +203,6 @@
         maxWidth="2xl"
         submit="createTechnician"
     >
-        @error('general')
-            <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{{ $message }}</div>
-        @enderror
 
                     <div>
                         <label for="t_name" class="block text-sm font-semibold text-slate-800 mb-2">
@@ -347,9 +345,13 @@
             <x-button type="button" variant="secondary" @click="$wire.showCreateModal = false" class="w-full sm:w-auto">
                 Batal
             </x-button>
-            <x-button type="submit" variant="primary" loading="createTechnician" class="w-full sm:w-auto">
-                Simpan & Buat Akun
-            </x-button>
+            @if (! $canAdd && $showCreateModal)
+                <x-plan-lock class="text-sm" feature="technicians" :limit="$limit">Simpan & Buat Akun</x-plan-lock>
+            @else
+                <x-button type="submit" variant="primary" loading="createTechnician" class="w-full sm:w-auto">
+                    Simpan & Buat Akun
+                </x-button>
+            @endif
         </x-slot:footer>
     </x-modal>
 
@@ -417,11 +419,15 @@
                                 {{ $membership_status === 'active' ? 'Aktif — dapat login dan menerima penugasan servis' : 'Nonaktif — akses login dan penugasan dinonaktifkan' }}
                             </span>
                         </div>
-                        <x-toggle
-                            id="et_membership_status"
-                            x-bind:checked="status === 'active'"
-                            x-on:change="status = $event.target.checked ? 'active' : 'inactive'"
-                        />
+                        @if ($activationLimit !== null)
+                            <x-plan-lock feature="technicians" :limit="$activationLimit" class="text-sm">Aktifkan</x-plan-lock>
+                        @else
+                            <x-toggle
+                                id="et_membership_status"
+                                x-bind:checked="status === 'active'"
+                                x-on:change="status = $event.target.checked ? 'active' : 'inactive'"
+                            />
+                        @endif
                     </div>
 
                     <div>

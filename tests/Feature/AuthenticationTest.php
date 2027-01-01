@@ -1,11 +1,15 @@
 <?php
 
+use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
+use App\Livewire\Auth\ResetPassword;
 use App\Livewire\Profile\UserProfile;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -22,6 +26,42 @@ test('registration screen can be rendered', function () {
 
     $response->assertStatus(200);
     $response->assertSee('Daftar Akun Baru');
+});
+
+test('users can request a recovery link and reset their password from the authentication panel', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $this->get(route('password.request'))
+        ->assertOk()
+        ->assertSee('auth-shell')
+        ->assertSee('Kirim Tautan Pemulihan')
+        ->assertSee(route('login'));
+
+    Livewire::test(ForgotPassword::class)
+        ->set('email', $user->email)
+        ->call('sendResetLink')
+        ->assertHasNoErrors();
+
+    Notification::assertSentTo($user, ResetPasswordNotification::class);
+    $token = Notification::sent($user, ResetPasswordNotification::class)->first()->token;
+
+    $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
+        ->assertOk()
+        ->assertSee('auth-shell')
+        ->assertSee('Konfirmasi kata sandi baru')
+        ->assertSee(route('password.request'));
+
+    Livewire::withQueryParams(['email' => $user->email])
+        ->test(ResetPassword::class, ['token' => $token])
+        ->assertSet('email', $user->email)
+        ->set('password', 'New-password-123!')
+        ->set('password_confirmation', 'New-password-123!')
+        ->call('resetPassword')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('login'));
+
+    expect(Hash::check('New-password-123!', $user->fresh()->password))->toBeTrue();
 });
 
 test('new users can register', function () {

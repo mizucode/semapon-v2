@@ -60,6 +60,9 @@ test('guest sees phone verification gate before accessing order details', functi
     $response = $this->get(route('tracking.show', $token));
     $response->assertStatus(200);
     $response->assertSee('Verifikasi Akses Pelacakan');
+    $response->assertSee('Navigasi utama');
+    $response->assertSee(route('tracking.lookup'));
+    $response->assertDontSee('Rincian Biaya');
     $response->assertSee('ORD-202611-7777');
     $response->assertSee('Dokter Gadget');
     $response->assertDontSee('Siti Aminah');
@@ -87,6 +90,8 @@ test('guest can unlock tracking with last 4 digits or full phone number and neve
         ->assertSee('Siti Aminah')
         ->assertSee('089876543210')
         ->assertSee('iPhone 13')
+        ->assertSeeInOrder(['Riwayat Servis', 'Rincian Biaya'])
+        ->assertSee('Lacak order lain')
         ->assertDontSee('998877_SECRET_PIN');
 });
 
@@ -135,6 +140,8 @@ test('invalid or nonexistent token displays error message', function () {
     $response = $this->get(route('tracking.show', 'completely-invalid-random-token-here'));
     $response->assertStatus(200);
     $response->assertSee('Tautan Pelacakan Tidak Valid');
+    $response->assertSee('Lacak Ulang Servis');
+    $response->assertSee('noindex, nofollow', false);
 });
 
 test('revoked tracking token cannot be used', function () {

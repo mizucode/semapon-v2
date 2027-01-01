@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ServiceOrder;
 use App\Models\TechnicianProfile;
 use App\Services\TenantContext;
+use App\Traits\Livewire\Concerns\StartsServiceOrders;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app')]
 class TenantDashboard extends Component
 {
+    use StartsServiceOrders;
+
     public function render(): View
     {
         $context = app(TenantContext::class);
@@ -115,6 +118,7 @@ class TenantDashboard extends Component
                 ->get();
 
         return view('livewire.dashboard.tenant-dashboard', [
+            'canAdd' => ! $isTechnician && $store?->canCreateOrder(),
             'store' => $store,
             'isTechnician' => $isTechnician,
             'hasCommission' => $hasCommission,
