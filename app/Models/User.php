@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Services\TenantContext;
+use App\Traits\HasPhone;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -15,11 +16,11 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'phone', 'avatar_path', 'status', 'last_login_at', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['google_id', 'password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasUlids, Notifiable;
+    use HasFactory, HasPhone, HasUlids, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -32,7 +33,17 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'needs_password_setup' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            if ($user->isDirty('password') && $user->needs_password_setup) {
+                $user->needs_password_setup = false;
+            }
+        });
     }
 
     public function memberships(): HasMany

@@ -229,6 +229,7 @@ test('system monitor displays real runtime info and platform settings save with 
 
     Livewire::test(PlatformSettingsManager::class)
         ->set('platform_name', 'SEMAPON Pro')
+        ->set('support_whatsapp', '+62 812-3456-7890')
         ->set('default_trial_days', 21)
         ->assertDontSee('bank_account_number')
         ->set('grace_period_days', 9)
@@ -242,6 +243,7 @@ test('system monitor displays real runtime info and platform settings save with 
         ->and($store->getGracePeriodDays())->toBe(9)
         ->and(SuperAdminActivityLog::where('action', 'platform.settings_updated')->firstOrFail()->after_state)->not->toHaveKey('bank_account_number');
     expect(PlatformSetting::getValue('platform_name'))->toBe('SEMAPON Pro')
+        ->and(PlatformSetting::getValue('support_whatsapp'))->toBe('6281234567890')
         ->and(PlatformSetting::getValue('default_trial_days'))->toBe(21)
         ->and(PlatformSetting::getValue('maintenance_mode'))->toBeTrue()
         ->and(SuperAdminActivityLog::where('action', 'platform.settings_updated')->exists())->toBeTrue();

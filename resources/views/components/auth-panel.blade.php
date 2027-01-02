@@ -66,7 +66,7 @@
             <span class="w-full">{{ $copyright }}</span>
             @unless (request()->routeIs('stores.create'))
                 <a href="{{ route('home') }}" class="hover:underline">Beranda</a>
-                <a href="{{ route('home') }}#faq" class="hover:underline">Bantuan</a>
+                <a href="{{ route('help') }}" class="hover:underline">Bantuan</a>
             @endunless
             <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="hover:underline">Ketentuan Layanan</a>
             <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="hover:underline">Kebijakan Privasi</a>
@@ -79,6 +79,9 @@
         <div class="mx-auto my-auto w-full max-w-[500px] py-9 lg:py-6">
             {{ $slot }}
         </div>
+        @unless (request()->routeIs('stores.create'))
+            <a href="{{ route('help') }}" class="self-center text-sm font-medium text-[var(--accent)] hover:underline lg:hidden">Bantuan</a>
+        @endunless
         <p class="mt-5 text-center text-xs leading-relaxed text-[var(--muted)] lg:hidden">{{ $copyright }}</p>
     </main>
 </div>

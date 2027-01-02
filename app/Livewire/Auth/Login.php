@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Auth;
 
-use App\Models\User;
+use App\Services\AccountLogin;
 use App\Services\EmailChallenge;
 use App\Services\Turnstile;
 use Illuminate\Auth\Events\Lockout;
@@ -25,8 +25,6 @@ class Login extends Component
     public string $password = '';
 
     public string $captcha = '';
-
-    public string $code = '';
 
     public bool $remember = false;
 
@@ -85,40 +83,13 @@ class Login extends Component
 
         if ($user->status === 'pending_email' || $user->isSuperAdmin()) {
             $challenge->send($user);
+            $this->redirect(route('verification.notice', absolute: false));
 
             return;
         }
 
         $challenge->cancel();
-        $this->signIn($user, $this->remember);
-    }
-
-    public function verifyCode(EmailChallenge $challenge): void
-    {
-        abort_if(Auth::check(), 403);
-        $this->validate(['code' => 'required|digits:6']);
-        $user = $challenge->verify($this->code);
-        if ($user->isSuperAdmin()) {
-            session()->put('admin_verified_id', $user->id);
-        }
-        $this->signIn($user, false);
-    }
-
-    public function cancelCode(EmailChallenge $challenge): void
-    {
-        $challenge->cancel();
-        $this->reset('code', 'password');
-    }
-
-    private function signIn(User $user, bool $remember): void
-    {
-        abort_unless($user->status === 'active', 403);
-        Auth::login($user, $remember);
-        session()->regenerate();
-        session()->put('auth.password_confirmed_at', now()->timestamp);
-        $user->forceFill(['last_login_at' => now()])->save();
-        $route = $user->isSuperAdmin() ? 'superadmin.dashboard' : 'dashboard';
-        $this->redirectIntended(default: route($route, absolute: false));
+        $this->redirectIntended(default: app(AccountLogin::class)->signIn($user, $this->remember, true));
     }
 
     private function needsCaptcha(): bool
@@ -130,7 +101,6 @@ class Login extends Component
     {
         return view('livewire.auth.login', [
             'needsCaptcha' => $this->needsCaptcha(),
-            'awaitingCode' => app(EmailChallenge::class)->pending(),
         ]);
     }
 }

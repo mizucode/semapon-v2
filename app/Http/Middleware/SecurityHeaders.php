@@ -11,7 +11,7 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $publicPage = $request->routeIs('home', 'tracking.*', 'login', 'register', 'password.*', 'terms', 'privacy');
+        $publicPage = $request->routeIs('home', 'tracking.*', 'login', 'register', 'verification.notice', 'password.*', 'terms', 'privacy', 'help');
         if ($publicPage) {
             Vite::useCspNonce();
         }
@@ -32,8 +32,12 @@ class SecurityHeaders
             $headers->set('Referrer-Policy', 'same-origin');
         }
 
-        if ($request->user() || $request->routeIs('tracking.show', 'login', 'register', 'password.*') || $request->hasHeader('X-Livewire')) {
+        if ($request->user() || $request->routeIs('google.*', 'tracking.show', 'login', 'register', 'verification.notice', 'password.*') || $request->hasHeader('X-Livewire')) {
             $headers->set('Cache-Control', 'private, no-store');
+        }
+
+        if ($request->routeIs('google.*')) {
+            $headers->set('Referrer-Policy', 'no-referrer');
         }
 
         if ($publicPage) {

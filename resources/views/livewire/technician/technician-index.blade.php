@@ -146,7 +146,7 @@
                                         <p class="text-xs text-slate-500 truncate mt-0.5" title="{{ $tech->user->email }}">{{ $tech->user->email }}</p>
                                     @endif
                                     @if($tech->user->phone)
-                                        <p class="text-xs text-slate-400 truncate mt-0.5 tabular-nums">{{ $tech->user->phone }}</p>
+                                        <p class="text-xs text-slate-400 truncate mt-0.5 tabular-nums">{{ $tech->user->display_phone }}</p>
                                     @endif
                                 </div>
                             </div>
@@ -247,14 +247,7 @@
                             <label for="t_phone" class="block text-sm font-semibold text-slate-800 mb-2">
                                 No. WhatsApp <span class="text-rose-500">*</span>
                             </label>
-                            <input
-                                wire:model="phone"
-                                type="tel"
-                                id="t_phone"
-                                required
-                                placeholder="081234567890"
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                            >
+                            <x-phone-input wire:model="phone" id="t_phone" required />
                             @error('phone') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -404,13 +397,7 @@
                             <label for="et_phone" class="block text-sm font-semibold text-slate-800 mb-2">
                                 No. WhatsApp <span class="text-rose-500">*</span>
                             </label>
-                            <input
-                                wire:model="phone"
-                                type="tel"
-                                id="et_phone"
-                                required
-                                class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                            >
+                            <x-phone-input wire:model="phone" id="et_phone" required />
                             @error('phone') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
                     </div>

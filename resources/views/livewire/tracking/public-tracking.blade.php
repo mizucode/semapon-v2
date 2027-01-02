@@ -137,8 +137,8 @@
                         </div>
                     </div>
                 </div>
-                @if ($store?->phone)
-                    <x-button variant="success" href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $store->phone) }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
+                @if ($store?->formatted_phone)
+                    <x-button variant="success" href="https://wa.me/{{ $store->formatted_phone }}?text={{ rawurlencode('Halo ' . ($store->name ?? '') . ', saya ingin bertanya mengenai servis ' . $order->order_number) }}"
                         target="_blank" rel="noopener noreferrer" icon="whatsapp" class="h-12! w-full sm:w-auto">
                         Hubungi Admin
                     </x-button>
@@ -246,7 +246,7 @@
                                     <dt class="text-xs font-normal text-slate-500">No. WhatsApp / HP</dt>
                                     <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words inline-flex items-center gap-1.5 tabular-nums">
                                         <x-whatsapp-icon class="w-4 h-4 text-emerald-600 shrink-0" />
-                                        <span>{{ $order->customer->phone }}</span>
+                                        <span>{{ $order->customer->display_phone }}</span>
                                     </dd>
                                 </div>
                             @endif

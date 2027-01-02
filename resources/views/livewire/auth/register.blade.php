@@ -1,6 +1,7 @@
 <div>
     <h1 class="text-3xl font-bold tracking-tight sm:text-4xl" x-text="en ? 'Create an account' : 'Daftar Akun Baru'">Daftar Akun Baru</h1>
     <p class="mt-2 mb-6 text-sm leading-relaxed text-[var(--muted)]" x-text="en ? 'Create an owner account to set up your repair shop.' : 'Buat akun pemilik untuk mulai mengelola toko servis Anda.'">Buat akun pemilik untuk mulai mengelola toko servis Anda.</p>
+    <x-google-auth />
     <form wire:submit="register" class="space-y-4">
         <div>
             <label for="name" class="auth-label" x-text="en ? 'Full name' : 'Nama lengkap'">Nama lengkap</label>
@@ -20,8 +21,7 @@
         </div>
         <div>
             <label for="phone" class="auth-label" x-text="en ? 'WhatsApp or phone number' : 'Nomor WhatsApp atau HP'">Nomor WhatsApp atau HP</label>
-            <input wire:model="phone" type="tel" id="phone" required autocomplete="tel" inputmode="numeric" maxlength="15"
-                placeholder="081234567890" class="auth-field" aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}">
+            <x-phone-input wire:model="phone" id="phone" :auth="true" required />
             @error('phone')
                 <p role="alert" class="auth-error">{{ $message }}</p>
             @enderror

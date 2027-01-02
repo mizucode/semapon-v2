@@ -16,6 +16,25 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <!-- 1. Informasi Profil -->
         <div class="lg:col-span-2 space-y-4 sm:space-y-6">
+            @if (\App\Services\GoogleOAuth::configured())
+                <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                    <h2 class="font-semibold text-slate-900">Login dengan Google</h2>
+                    @if (session('google_status'))
+                        <p role="status" class="text-sm">{{ session('google_status') }}</p>
+                    @endif
+                    @if (auth()->user()->google_id)
+                        <p class="text-sm text-slate-600">Terhubung ke {{ auth()->user()->email }}. Koneksi Google akan terputus jika email profil diubah.</p>
+                    @else
+                        <form method="POST" action="{{ route('google.link') }}" class="space-y-3">
+                            @csrf
+                            <p class="text-sm text-slate-600">Konfirmasi kata sandi Semapon, lalu pilih akun Google dengan email {{ auth()->user()->email }}.</p>
+                            <label for="google-password" class="block text-sm font-medium">Kata sandi Semapon</label>
+                            <input id="google-password" type="password" name="password" autocomplete="current-password" required maxlength="1024" class="w-full rounded-lg border border-slate-200 px-3 py-2">
+                            <x-button type="submit" variant="outline">Hubungkan akun Google</x-button>
+                        </form>
+                    @endif
+                </section>
+            @endif
             <x-card rounded="rounded-lg" title="Foto Profil">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-4">
                     <div class="relative w-20 h-20 rounded-full bg-primary-600 text-white overflow-hidden flex items-center justify-center font-bold text-2xl shrink-0 ring-2 ring-slate-100">
@@ -85,10 +104,14 @@
                                 wire:model="email"
                                 type="email"
                                 id="email"
+                                @readonly($user->needs_password_setup)
                                 autocomplete="email"
                                 required
                                 class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('email') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
                             >
+                            @if ($user->needs_password_setup)
+                                <p class="mt-1 text-xs text-slate-500">Buat kata sandi sebelum mengubah email.</p>
+                            @endif
                             @error('email')
                                 <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
                             @enderror
@@ -96,15 +119,7 @@
 
                         <div>
                             <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1.5">No. WhatsApp / HP</label>
-                            <input
-                                wire:model="phone"
-                                type="tel"
-                                inputmode="tel"
-                                id="phone"
-                                autocomplete="tel"
-                                required
-                                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('phone') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
-                            >
+                            <x-phone-input wire:model="phone" id="phone" required />
                             @error('phone')
                                 <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
                             @enderror
@@ -140,34 +155,38 @@
             </x-card>
 
             <!-- 2. Ubah Kata Sandi -->
-            <x-card rounded="rounded-lg" title="Ubah Kata Sandi">
+            <x-card rounded="rounded-lg" :title="$user->needs_password_setup ? 'Buat Kata Sandi' : 'Ubah Kata Sandi'">
                 <form wire:submit="updatePassword" class="space-y-4">
-                    <div x-data="{ show: false }">
-                        <label for="current_password" class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi Saat Ini</label>
-                        <div class="relative">
-                            <input
-                                wire:model="current_password"
-                                :type="show ? 'text' : 'password'"
-                                id="current_password"
-                                autocomplete="current-password"
-                                required
-                                placeholder="••••••••"
-                                class="block w-full rounded-lg border border-slate-200 pl-3.5 sm:pl-4 pr-11 py-2.5 sm:py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('current_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
-                            >
-                            <button
-                                type="button"
-                                @click="show = !show"
-                                class="absolute inset-y-0 right-0 w-10 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-                                :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                            >
-                                <span x-show="!show" class="inline-flex"><i data-lucide="eye" class="w-4 h-4"></i></span>
-                                <span x-show="show" x-cloak class="inline-flex"><i data-lucide="eye-off" class="w-4 h-4"></i></span>
-                            </button>
+                    @if ($user->needs_password_setup)
+                        <p class="text-sm text-slate-600">Buat kata sandi untuk masuk dengan email dan mengonfirmasi tindakan sensitif. Anda bisa membuatnya dalam 10 menit setelah masuk dengan Google.</p>
+                    @else
+                        <div x-data="{ show: false }">
+                            <label for="current_password" class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi Saat Ini</label>
+                            <div class="relative">
+                                <input
+                                    wire:model="current_password"
+                                    :type="show ? 'text' : 'password'"
+                                    id="current_password"
+                                    autocomplete="current-password"
+                                    required
+                                    placeholder="••••••••"
+                                    class="block w-full rounded-lg border border-slate-200 pl-3.5 sm:pl-4 pr-11 py-2.5 sm:py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors @error('current_password') border-rose-300 bg-rose-50/30 text-rose-900 @enderror"
+                                >
+                                <button
+                                    type="button"
+                                    @click="show = !show"
+                                    class="absolute inset-y-0 right-0 w-10 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                                    :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                                >
+                                    <span x-show="!show" class="inline-flex"><i data-lucide="eye" class="w-4 h-4"></i></span>
+                                    <span x-show="show" x-cloak class="inline-flex"><i data-lucide="eye-off" class="w-4 h-4"></i></span>
+                                </button>
+                            </div>
+                            @error('current_password')
+                                <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
+                            @enderror
                         </div>
-                        @error('current_password')
-                            <p class="mt-1.5 text-xs text-rose-600 font-medium">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @endif
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div x-data="{ show: false }">
@@ -230,7 +249,7 @@
                             icon="key-round"
                             class="w-full sm:w-auto"
                         >
-                            Perbarui Kata Sandi
+                            {{ $user->needs_password_setup ? 'Buat Kata Sandi' : 'Perbarui Kata Sandi' }}
                         </x-button>
                     </div>
                 </form>

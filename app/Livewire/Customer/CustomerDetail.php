@@ -4,6 +4,7 @@ namespace App\Livewire\Customer;
 
 use App\Models\Customer;
 use App\Models\ServiceOrder;
+use App\Services\IndonesianPhone;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -63,7 +64,7 @@ class CustomerDetail extends Component
     public function openEditModal(): void
     {
         $this->name = $this->customer->name;
-        $this->phone = $this->customer->phone ?? '';
+        $this->phone = IndonesianPhone::national($this->customer->phone);
         $this->email = $this->customer->email ?? '';
         $this->address = $this->customer->address ?? '';
         $this->notes = $this->customer->notes ?? '';
@@ -75,7 +76,7 @@ class CustomerDetail extends Component
     {
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new IndonesianPhone],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:500'],

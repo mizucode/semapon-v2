@@ -100,17 +100,21 @@
                                     </x-tooltip>
                                 </td>
                                 <td class="py-3.5 px-5 whitespace-nowrap">
-                                    <x-tooltip text="Kirim pesan WhatsApp" class="inline-block">
-                                        <a
-                                            href="https://wa.me/{{ $customer->formatted_phone }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="inline-flex items-center gap-1.5 text-xs font-normal text-slate-700 hover:text-emerald-600 transition-colors"
-                                        >
-                                            <x-whatsapp-icon class="w-4 h-4 text-emerald-600 shrink-0" />
-                                            <span>{{ $customer->phone }}</span>
-                                        </a>
-                                    </x-tooltip>
+                                    @if ($customer->formatted_phone)
+                                        <x-tooltip text="Kirim pesan WhatsApp" class="inline-block">
+                                            <a
+                                                href="https://wa.me/{{ $customer->formatted_phone }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="inline-flex items-center gap-1.5 text-xs font-normal text-slate-700 hover:text-emerald-600 transition-colors"
+                                            >
+                                                <x-whatsapp-icon class="w-4 h-4 text-emerald-600 shrink-0" />
+                                                <span>{{ $customer->display_phone }}</span>
+                                            </a>
+                                        </x-tooltip>
+                                    @else
+                                        {{ $customer->display_phone }}
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-5 text-xs text-slate-500 font-normal">
                                     @if($customer->address)
@@ -165,7 +169,7 @@
                             <div class="flex items-center justify-between gap-2 tabular-nums">
                                 <span class="inline-flex items-center gap-2 min-w-0 truncate font-medium text-slate-700">
                                     <x-whatsapp-icon class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                    <span class="truncate">{{ $customer->phone }}</span>
+                                    <span class="truncate">{{ $customer->display_phone }}</span>
                                 </span>
                                 @if(($customer->devices_count ?? 0) > 0)
                                     <span class="inline-flex items-center gap-1.5 text-slate-500 whitespace-nowrap shrink-0">
@@ -249,16 +253,7 @@
                             <label for="c_phone" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
                                 No. WhatsApp / HP <span class="text-rose-500">*</span>
                             </label>
-                            <input
-                                wire:model="phone"
-                                type="tel"
-                                inputmode="tel"
-                                id="c_phone"
-                                autocomplete="tel"
-                                required
-                                placeholder="081234567890"
-                                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                            >
+                            <x-phone-input wire:model="phone" id="c_phone" required />
                             @error('phone') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 
@@ -339,15 +334,7 @@
                             <label for="e_phone" class="block text-sm font-semibold text-slate-800 mb-1.5 sm:mb-2">
                                 No. WhatsApp / HP <span class="text-rose-500">*</span>
                             </label>
-                            <input
-                                wire:model="phone"
-                                type="tel"
-                                inputmode="tel"
-                                id="e_phone"
-                                autocomplete="tel"
-                                required
-                                class="block w-full rounded-lg border border-slate-200 px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-all"
-                            >
+                            <x-phone-input wire:model="phone" id="e_phone" required />
                             @error('phone') <p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
 

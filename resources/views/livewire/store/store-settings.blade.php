@@ -108,12 +108,8 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1.5">No. Telepon / WhatsApp</label>
-                                <input
-                                    wire:model="phone"
-                                    type="tel"
-                                    id="phone"
-                                    class="block w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden transition-colors"
-                                >
+                                <x-phone-input wire:model="phone" id="phone" />
+                                @error('phone') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                             </div>
                             <div>
                                 <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Toko</label>
@@ -433,7 +429,7 @@
                                             @if ($phone || $email)
                                                 <p class="text-[10.5px] text-slate-600 mt-0.5 leading-snug">
                                                     @if ($phone)
-                                                        <span class="whitespace-nowrap">Telp/WA: {{ $phone }}</span>
+                                                        <span class="whitespace-nowrap">Telp/WA: {{ \App\Services\IndonesianPhone::display($phone) }}</span>
                                                     @endif
                                                     @if ($phone && $email)
                                                         <span class="mx-1.5 text-slate-300">|</span>
@@ -481,7 +477,7 @@
                                                     </div>
                                                     <div class="grid grid-cols-[80px_1fr] gap-2">
                                                         <dt class="text-slate-500">No. Telepon</dt>
-                                                        <dd class="font-medium text-slate-900">081234567890</dd>
+                                                        <dd class="font-medium text-slate-900">+62 812-3456-7890</dd>
                                                     </div>
                                                 </dl>
                                             </div>

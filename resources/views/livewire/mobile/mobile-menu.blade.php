@@ -73,9 +73,20 @@
                 <a href="{{ route('subscriptions.index') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-8 h-8 rounded-lg bg-yellow-50 text-yellow-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="sparkle" class="w-4 h-4"></i>
+                            <i data-lucide="credit-card" class="w-4 h-4"></i>
                         </div>
                         <span class="text-sm font-semibold text-slate-800 truncate">Paket Langganan</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </a>
+            @endif
+            @if($role !== 'technician')
+                <a href="{{ route('guide') }}" wire:navigate class="flex items-center justify-between px-4 py-3 hover:bg-slate-50 active:bg-slate-100 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="book-open" class="w-4 h-4"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-800 truncate">Panduan Penggunaan</span>
                     </div>
                     <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                 </a>

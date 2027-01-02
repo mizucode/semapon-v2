@@ -4,6 +4,7 @@ namespace App\Livewire\Profile;
 
 use App\Notifications\AccessCode;
 use App\Notifications\EmailChanged;
+use App\Services\IndonesianPhone;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ class UserProfile extends Component
         if ($user) {
             $this->name = $user->name;
             $this->email = $user->email;
-            $this->phone = $user->phone ?? '';
+            $this->phone = IndonesianPhone::national($user->phone);
             $this->current_avatar_path = $user->avatar_path;
         }
     }
@@ -137,7 +138,7 @@ class UserProfile extends Component
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new IndonesianPhone],
         ]);
 
         if ($user->email !== $validated['email']) {
@@ -199,7 +200,7 @@ class UserProfile extends Component
 
         $this->validate(['pendingEmail' => 'required|email|unique:users,email']);
         $oldEmail = $user->email;
-        $user->forceFill([...$pending['changes'], 'email_verified_at' => now(), 'remember_token' => Str::random(60)])->save();
+        $user->forceFill([...$pending['changes'], 'google_id' => null, 'email_verified_at' => now(), 'remember_token' => Str::random(60)])->save();
         $this->revokeOtherSessions();
         Cache::forget($key);
         $this->reset('pendingEmail', 'emailCode');
@@ -221,12 +222,20 @@ class UserProfile extends Component
 
     public function updatePassword(): void
     {
+        $user = Auth::user();
+        if ($user->needs_password_setup && (! $user->google_id || session('password_setup_until', 0) <= now()->timestamp)) {
+            $this->reset('new_password', 'new_password_confirmation');
+            $this->addError('new_password', 'Keluar dan masuk kembali dengan Google untuk membuat kata sandi.');
+
+            return;
+        }
+
         $this->validate([
-            'current_password' => ['required', 'string', 'current_password'],
-            'new_password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'current_password' => $user->needs_password_setup ? ['exclude'] : ['required', 'string', 'current_password'],
+            'new_password' => ['required', 'string', 'confirmed', 'max:128', Password::defaults()],
         ]);
 
-        $user = Auth::user();
+        session()->forget('password_setup_until');
         $user->update([
             'password' => Hash::make($this->new_password),
         ]);

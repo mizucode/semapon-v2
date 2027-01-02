@@ -6,6 +6,7 @@ use App\Models\StoreMembership;
 use App\Models\TechnicianProfile;
 use App\Models\User;
 use App\Notifications\EmailChanged;
+use App\Services\IndonesianPhone;
 use App\Services\TenantContext;
 use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +100,7 @@ class TechnicianIndex extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new IndonesianPhone],
             'password' => ['required', 'string', 'min:8'],
             'specialization' => ['required', 'string', 'max:100'],
             'employment_type' => ['required', 'in:salary,commission'],
@@ -206,7 +207,7 @@ class TechnicianIndex extends Component
         $this->editingTechnicianId = $tech->id;
         $this->name = $tech->user->name;
         $this->email = $tech->user->email;
-        $this->phone = $tech->user->phone ?? '';
+        $this->phone = IndonesianPhone::national($tech->user->phone);
         $this->specialization = $tech->specialization ?? 'All-Round';
         $this->employment_type = $tech->isSalaried() ? 'salary' : 'commission';
         $this->commission_type = $tech->commission_type;
@@ -229,7 +230,7 @@ class TechnicianIndex extends Component
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($tech->user_id)],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new IndonesianPhone],
             'specialization' => ['required', 'string', 'max:100'],
             'employment_type' => ['required', 'in:salary,commission'],
             'commission_type' => $isSalary

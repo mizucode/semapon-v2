@@ -4,6 +4,7 @@ namespace App\Livewire\Customer;
 
 use App\Models\Customer;
 use App\Models\CustomerDevice;
+use App\Services\IndonesianPhone;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -38,7 +39,7 @@ class CustomerIndex extends Component
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new IndonesianPhone],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -78,7 +79,7 @@ class CustomerIndex extends Component
         $customer = Customer::findOrFail($id);
         $this->editingCustomerId = $customer->id;
         $this->name = $customer->name;
-        $this->phone = $customer->phone;
+        $this->phone = IndonesianPhone::national($customer->phone);
         $this->email = $customer->email ?? '';
         $this->address = $customer->address ?? '';
         $this->notes = $customer->notes ?? '';
@@ -110,7 +111,7 @@ class CustomerIndex extends Component
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->where('name', 'like', "%{$this->search}%")
-                        ->orWhere('phone', 'like', "%{$this->search}%")
+                        ->orWherePhoneMatches($this->search)
                         ->orWhere('email', 'like', "%{$this->search}%");
                 });
             })

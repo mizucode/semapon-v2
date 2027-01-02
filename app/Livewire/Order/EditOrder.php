@@ -7,6 +7,7 @@ use App\Models\CustomerDevice;
 use App\Models\DeviceCatalog;
 use App\Models\ServiceOrder;
 use App\Services\ImageOptimizer;
+use App\Services\IndonesianPhone;
 use App\Services\TenantContext;
 use App\Traits\Livewire\Concerns\ChecksPlanAccess;
 use Illuminate\Http\UploadedFile;
@@ -101,7 +102,7 @@ class EditOrder extends Component
         if ($this->order->customer) {
             $this->customer_id = $this->order->customer->id;
             $this->customer_name = $this->order->customer->name;
-            $this->customer_phone = $this->order->customer->phone;
+            $this->customer_phone = IndonesianPhone::national($this->order->customer->phone);
             $this->customer_email = $this->order->customer->email ?? '';
             $this->customer_address = $this->order->customer->address ?? '';
             $this->is_new_customer = false;
@@ -157,51 +158,12 @@ class EditOrder extends Component
         $this->customer_mode = $value ? 'new' : 'existing';
     }
 
-    public function updatedCustomerPhone(string $value): void
-    {
-        $normalized = self::normalizePhoneNumber($value);
-        if ($this->customer_phone !== $normalized) {
-            $this->customer_phone = $normalized;
-        }
-    }
-
-    public static function normalizePhoneNumber(?string $phone): string
-    {
-        if (! $phone) {
-            return '';
-        }
-
-        $digits = preg_replace('/\D+/', '', $phone);
-
-        if (empty($digits)) {
-            return '';
-        }
-
-        if (str_starts_with($digits, '628')) {
-            $digits = '08'.substr($digits, 3);
-        } elseif (str_starts_with($digits, '62')) {
-            $digits = '0'.substr($digits, 2);
-        } elseif (str_starts_with($digits, '8')) {
-            $digits = '08'.substr($digits, 1);
-        } elseif (strlen($digits) >= 2 && str_starts_with($digits, '0') && $digits[1] !== '8') {
-            $digits = '08'.substr($digits, 1);
-        } elseif (! str_starts_with($digits, '0')) {
-            $digits = '08'.$digits;
-        }
-
-        if (strlen($digits) > 16) {
-            $digits = substr($digits, 0, 16);
-        }
-
-        return $digits;
-    }
-
     public function selectCustomer(string $id): void
     {
         $customer = Customer::with('devices')->findOrFail($id);
         $this->customer_id = $customer->id;
         $this->customer_name = $customer->name;
-        $this->customer_phone = $customer->phone;
+        $this->customer_phone = IndonesianPhone::national($customer->phone);
         $this->customer_email = $customer->email ?? '';
         $this->customer_address = $customer->address ?? '';
         $this->is_new_customer = false;
@@ -324,10 +286,9 @@ class EditOrder extends Component
             'device_imei' => ['nullable', 'string', 'max:50'],
         ];
 
-        if ($this->is_new_customer) {
-            $this->customer_phone = self::normalizePhoneNumber($this->customer_phone);
+        if ($this->is_new_customer || ! $this->customer_id) {
             $rules['customer_name'] = ['required', 'string', 'max:255'];
-            $rules['customer_phone'] = ['required', 'string', 'regex:/^08[0-9]{8,14}$/'];
+            $rules['customer_phone'] = ['required', 'string', new IndonesianPhone];
         }
 
         if (! $this->customer_device_id) {
@@ -336,7 +297,6 @@ class EditOrder extends Component
         }
 
         $this->validate($rules, [
-            'customer_phone.regex' => 'Format nomor WhatsApp / HP harus diawali 08 dan terdiri dari 10-16 digit angka.',
             'device_brand.required' => 'Merek / Brand smartphone wajib diisi.',
             'device_model.required' => 'Model / Tipe HP wajib diisi.',
         ]);
@@ -380,9 +340,12 @@ class EditOrder extends Component
                 $this->customer_id = $customer->id;
             } else {
                 $customer = Customer::findOrFail($this->customer_id);
+                if ($this->customer_phone !== '' && $this->customer_phone !== IndonesianPhone::national($customer->phone)) {
+                    $this->validate(['customer_phone' => ['string', new IndonesianPhone]]);
+                    $customer->phone = $this->customer_phone;
+                }
                 $customer->update([
                     'name' => $this->customer_name ?: $customer->name,
-                    'phone' => $this->customer_phone ?: $customer->phone,
                     'email' => $this->customer_email ?: $customer->email,
                     'address' => $this->customer_address ?: $customer->address,
                 ]);
@@ -459,15 +422,10 @@ class EditOrder extends Component
         $matchingCustomers = collect();
         if ($this->customer_mode === 'existing' && strlen(trim($this->customer_search)) >= 2) {
             $rawTerm = trim($this->customer_search);
-            $normalizedTerm = self::normalizePhoneNumber($rawTerm);
 
             $matchingCustomers = Customer::with('devices')
-                ->where(function ($q) use ($rawTerm, $normalizedTerm) {
-                    $q->where('phone', 'like', "%{$rawTerm}%")
-                        ->orWhere('name', 'like', "%{$rawTerm}%");
-                    if (! empty($normalizedTerm)) {
-                        $q->orWhere('phone', 'like', "%{$normalizedTerm}%");
-                    }
+                ->where(function ($q) use ($rawTerm) {
+                    $q->where('name', 'like', "%{$rawTerm}%")->orWherePhoneMatches($rawTerm);
                 })
                 ->latest()
                 ->take(6)
@@ -476,7 +434,7 @@ class EditOrder extends Component
 
         $duplicateCustomer = null;
         if ($this->customer_mode === 'new' && strlen(trim($this->customer_phone)) >= 5) {
-            $duplicateCustomer = Customer::where('phone', $this->customer_phone)
+            $duplicateCustomer = Customer::whereIn('phone', IndonesianPhone::variants($this->customer_phone))
                 ->when($this->customer_id, fn ($q) => $q->where('id', '!=', $this->customer_id))
                 ->first();
         }

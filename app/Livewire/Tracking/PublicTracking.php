@@ -3,6 +3,7 @@
 namespace App\Livewire\Tracking;
 
 use App\Models\ServiceOrder;
+use App\Services\IndonesianPhone;
 use App\Services\TrackingTokenService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ class PublicTracking extends Component
 
         $matched = strlen($inputDigits) === 4
             ? substr($expectedDigits, -4) === $inputDigits
-            : $this->normalizeIndoPhone($inputDigits) === $this->normalizeIndoPhone($expectedDigits);
+            : IndonesianPhone::national($inputDigits) === IndonesianPhone::national($expectedDigits);
 
         if (strlen($inputDigits) < 4 || ! $matched) {
             RateLimiter::hit($orderKey, 900);
@@ -97,15 +98,6 @@ class PublicTracking extends Component
     private function extractDigits(string $value): string
     {
         return (string) preg_replace('/\D+/', '', $value);
-    }
-
-    private function normalizeIndoPhone(string $digits): string
-    {
-        if (str_starts_with($digits, '62')) {
-            return '0'.substr($digits, 2);
-        }
-
-        return $digits;
     }
 
     public function render(): View

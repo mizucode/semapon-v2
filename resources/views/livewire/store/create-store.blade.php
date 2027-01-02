@@ -15,8 +15,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
                 <label for="phone" class="auth-label">WhatsApp toko</label>
-                <input wire:model="phone" type="tel" id="phone" autocomplete="tel" maxlength="20" placeholder="081234567890"
-                    class="auth-field" aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}">
+                <x-phone-input wire:model="phone" id="phone" :auth="true" />
                 @error('phone')
                     <p role="alert" class="auth-error">{{ $message }}</p>
                 @enderror

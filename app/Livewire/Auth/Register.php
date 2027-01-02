@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Models\User;
 use App\Services\EmailChallenge;
+use App\Services\IndonesianPhone;
 use App\Services\Turnstile;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\View\View;
@@ -37,15 +38,8 @@ class Register extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'regex:/^08[1-9][0-9]{7,10}$/D'],
+            'phone' => ['required', 'string', new IndonesianPhone],
             'password' => ['required', 'string', 'confirmed', 'max:128', Password::defaults()],
-        ];
-    }
-
-    protected function messages(): array
-    {
-        return [
-            'phone.regex' => 'Gunakan nomor HP Indonesia yang valid (10–13 digit).',
         ];
     }
 
@@ -58,7 +52,6 @@ class Register extends Component
             throw ValidationException::withMessages(['email' => 'Pendaftaran dibatasi. Silakan coba lagi nanti.']);
         }
 
-        $this->phone = preg_replace('/^(?:\+?62|0)?(?=8)/', '0', trim($this->phone));
         $validated = $this->validate();
 
         try {
@@ -87,8 +80,8 @@ class Register extends Component
         event(new Registered($user));
 
         $this->reset('password', 'password_confirmation');
-        $challenge->send($user);
-        $this->redirect(route('login', absolute: false));
+        $challenge->send($user, registration: true);
+        $this->redirect(route('verification.notice', absolute: false));
     }
 
     public function render(): View

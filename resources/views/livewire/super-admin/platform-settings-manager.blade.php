@@ -14,13 +14,15 @@
                     @error('platform_name') <p class="text-2xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Email Dukungan</label>
-                    <input type="email" wire:model="support_email" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    <label for="support-email" class="block font-semibold text-slate-700 mb-1">Email Dukungan</label>
+                    <input id="support-email" type="email" wire:model="support_email" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    <p class="mt-1 text-slate-500">Alamat ini tampil di <a href="{{ route('help') }}" target="_blank" rel="noopener" class="text-primary-600 underline">Pusat Bantuan</a>, Ketentuan Layanan, dan Kebijakan Privasi.</p>
                     @error('support_email') <p class="text-2xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">WhatsApp Dukungan</label>
-                    <input type="text" wire:model="support_whatsapp" placeholder="08..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    <label for="support-whatsapp" class="block font-semibold text-slate-700 mb-1">WhatsApp Dukungan</label>
+                    <x-phone-input wire:model="support_whatsapp" id="support-whatsapp" />
+                    @error('support_whatsapp') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>

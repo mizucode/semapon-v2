@@ -35,7 +35,7 @@
                 <dt class="text-xs font-normal text-slate-500">No. WhatsApp / HP</dt>
                 <dd class="mt-1 text-sm font-medium text-slate-900 tabular-nums truncate">
                     @if($customer->phone)
-                        {{ $customer->phone }}
+                        {{ $customer->display_phone }}
                     @else
                         <span class="text-slate-400 font-normal">Belum diisi</span>
                     @endif
@@ -320,13 +320,7 @@
                     <label for="detail_edit_phone" class="block text-sm font-semibold text-slate-800 mb-1.5">
                         No. WhatsApp / HP <span class="text-rose-500">*</span>
                     </label>
-                    <input
-                        wire:model="phone"
-                        id="detail_edit_phone"
-                        type="text"
-                        required
-                        class="block w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                    >
+                    <x-phone-input wire:model="phone" id="detail_edit_phone" required />
                     @error('phone') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
                 </div>
 

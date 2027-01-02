@@ -81,7 +81,7 @@
                                 <span class="font-bold text-slate-900 block">{{ $user->name }}</span>
                                 <span class="text-2xs text-slate-500 block">{{ $user->email }}</span>
                                 @if ($user->phone)
-                                    <span class="text-2xs text-slate-400">{{ $user->phone }}</span>
+                                    <span class="text-2xs text-slate-400">{{ $user->display_phone }}</span>
                                 @endif
                             </td>
                             <td class="py-3 px-4">

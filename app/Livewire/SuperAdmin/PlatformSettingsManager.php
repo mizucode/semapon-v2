@@ -4,6 +4,7 @@ namespace App\Livewire\SuperAdmin;
 
 use App\Models\Plan;
 use App\Models\PlatformSetting;
+use App\Services\IndonesianPhone;
 use App\Services\MidtransService;
 use App\Services\SuperAdminService;
 use Illuminate\Support\Facades\Auth;
@@ -41,7 +42,7 @@ class PlatformSettingsManager extends PlatformComponent
 
         $this->platform_name = (string) PlatformSetting::getValue('platform_name', 'SEMAPON');
         $this->support_email = (string) PlatformSetting::getValue('support_email', 'support@semapon.com');
-        $this->support_whatsapp = (string) PlatformSetting::getValue('support_whatsapp', '');
+        $this->support_whatsapp = IndonesianPhone::national(PlatformSetting::getValue('support_whatsapp', ''));
         $this->default_trial_days = (int) PlatformSetting::getValue('default_trial_days', config('semapon.trial_days', 14));
         $this->grace_period_days = (int) PlatformSetting::getValue('grace_period_days', config('semapon.grace_period_days', 3));
 
@@ -57,7 +58,7 @@ class PlatformSettingsManager extends PlatformComponent
             'paymentMethods.*' => ['string', 'distinct', Rule::in(MidtransService::paymentMethodCodes())],
             'platform_name' => ['required', 'string', 'max:80'],
             'support_email' => ['required', 'email', 'max:120'],
-            'support_whatsapp' => ['nullable', 'string', 'max:30'],
+            'support_whatsapp' => ['nullable', 'string', new IndonesianPhone],
             'default_trial_days' => ['required', 'integer', 'min:0', 'max:90'],
             'grace_period_days' => ['required', 'integer', 'min:0', 'max:30'],
 
@@ -68,6 +69,7 @@ class PlatformSettingsManager extends PlatformComponent
             'paymentMethods.*.in' => 'Metode pembayaran tidak tersedia.',
         ]);
 
+        $validated['support_whatsapp'] = IndonesianPhone::canonical($validated['support_whatsapp'] ?? null) ?? '';
         $validated['midtrans_payment_methods'] = $validated['useMidtransDefaults'] ? '' : implode(',', $validated['paymentMethods']);
         unset($validated['useMidtransDefaults'], $validated['paymentMethods']);
 

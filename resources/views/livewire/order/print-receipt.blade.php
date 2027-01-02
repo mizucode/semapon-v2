@@ -370,7 +370,7 @@
                     <p class="text-[10px] leading-tight mt-1">{{ $store->address }}</p>
                 @endif
                 @if ($store?->phone)
-                    <p class="text-[10px] mt-0.5">Telp/WA: {{ $store->phone }}</p>
+                    <p class="text-[10px] mt-0.5">Telp/WA: {{ $store->display_phone }}</p>
                 @endif
 
                 <div class="mt-2 pt-1.5 border-t border-dashed border-black">
@@ -402,7 +402,7 @@
                                 <tr>
                                     <td class="py-0.5 pr-1.5 align-top whitespace-nowrap">No. HP</td>
                                     <td class="py-0.5 pr-1.5 align-top">:</td>
-                                    <td class="py-0.5 align-top">{{ $order->customer->phone }}</td>
+                                    <td class="py-0.5 align-top">{{ $order->customer->display_phone }}</td>
                                 </tr>
                             @endif
                         @endif
@@ -643,7 +643,7 @@
                         @if ($store?->phone || $store?->email)
                             <p class="{{ $format === 'a5' ? 'text-[9.5px]' : 'text-[11px]' }} text-slate-600 mt-0.5 leading-snug">
                                 @if ($store?->phone)
-                                    <span class="whitespace-nowrap">Telp/WA: {{ $store->phone }}</span>
+                                    <span class="whitespace-nowrap">Telp/WA: {{ $store->display_phone }}</span>
                                 @endif
                                 @if ($store?->phone && $store?->email)
                                     <span class="{{ $format === 'a5' ? 'mx-1' : 'mx-1.5' }} text-slate-300">|</span>
@@ -697,7 +697,7 @@
                                 </div>
                                 <div class="grid {{ $isA5 ? 'grid-cols-[70px_1fr]' : 'grid-cols-[84px_1fr]' }} gap-2">
                                     <dt class="text-slate-500">No. Telepon</dt>
-                                    <dd class="font-medium text-slate-900">{{ $order->customer?->phone ?: '-' }}</dd>
+                                    <dd class="font-medium text-slate-900">{{ $order->customer?->display_phone ?: '-' }}</dd>
                                 </div>
                             </dl>
                         </div>

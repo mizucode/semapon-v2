@@ -166,7 +166,7 @@ class UserManager extends PlatformComponent
             $query->where(function ($q) use ($needle) {
                 $q->where('name', 'like', "%{$needle}%")
                     ->orWhere('email', 'like', "%{$needle}%")
-                    ->orWhere('phone', 'like', "%{$needle}%");
+                    ->orWherePhoneMatches($needle);
             });
         }
 

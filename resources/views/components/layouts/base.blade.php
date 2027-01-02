@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-    @if (request()->routeIs('home', 'tracking.lookup', 'tracking.show', 'login', 'register', 'password.request', 'password.reset', 'stores.create', 'terms', 'privacy'))
+    @if (request()->routeIs('home', 'tracking.lookup', 'tracking.show', 'login', 'register', 'verification.notice', 'password.request', 'password.reset', 'stores.create', 'terms', 'privacy', 'help'))
         <link rel="preload" href="{{ asset('assets/fonts/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
         <style>
             @font-face {

@@ -75,7 +75,7 @@
             @endif
 
             <!-- WhatsApp Update Link -->
-            @if ($order->customer && $order->customer->whatsapp_number)
+            @if ($order->customer && $order->customer->formatted_phone)
                 @php
                     $trackingUrl = route('tracking.show', $order->order_number);
                     $waTemplate = (string) ((\App\Services\PlanAccess::forStore($order->store)['whatsapp_template'] ? $order->store->getSetting('whatsapp_template') : null) ?: \App\Livewire\Store\StoreSettings::DEFAULT_WHATSAPP_TEMPLATE);
@@ -90,7 +90,7 @@
                         '{link_tracking}' => $trackingUrl,
                         '{nama_toko}' => $order->store?->name ?? config('app.name', 'SEMAPON'),
                     ]);
-                    $waLink = "https://wa.me/{$order->customer->whatsapp_number}?text=" . rawurlencode($waText);
+                    $waLink = "https://wa.me/{$order->customer->formatted_phone}?text=" . rawurlencode($waText);
                 @endphp
                 <a href="{{ $waLink }}" target="_blank"
                     class="h-10 px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
@@ -238,13 +238,13 @@
                         <div>
                             <dt class="text-xs font-normal text-slate-500">No. WhatsApp / HP</dt>
                             <dd class="mt-0.5 text-sm font-medium text-slate-900 break-words">
-                                @if ($order->customer->phone)
+                                @if ($order->customer->formatted_phone)
                                     <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank"
                                         class="text-slate-900 hover:text-emerald-700 hover:underline inline-flex items-center gap-1.5 group"
                                         title="Buka WhatsApp">
                                         <x-whatsapp-icon
                                             class="w-4 h-4 text-emerald-600 group-hover:text-emerald-700 shrink-0" />
-                                        <span>{{ $order->customer->phone }}</span>
+                                        <span>{{ $order->customer->display_phone }}</span>
                                     </a>
                                 @else
                                     <span class="text-slate-400 font-normal">Tidak tersedia</span>
@@ -1870,7 +1870,7 @@
                 '{link_tracking}' => $invoiceTrackingUrl,
                 '{nama_toko}' => $invoiceStoreName,
             ]);
-            $invoiceWaNumber = filled($order->customer?->phone) ? $order->customer->formatted_phone : null;
+            $invoiceWaNumber = $order->customer?->formatted_phone;
         @endphp
         <x-modal
             wire:key="modal-send-invoice"

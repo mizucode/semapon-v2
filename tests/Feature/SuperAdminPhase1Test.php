@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Auth\Login;
+use App\Livewire\Auth\VerifyEmail;
 use App\Livewire\SuperAdmin\StoreManager;
 use App\Livewire\SuperAdmin\SuperAdminActivityLogIndex;
 use App\Livewire\SuperAdmin\UserManager;
@@ -129,10 +130,11 @@ test('login redirects super admin to superadmin dashboard and records last_login
     $login = Livewire::test(Login::class)
         ->set('email', $this->superAdmin->email)
         ->set('password', 'password')
-        ->call('login')->assertSee('Kode verifikasi');
+        ->call('login')->assertRedirect(route('verification.notice', absolute: false));
     $this->assertGuest();
     Notification::assertSentTo($this->superAdmin, AccessCode::class);
     $code = Notification::sent($this->superAdmin, AccessCode::class)->first()->code;
+    $login = Livewire::test(VerifyEmail::class);
     $login->set('code', '000000')->call('verifyCode')->assertHasErrors('code');
     $this->assertGuest();
     $login->set('code', $code)->call('verifyCode')

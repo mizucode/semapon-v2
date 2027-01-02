@@ -71,7 +71,7 @@
                         @if ($interactive)
                             <td class="py-3 px-5 text-right whitespace-nowrap">
                                 <div class="flex items-center justify-end gap-2">
-                                    @if($order->customer->phone)
+                                    @if($order->customer->formatted_phone)
                                         <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank"
                                             rel="noopener noreferrer"
                                             class="inline-flex shrink-0 items-center justify-center h-8 px-3 gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all active:translate-y-px cursor-pointer"
@@ -129,8 +129,8 @@
                 @if ($interactive)
                     <!-- 4. Action Buttons -->
                     <div
-                        class="pt-3.5 border-t border-slate-100 grid {{ $order->customer->phone ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
-                        @if($order->customer->phone)
+                        class="pt-3.5 border-t border-slate-100 grid {{ $order->customer->formatted_phone ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
+                        @if($order->customer->formatted_phone)
                             <x-button
                                 href="https://wa.me/{{ $order->customer->formatted_phone }}"
                                 target="_blank"

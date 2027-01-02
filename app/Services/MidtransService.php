@@ -112,9 +112,13 @@ class MidtransService
             'customer_details' => [
                 'first_name' => $owner?->name ?? $store?->name ?? 'Pelanggan SEMAPON',
                 'email' => $owner?->email ?? $store?->email ?? 'billing@semapon.com',
-                'phone' => $store?->phone ?? $owner?->phone ?? '081234567890',
             ],
         ];
+
+        $phone = $store?->formatted_phone ?: $owner?->formatted_phone;
+        if ($phone) {
+            $payload['customer_details']['phone'] = $phone;
+        }
 
         $methods = self::enabledPayments();
         if ($methods === []) {

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Store;
 
+use App\Services\IndonesianPhone;
 use App\Services\PlanAccess;
 use App\Services\TenantContext;
 use App\Traits\Livewire\Concerns\ChecksPlanAccess;
@@ -76,7 +77,7 @@ class StoreSettings extends Component
 
         if ($store) {
             $this->name = $store->name;
-            $this->phone = $store->phone ?? '';
+            $this->phone = IndonesianPhone::national($store->phone);
             $this->email = $store->email ?? '';
             $this->address = $store->address ?? '';
             $this->current_logo_path = $store->logo_path;
@@ -227,7 +228,9 @@ class StoreSettings extends Component
         try {
             $validated = $this->validate([
                 'name' => ['required', 'string', 'max:255'],
-                'phone' => ['nullable', 'string', 'max:20'],
+                'phone' => $this->phone === IndonesianPhone::national($store->phone)
+                    ? ['exclude']
+                    : ['nullable', 'string', new IndonesianPhone],
                 'email' => ['nullable', 'email', 'max:255'],
                 'address' => ['nullable', 'string', 'max:500'],
                 'receipt_header' => $features['receipt_header'] ? ['nullable', 'string', 'max:255'] : ['exclude'],
@@ -269,7 +272,9 @@ class StoreSettings extends Component
         }
 
         $store->name = $validated['name'];
-        $store->phone = $validated['phone'];
+        if (array_key_exists('phone', $validated)) {
+            $store->phone = $validated['phone'];
+        }
         $store->email = $validated['email'];
         $store->address = $validated['address'];
 

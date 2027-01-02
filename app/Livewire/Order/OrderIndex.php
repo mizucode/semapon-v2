@@ -57,7 +57,7 @@ class OrderIndex extends Component
             ->when(trim($this->search) !== '', function (Builder $query): void {
                 $pattern = '%'.trim($this->search).'%';
                 $customers = Customer::select('id')->where(function (Builder $customers) use ($pattern): void {
-                    $customers->where('name', 'like', $pattern)->orWhere('phone', 'like', $pattern);
+                    $customers->where('name', 'like', $pattern)->orWherePhoneMatches(trim($this->search));
                 });
                 $devices = CustomerDevice::select('id')->where(function (Builder $devices) use ($pattern): void {
                     $devices->where('brand', 'like', $pattern)->orWhere('model', 'like', $pattern)->orWhere('imei', 'like', $pattern);

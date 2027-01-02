@@ -16,6 +16,7 @@ use App\Models\StoreMembership;
 use App\Models\TechnicianProfile;
 use App\Models\User;
 use App\Services\FinanceService;
+use App\Services\IndonesianPhone;
 use App\Services\ReportService;
 use App\Services\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
@@ -354,15 +355,34 @@ test('service order data is isolated between different tenants', function () {
     $response->assertStatus(404);
 });
 
-test('customer phone is normalized to 08 format on intake', function () {
-    expect(CreateOrder::normalizePhoneNumber('+628-591-101-090-54'))->toBe('0859110109054');
-    expect(CreateOrder::normalizePhoneNumber('+6281234567890'))->toBe('081234567890');
-    expect(CreateOrder::normalizePhoneNumber('6281234567890'))->toBe('081234567890');
-    expect(CreateOrder::normalizePhoneNumber('81234567890'))->toBe('081234567890');
-    expect(CreateOrder::normalizePhoneNumber('081234567890'))->toBe('081234567890');
-    expect(CreateOrder::normalizePhoneNumber('adsdwad'))->toBe('');
-    expect(strlen(CreateOrder::normalizePhoneNumber('0812345678901234567890')))->toBe(16);
+test('customer phone accepts Indonesian mobile prefixes without changing subscriber digits', function (string $input) {
+    expect(IndonesianPhone::canonical($input))->toBe('6281234567890');
+})->with(['+62 812-3456-7890', '6281234567890', '81234567890', '081234567890', '+62 (0)81234567890']);
+
+test('order intake finds legacy local numbers and warns before adding a duplicate', function () {
+    $this->actingAs($this->ownerUser);
+    Customer::whereKey($this->customer->id)->update(['phone' => '081234567890']);
+
+    Livewire::test(CreateOrder::class)
+        ->set('customer_mode', 'existing')
+        ->set('customer_search', '+62 812-3456-7890')
+        ->assertViewHas('matchingCustomers', fn ($matches): bool => $matches->contains($this->customer))
+        ->set('customer_mode', 'new')
+        ->set('customer_phone', '81234567890')
+        ->assertSee('sudah terdaftar atas nama')
+        ->assertSee('+62 812-3456-7890');
 });
+
+test('invalid customer numbers are not truncated or assigned a mobile prefix', function (string $input) {
+    $this->actingAs($this->ownerUser);
+    session(['active_store_id' => $this->store->id]);
+
+    Livewire::test(CreateOrder::class)
+        ->set('customer_mode', 'new')
+        ->set('customer_phone', $input)
+        ->call('storeOrder')
+        ->assertHasErrors('customer_phone');
+})->with(['0812345678901234567890', '021123456789', '0812abc3456789', '+6581234567']);
 
 test('user can create a service order with new customer and normalized phone', function () {
     $this->actingAs($this->ownerUser);
@@ -387,7 +407,7 @@ test('user can create a service order with new customer and normalized phone', f
     $this->assertDatabaseHas('customers', [
         'store_id' => $this->store->id,
         'name' => 'Andi Pratama',
-        'phone' => '081298765432',
+        'phone' => '6281298765432',
     ]);
 });
 
@@ -1055,6 +1075,7 @@ test('order detail provides send invoice modal and printable a4 invoice for unpa
 
     Livewire::test(OrderDetail::class, ['id' => $order->id])
         ->assertSee('Kirim Tagihan')
+        ->assertSee('https://wa.me/6281234567890?text=', false)
         ->assertSee('Cetak Invoice')
         ->assertSee('Kirim ke WhatsApp')
         ->assertSee('Sisa Tagihan')

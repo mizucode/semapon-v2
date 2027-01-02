@@ -4,6 +4,7 @@ use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
 use App\Livewire\Auth\ResetPassword;
+use App\Livewire\Auth\VerifyEmail;
 use App\Livewire\Profile\UserProfile;
 use App\Models\User;
 use App\Notifications\AccessCode;
@@ -74,7 +75,7 @@ test('new users can register', function () {
         ->set('password', 'password123')
         ->set('password_confirmation', 'password123')
         ->call('register')
-        ->assertRedirect(route('login', absolute: false));
+        ->assertRedirect(route('verification.notice', absolute: false));
 
     $this->assertGuest();
     $pending = User::where('email', 'budi@example.com')->firstOrFail();
@@ -82,8 +83,8 @@ test('new users can register', function () {
     Notification::assertSentTo($pending, AccessCode::class);
     $code = Notification::sent($pending, AccessCode::class)->first()->code;
 
-    Livewire::test(Login::class)->set('code', $code)->call('verifyCode')
-        ->assertRedirect(route('dashboard', absolute: false));
+    Livewire::test(VerifyEmail::class)->set('code', $code)->call('verifyCode')
+        ->assertRedirect(route('stores.create', absolute: false));
     expect($pending->fresh()->email_verified_at)->not->toBeNull();
 
     $this->assertAuthenticated();
@@ -208,7 +209,7 @@ test('users can view and update their profile', function () {
 
     $user->refresh();
     expect($user->name)->toBe('Nama Baru');
-    expect($user->phone)->toBe('0822222222');
+    expect($user->phone)->toBe('62822222222');
 });
 
 test('users can update their password', function () {

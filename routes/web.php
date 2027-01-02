@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\PrivateStoreFileController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
 use App\Http\Middleware\ResolveTenant;
@@ -8,6 +9,7 @@ use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
 use App\Livewire\Auth\ResetPassword;
+use App\Livewire\Auth\VerifyEmail;
 use App\Livewire\Customer\CustomerDetail;
 use App\Livewire\Customer\CustomerIndex;
 use App\Livewire\Dashboard\TenantDashboard;
@@ -64,6 +66,7 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
+Route::view('/bantuan', 'help')->name('help');
 Route::view('/ketentuan-layanan', 'terms')->name('terms');
 Route::view('/kebijakan-privasi', 'privacy')->name('privacy');
 
@@ -80,9 +83,16 @@ Route::get('/track/{token}', PublicTracking::class)
     ->middleware('throttle:60,1')
     ->name('tracking.show');
 
+Route::middleware('throttle:15,1')->prefix('auth/google')->name('google.')->group(function () {
+    Route::get('/', [GoogleAuthController::class, 'redirect'])->middleware('guest')->name('redirect');
+    Route::post('/link', [GoogleAuthController::class, 'link'])->middleware(['auth', 'throttle:5,1'])->name('link');
+    Route::get('/callback', [GoogleAuthController::class, 'callback'])->name('callback');
+});
+
 // Guest Authentication Routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', Login::class)->name('login');
+    Route::get('/verify-email', VerifyEmail::class)->name('verification.notice');
     Route::get('/register', Register::class)->name('register');
     Route::get('/forgot-password', ForgotPassword::class)->name('password.request');
     Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
@@ -130,6 +140,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware(ResolveTenant::class)->group(function () {
         Route::get('/dashboard', TenantDashboard::class)->name('dashboard');
         Route::get('/menu', MobileMenu::class)->name('menu');
+        Route::view('/panduan', 'guide')->name('guide');
 
         Route::get('/profile', UserProfile::class)->name('profile');
         Route::get('/settings/store', StoreSettings::class)->middleware('role:owner')->name('settings.store');

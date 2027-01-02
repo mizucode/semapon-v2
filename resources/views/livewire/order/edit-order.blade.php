@@ -78,7 +78,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center space-x-2">
-                                    <span class="text-sm font-bold text-slate-900">{{ $customer_phone }}</span>
+                                    <span class="text-sm font-bold text-slate-900">{{ \App\Services\IndonesianPhone::display($customer_phone) }}</span>
                                     <span class="px-2 py-0.5 text-3xs font-semibold rounded-full bg-emerald-600 text-white shadow-2xs">No. HP / WA</span>
                                 </div>
                                 <p class="text-xs text-slate-600 font-medium mt-0.5">{{ $customer_name }}</p>
@@ -124,7 +124,7 @@
                                         class="w-full flex items-center justify-between p-3 hover:bg-slate-50 text-left transition-colors cursor-pointer"
                                     >
                                         <div>
-                                            <span class="text-xs font-bold text-slate-900 block">{{ $match->phone }}</span>
+                                            <span class="text-xs font-bold text-slate-900 block">{{ $match->display_phone }}</span>
                                             <span class="text-2xs text-slate-500">{{ $match->name }}</span>
                                         </div>
                                         <div class="text-xs text-primary-600 font-semibold">
@@ -155,7 +155,7 @@
                 @if($duplicateCustomer)
                     <div class="p-3.5 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between text-xs text-blue-900">
                         <div>
-                            <span class="font-semibold">No. HP {{ $customer_phone }}</span> sudah terdaftar atas nama <strong>{{ $duplicateCustomer->name }}</strong>.
+                            <span class="font-semibold">No. HP {{ \App\Services\IndonesianPhone::display($customer_phone) }}</span> sudah terdaftar atas nama <strong>{{ $duplicateCustomer->name }}</strong>.
                         </div>
                         <button
                             type="button"
@@ -188,59 +188,7 @@
                         <label for="c_phone" class="block text-sm font-semibold text-slate-800 mb-2">
                             No. WhatsApp / HP <span class="text-rose-500">*</span>
                         </label>
-                        <input
-                            wire:model.live.debounce.300ms="customer_phone"
-                            type="tel"
-                            id="c_phone"
-                            :required="mode === 'new'"
-                            inputmode="numeric"
-                            maxlength="16"
-                            placeholder="081234567890"
-                            x-on:keydown="
-                                if ($event.key.length === 1 && !/\d/.test($event.key) && !$event.ctrlKey && !$event.metaKey && !$event.altKey) {
-                                    $event.preventDefault();
-                                }
-                            "
-                            x-on:paste="
-                                $event.preventDefault();
-                                let pasted = ($event.clipboardData || window.clipboardData).getData('text') || '';
-                                let digits = pasted.replace(/\D/g, '');
-                                if (digits.startsWith('628')) {
-                                    digits = '08' + digits.slice(3);
-                                } else if (digits.startsWith('62')) {
-                                    digits = '0' + digits.slice(2);
-                                } else if (digits.startsWith('8')) {
-                                    digits = '08' + digits.slice(1);
-                                } else if (digits.length >= 2 && digits.startsWith('0') && digits[1] !== '8') {
-                                    digits = '08' + digits.slice(1);
-                                } else if (digits.length >= 1 && !digits.startsWith('0')) {
-                                    digits = '08' + digits;
-                                }
-                                digits = digits.slice(0, 16);
-                                $el.value = digits;
-                                $wire.customer_phone = digits;
-                            "
-                            x-on:input="
-                                let val = $el.value.replace(/\D/g, '');
-                                if (val.startsWith('628')) {
-                                    val = '08' + val.slice(3);
-                                } else if (val.startsWith('62')) {
-                                    val = '0' + val.slice(2);
-                                } else if (val.startsWith('8')) {
-                                    val = '08' + val.slice(1);
-                                } else if (val.length >= 2 && val.startsWith('0') && val[1] !== '8') {
-                                    val = '08' + val.slice(1);
-                                } else if (val.length >= 1 && !val.startsWith('0')) {
-                                    val = '08' + val;
-                                }
-                                val = val.slice(0, 16);
-                                if ($el.value !== val) {
-                                    $el.value = val;
-                                }
-                                $wire.customer_phone = val;
-                            "
-                            class="block w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-hidden"
-                        >
+                        <x-phone-input wire:model.live.debounce.300ms="customer_phone" id="c_phone" x-bind:required="mode === 'new'" />
                         @error('customer_phone') <p class="mt-1 text-2xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
 

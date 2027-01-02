@@ -54,13 +54,13 @@ test('owner can create a new customer via livewire', function () {
     Livewire::actingAs($owner)
         ->test(CustomerIndex::class)
         ->set('name', 'Hendra Wijaya')
-        ->set('phone', '081298765432')
+        ->set('phone', '812 9876-5432')
         ->set('email', 'hendra@example.com')
         ->set('address', 'Jl. Sudirman No. 45')
         ->call('createCustomer')
         ->assertDispatched('toast');
 
-    $customer = Customer::where('phone', '081298765432')->first();
+    $customer = Customer::where('phone', '6281298765432')->first();
     expect($customer)->not->toBeNull();
     expect($customer->name)->toBe('Hendra Wijaya');
     expect($customer->store_id)->toBe($store->id);
@@ -209,6 +209,6 @@ test('owner can edit customer from customer detail page', function () {
         ->assertHasNoErrors();
 
     expect($customer->fresh()->name)->toBe('Ahmad Baru')
-        ->and($customer->fresh()->phone)->toBe('08999999999')
+        ->and($customer->fresh()->phone)->toBe('628999999999')
         ->and($customer->fresh()->address)->toBe('Jl. Merdeka No. 1');
 });

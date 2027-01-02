@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasPhone;
 use Database\Factories\StoreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -31,7 +32,7 @@ use Illuminate\Support\Str;
 class Store extends Model
 {
     /** @use HasFactory<StoreFactory> */
-    use HasFactory, HasUlids;
+    use HasFactory, HasPhone, HasUlids;
 
     protected function casts(): array
     {

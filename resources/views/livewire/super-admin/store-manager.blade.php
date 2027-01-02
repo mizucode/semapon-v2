@@ -199,7 +199,7 @@
                         <p class="text-2xs uppercase tracking-wider text-slate-400 font-semibold">Pemilik Toko</p>
                         <p class="font-bold text-slate-900">{{ $selectedStore->owner?->name ?? '-' }}</p>
                         <p class="text-slate-600">{{ $selectedStore->owner?->email ?? '-' }}</p>
-                        <p class="text-slate-500">{{ $selectedStore->phone ?? $selectedStore->owner?->phone ?? '-' }}</p>
+                        <p class="text-slate-500">{{ $selectedStore->display_phone ?: ($selectedStore->owner?->display_phone ?: '-') }}</p>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
                         <p class="text-2xs uppercase tracking-wider text-slate-400 font-semibold">Paket & Kuota</p>

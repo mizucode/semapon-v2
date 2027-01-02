@@ -2,9 +2,11 @@
 
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
+use App\Livewire\Auth\VerifyEmail;
 use App\Models\User;
 use App\Notifications\AccessCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -52,7 +54,7 @@ test('registration validates the Cloudflare action and hostname before sending a
     }
 
     $page->set('captcha', 'accepted')->call('register')->assertHasNoErrors();
-    $this->assertDatabaseHas('users', ['phone' => '081234567890', 'status' => 'pending_email']);
+    $this->assertDatabaseHas('users', ['phone' => '6281234567890', 'status' => 'pending_email']);
     $this->assertGuest();
     Http::assertSentCount(5);
 });
@@ -102,14 +104,14 @@ test('registration limits apply over both short and daily windows', function () 
 test('pending account codes expire and can be replaced by signing in again', function () {
     $user = User::factory()->unverified()->create(['status' => 'pending_email']);
     $login = Livewire::test(Login::class)->set('email', $user->email)
-        ->set('password', 'password')->call('login')->assertSee('Kode verifikasi');
+        ->set('password', 'password')->call('login')->assertRedirect(route('verification.notice', absolute: false));
     $code = Notification::sent($user, AccessCode::class)->first()->code;
     $this->travel(6)->minutes();
-    $login->set('code', $code)->call('verifyCode')->assertHasErrors('email');
+    Livewire::test(VerifyEmail::class)->set('code', $code)->call('verifyCode')->assertHasErrors('code');
     $this->assertGuest();
-    $login->set('password', 'password')->call('login');
+    Livewire::test(Login::class)->set('email', $user->email)->set('password', 'password')->call('login');
     $newCode = Notification::sent($user, AccessCode::class)->last()->code;
-    $login->set('code', $newCode)->call('verifyCode')->assertHasNoErrors();
+    Livewire::test(VerifyEmail::class)->set('code', $newCode)->call('verifyCode')->assertHasNoErrors();
     $this->assertAuthenticatedAs($user);
 });
 
@@ -139,6 +141,7 @@ test('code challenges lock after five errors and never activate the account', fu
     $login = Livewire::test(Login::class)->set('email', $user->email)
         ->set('password', 'password')->call('login');
     $code = Notification::sent($user, AccessCode::class)->first()->code;
+    $login = Livewire::test(VerifyEmail::class);
     foreach (range(1, 5) as $attempt) {
         $login->set('code', '000000')->call('verifyCode')->assertHasErrors('code');
     }
@@ -168,11 +171,11 @@ test('the code form keeps its CSRF token until sign in and cancels outstanding c
     $user = User::factory()->unverified()->create(['status' => 'pending_email']);
     $login = Livewire::test(Login::class)->set('email', $user->email)->set('password', 'password');
     $csrf = csrf_token();
-    $login->call('login')->assertSee('Kode verifikasi');
+    $login->call('login')->assertRedirect(route('verification.notice', absolute: false));
     expect(csrf_token())->toBe($csrf);
-    $code = Notification::sent($user, AccessCode::class)->first()->code;
-    $login->call('cancelCode')->assertDontSee('Kode verifikasi')
-        ->set('code', $code)->call('verifyCode')->assertHasErrors('email');
+    Livewire::test(VerifyEmail::class)->call('cancelCode')->assertRedirect(route('login', absolute: false));
+    $this->assertFalse(session()->has('access_challenge'));
+    $this->get(route('verification.notice'))->assertRedirect(route('login'));
     $this->assertGuest();
 });
 
@@ -205,7 +208,7 @@ test('localhost registration accepts the official Cloudflare testing response', 
 
     Livewire::test(Register::class)->assertSee('1x00000000000000000000AA')
         ->set($this->registration)->set('captcha', 'XXXX.DUMMY.TOKEN.XXXX')->call('register')
-        ->assertHasNoErrors()->assertRedirect(route('login', absolute: false));
+        ->assertHasNoErrors()->assertRedirect(route('verification.notice', absolute: false));
     $this->assertDatabaseHas('users', ['email' => $this->registration['email'], 'status' => 'pending_email']);
     $this->assertGuest();
 });
@@ -221,4 +224,74 @@ test('official test keys are rejected outside local development', function () {
         ->set('captcha', 'XXXX.DUMMY.TOKEN.XXXX')->call('register')->assertHasErrors('captcha');
     $this->assertDatabaseCount('users', 0);
     Notification::assertNothingSent();
+});
+
+test('verification requires a pending session and shows only a masked address', function () {
+    $this->get(route('verification.notice'))->assertRedirect(route('login'));
+    Livewire::test(Register::class)->set($this->registration)->call('register');
+
+    $this->get(route('verification.notice'))->assertOk()
+        ->assertSee('ti***@example.org')->assertDontSee('tia@example.org')
+        ->assertSee('one-time-code')->assertSee('Ganti alamat email');
+    $this->get(route('stores.create'))->assertRedirect(route('login'));
+});
+
+test('resending waits a minute and replaces the old code even after expiry', function () {
+    Livewire::test(Register::class)->set($this->registration)->call('register');
+    $user = User::whereEmail('tia@example.org')->sole();
+    $page = Livewire::test(VerifyEmail::class);
+    $olderTab = Livewire::test(VerifyEmail::class);
+    $originalCode = Notification::sent($user, AccessCode::class)->first()->code;
+    $page->call('resend')->assertHasErrors('email');
+    Notification::assertSentToTimes($user, AccessCode::class, 1);
+
+    $this->travel(61)->seconds();
+    $page->call('resend')->assertHasNoErrors();
+    Notification::assertSentToTimes($user, AccessCode::class, 2);
+    $olderTab->set('code', $originalCode)->call('verifyCode')->assertHasErrors('email');
+    $this->assertGuest();
+
+    $this->travel(301)->seconds();
+    $page->call('resend')->assertHasNoErrors();
+    $code = Notification::sent($user, AccessCode::class)->last()->code;
+    $page->set('code', $code)->call('verifyCode')->assertRedirect(route('stores.create', absolute: false));
+    $this->assertAuthenticatedAs($user);
+});
+
+test('changing a registration email requires proof at the new address', function () {
+    Livewire::test(Register::class)->set($this->registration)->call('register');
+    $user = User::whereEmail('tia@example.org')->sole();
+    $this->travel(61)->seconds();
+    $page = Livewire::test(VerifyEmail::class)->set('editing', true)->set('email', 'new@example.org')
+        ->call('resend')->assertHasNoErrors()->assertSee('ne***@example.org');
+    expect($user->refresh()->email)->toBe('tia@example.org');
+    Notification::assertSentOnDemand(AccessCode::class, fn (AccessCode $notification, array $channels, object $recipient): bool => $recipient->routes['mail'] === 'new@example.org');
+    $code = Notification::sent(new AnonymousNotifiable, AccessCode::class)->sole()->code;
+
+    $page->set('code', $code)->call('verifyCode')->assertHasNoErrors();
+    expect($user->refresh()->email)->toBe('new@example.org');
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a password login cannot redirect verification to another mailbox', function () {
+    $user = User::factory()->unverified()->create(['status' => 'pending_email']);
+    Livewire::test(Login::class)->set('email', $user->email)->set('password', 'password')->call('login');
+    $this->travel(61)->seconds();
+
+    Livewire::test(VerifyEmail::class)->assertDontSee('Ganti alamat email')
+        ->set('editing', true)->set('email', 'other@example.org')->call('resend')->assertForbidden();
+    $this->assertGuest();
+});
+
+test('correcting an email cannot take over another account', function () {
+    $existing = User::factory()->create();
+    Livewire::test(Register::class)->set($this->registration)->call('register');
+    $this->travel(61)->seconds();
+
+    Livewire::test(VerifyEmail::class)->set('editing', true)->set('email', $existing->email)
+        ->call('resend')->assertHasErrors('email');
+
+    Notification::assertNotSentTo($existing, AccessCode::class);
+    $this->assertGuest();
+    $this->assertDatabaseHas('users', ['email' => 'tia@example.org', 'status' => 'pending_email']);
 });

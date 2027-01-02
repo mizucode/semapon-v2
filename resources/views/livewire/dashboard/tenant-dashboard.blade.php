@@ -217,7 +217,7 @@
                                             </td>
                                             <td class="py-3 px-5 text-right whitespace-nowrap">
                                                 <div class="flex items-center justify-end gap-2">
-                                                    @if($order->customer?->phone)
+                                                    @if($order->customer?->formatted_phone)
                                                         <x-tooltip text="Chat WhatsApp {{ $order->customer->name }}" class="shrink-0">
                                                             <a href="https://wa.me/{{ $order->customer->formatted_phone }}" target="_blank"
                                                                 rel="noopener noreferrer"
@@ -298,8 +298,8 @@
                                 </p>
 
                                 <!-- 4. Action Buttons -->
-                                <div class="pt-3.5 border-t border-slate-100 grid {{ $order->customer?->phone ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
-                                    @if($order->customer?->phone)
+                                <div class="pt-3.5 border-t border-slate-100 grid {{ $order->customer?->formatted_phone ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
+                                    @if($order->customer?->formatted_phone)
                                         <x-button
                                             href="https://wa.me/{{ $order->customer->formatted_phone }}"
                                             target="_blank"

@@ -96,11 +96,13 @@ test('store creation uses the shared panel and lets owners review their contact 
         ->assertDontSee('Lacak status servis');
 
     Livewire::actingAs($owner)->test(CreateStore::class)
-        ->assertSet('phone', $owner->phone)
+        ->assertSet('phone', '81234567890')
+        ->assertSee('+62')
         ->assertSet('email', $owner->email)
         ->call('createStore')
         ->assertHasErrors(['name' => 'required'])
         ->set('name', 'Maju Jaya Cell')
+        ->set('phone', '+62 (0)812-3456-7890')
         ->set('email', 'toko@example.com')
         ->set('address', 'Jl. Merdeka No. 1')
         ->call('createStore')
@@ -110,7 +112,7 @@ test('store creation uses the shared panel and lets owners review their contact 
     $this->assertDatabaseHas('stores', [
         'owner_id' => $owner->id,
         'name' => 'Maju Jaya Cell',
-        'phone' => $owner->phone,
+        'phone' => '6281234567890',
         'email' => 'toko@example.com',
         'address' => 'Jl. Merdeka No. 1',
     ]);
@@ -182,8 +184,22 @@ test('owner can update store settings via livewire component', function () {
 
     $store->refresh();
     expect($store->name)->toBe('Konter Berkah Pro');
-    expect($store->phone)->toBe('0899887766');
+    expect($store->phone)->toBe('62899887766');
     expect($store->getSetting('default_warranty_days'))->toBe(60);
     expect($store->getSetting('warranty_terms'))->toBe('S&K Garansi Toko Khusus');
     expect($store->getSetting('thermal_paper_width'))->toBe(80);
+});
+
+test('editing store settings preserves an old landline but rejects new invalid numbers', function () {
+    $owner = User::factory()->create();
+    $store = app(StoreRegistrationService::class)->registerStore($owner, ['name' => 'Konter', 'phone' => '02112345678']);
+
+    Livewire::actingAs($owner)->test(StoreSettings::class)
+        ->set('default_warranty_days', 45)
+        ->call('updateStore')->assertHasNoErrors()
+        ->set('phone', '12345')
+        ->call('updateStore')->assertHasErrors('phone');
+
+    expect($store->refresh()->phone)->toBe('02112345678');
+    expect($store->getSetting('default_warranty_days'))->toBe(45);
 });

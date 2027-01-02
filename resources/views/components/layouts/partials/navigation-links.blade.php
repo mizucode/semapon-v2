@@ -230,11 +230,15 @@ $sectionLabelClass = 'pt-4 pb-1 px-3 text-[11px] font-semibold uppercase trackin
 
             @if(in_array('subscriptions', $allowedMenus, true))
                 <a href="{{ Route::has('subscriptions.index') ? route('subscriptions.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/subscriptions*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                    <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/subscriptions*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="sparkle" class="w-[18px] h-[18px]"></i></span>
+                    <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/subscriptions*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i></span>
                     <span class="truncate">Paket Langganan</span>
                 </a>
             @endif
         @endif
+        <a href="{{ route('guide') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/panduan']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/panduan']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="book-open" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Panduan Penggunaan</span>
+        </a>
     </div>
 @else
     {{-- Owner & Admin Default Navigation --}}
@@ -321,13 +325,19 @@ $sectionLabelClass = 'pt-4 pb-1 px-3 text-[11px] font-semibold uppercase trackin
                 <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/settings*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="settings" class="w-[18px] h-[18px]"></i></span>
                 <span class="truncate">Pengaturan Toko</span>
             </a>
+            <a href="{{ Route::has('subscriptions.index') ? route('subscriptions.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/subscriptions*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/subscriptions*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="credit-card" class="w-[18px] h-[18px]"></i></span>
+                <span class="truncate">Paket Langganan</span>
+            </a>
+        @endif
+        <a href="{{ route('guide') }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/panduan']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
+            <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/panduan']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="book-open" class="w-[18px] h-[18px]"></i></span>
+            <span class="truncate">Panduan Penggunaan</span>
+        </a>
+        @if($role === 'owner')
             <a href="{{ Route::has('activity-logs.index') ? route('activity-logs.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/activity-logs*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
                 <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/activity-logs*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="history" class="w-[18px] h-[18px]"></i></span>
                 <span class="truncate">Log Aktivitas</span>
-            </a>
-            <a href="{{ Route::has('subscriptions.index') ? route('subscriptions.index') : '#' }}" wire:navigate class="{{ $navItemClass }}" :class="isMatch(['/subscriptions*']) ? '{{ $activeClass }}' : '{{ $inactiveClass }}'">
-                <span class="mr-2.5 shrink-0 transition-colors" :class="isMatch(['/subscriptions*']) ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'"><i data-lucide="sparkle" class="w-[18px] h-[18px]"></i></span>
-                <span class="truncate">Paket Langganan</span>
             </a>
         @endif
     </div>

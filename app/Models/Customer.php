@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasPhone;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
-    use BelongsToTenant, HasFactory, HasUlids;
+    use BelongsToTenant, HasFactory, HasPhone, HasUlids;
 
     protected function casts(): array
     {
@@ -36,16 +37,5 @@ class Customer extends Model
     public function devices(): HasMany
     {
         return $this->hasMany(CustomerDevice::class, 'customer_id');
-    }
-
-    public function getFormattedPhoneAttribute(): string
-    {
-        $phone = preg_replace('/[^0-9]/', '', $this->phone);
-
-        if (str_starts_with($phone, '0')) {
-            $phone = '62'.substr($phone, 1);
-        }
-
-        return $phone;
     }
 }

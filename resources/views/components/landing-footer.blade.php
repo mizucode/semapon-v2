@@ -31,6 +31,7 @@
                 @foreach ([
                     ['register', 'store', 'Daftar Toko'],
                     ['login', 'log-in', 'Masuk'],
+                    ['help', 'life-buoy', 'Pusat Bantuan'],
                     ['tracking.lookup', 'scan-search', 'Cek Status Servis'],
                 ] as [$route, $icon, $label])
                     <li>

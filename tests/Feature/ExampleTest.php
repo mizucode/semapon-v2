@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Plan;
+use App\Models\PlatformSetting;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -55,4 +56,16 @@ test('customers can open the separate repair lookup without signing in', functio
         ->assertSee('href="'.route('home').'#fitur"', false)
         ->assertSee('href="'.route('home').'#faq"', false)
         ->assertSee('Tidak menemukan nomor order?');
+});
+
+test('visitors can reach help from login and email the current support address', function () {
+    $this->get(route('login'))->assertOk()->assertSee('href="'.route('help').'"', false);
+    $this->get(route('help'))->assertOk()->assertSee('href="mailto:support@semapon.com"', false);
+
+    PlatformSetting::setValue('support_email', 'help@example.com');
+
+    $this->get(route('help'))->assertOk()
+        ->assertSeeText('help@example.com')
+        ->assertSee('href="mailto:help@example.com"', false)
+        ->assertDontSee('support@semapon.com');
 });
